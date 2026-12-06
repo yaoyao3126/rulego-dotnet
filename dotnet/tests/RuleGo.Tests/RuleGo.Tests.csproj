@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><IsPackable>false</IsPackable></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="MQTTnet.Server" />
+    <ProjectReference Include="../../src/RuleGo/RuleGo.csproj" />
+    <Content Include="Golden/*.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../../testdata/**" LinkBase="testdata" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

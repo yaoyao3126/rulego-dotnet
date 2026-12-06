@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup><AssemblyName>rulego-server</AssemblyName><RootNamespace>RuleGo.Server</RootNamespace></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../RuleGo/RuleGo.csproj" />
+    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
+    <InternalsVisibleTo Include="RuleGo.Server.Tests" />
+    <None Include="config.conf" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

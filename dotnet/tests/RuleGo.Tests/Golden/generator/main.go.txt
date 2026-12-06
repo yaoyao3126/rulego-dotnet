@@ -1,0 +1,50 @@
+package main
+import ("encoding/json";"fmt";"os";"time";"sort"
+ "github.com/rulego/rulego/api/types"
+ "github.com/rulego/rulego/engine"
+ "github.com/rulego/rulego/endpoint"
+ "github.com/rulego/rulego/utils/el"
+ gj "github.com/rulego/rulego/utils/json"
+ "github.com/rulego/rulego/utils/str"
+)
+type R struct{ In string `json:"in"`; Out string `json:"out"`; Err bool `json:"err"`; Type string `json:"type,omitempty"`}
+func main(){
+ out:=map[string]any{}
+ env:=func() map[string]any { var m any; json.Unmarshal([]byte(`{"temperature":41.5,"count":3,"name":"ab","items":[1,2,3.5],"objs":[{"n":"x","v":2},{"n":"y","v":1}],"nested":{"a":{"b":"deep"}},"flag":true,"nul":null,"big":1e21,"small":0.0000001}`),&m)
+  return map[string]any{"msg":m,"metadata":map[string]string{"k":"v","num":"5"},"id":"i1","ts":int64(1700000000000),"data":"raw","msgType":"T","dataType":types.JSON,"vars":map[string]string{"x":"1"},"global":map[string]string{"g":"h"}} }
+ exprs:=[]string{"1+1","1+1.5","7/2","7%3","2**3","-msg.count","msg.temperature>40","msg.temperature>=20 && msg.temperature<=50","msg.missing","msg.missing==nil","msg.missing.deep","msg?.missing?.deep","msg.missing > 5","metadata.k","metadata.nope","int(metadata.num)+1","int(metadata.nope)","float('1.5')","string(1.5)","string(msg.count)","upper(msg.name)","msg.name[:1]","msg.items[0]","msg.items[-1]","msg.items[9]","msg.items[1:]","len(msg.items)","len('中文')","1..4","filter(msg.items,#>1)","filter(msg.items,{#>1})","map(msg.objs,.n)","map(msg.objs,{#.v*2})","sum(msg.items)","any(msg.objs,.v==2)","all(msg.objs,.v>1)","one(msg.objs,.v==2)","none(msg.objs,.v==9)","count(msg.items,#>1)","find(msg.objs,.v==1)","findIndex(msg.objs,.v==1)","groupBy(msg.objs,.n)","sortBy(msg.objs,.v)","reduce(msg.items,#acc+#,0)","msg.name contains 'a'","msg.name startsWith 'a'","msg.name endsWith 'b'","msg.name matches '^a.$'","'a' in ['a','b']","'temperature' in msg","not msg.flag","!msg.flag","msg.flag ? 'y':'n'","msg.nul ?? 'dflt'","msg.flag and true or false","{'a':1,'b':msg.name}","[1,'x',true,nil]","trim('  x ')","split('a,b,c',',')","join(['a','b'],'-')","replace('aXbX','X','y')","toJSON(msg.nested)","fromJSON('{\"z\":1}').z","toBase64('hi')","fromBase64('aGk=')","max(1,2,3)","min([3,1,2])","abs(-5)","ceil(1.2)","floor(1.8)","round(2.5)","keys({'a':1})","values({'a':1})","first(msg.items)","last(msg.items)","reverse([1,2,3])","uniq([1,1,2])","sort([3,1,2])","concat([1],[2])","flatten([[1],[2,[3]]])","take(msg.items,2)","type(msg.items)","type(1)","type('x')","type(nil)","let x = 5; x*2","if msg.flag { 1 } else { 2 }","msg.name | upper()","msg.aa;","'a'+'b'","'a'+1","msg.name+1","1 == 1.0","'1' == 1","msg.temperature * 2","msg.count * 2","msg.big","msg.small","10/4","10/5","5 in [5,6]","msg.nested.a.b","msg['name']","msg.nested['a'].b","invalid syntax!!","a +","msg.temperature === 1","true && 1","nil","\"q\\\"uote\"","`raw`","0x1F","1_000","1e3","not (1 in [2])","1 not in [2]","'x' not contains 'y'","hasPrefix('abc','ab')","indexOf('abc','c')","repeat('ab',2)","bitand(5,3)","median([1,3,2])","mean([1,2])","toPairs({'a':1})","fromPairs([['a',1]])","trimPrefix('abc','a')","trimSuffix('abc','c')","lower('ABC')","msg.objs[0].n","len(msg)","ts > 0","id == 'i1'","dataType == 'JSON'","msg.count % 2","msg.temperature % 2","-msg.name","unknownFn(1)","findLast(msg.items,#>1)","msg.items == [1,2,3.5]","date('2024-01-02').Year()","duration('1h').Minutes()","msg.count ^ 2","+5","msg.count in 1..5","lastIndexOf('abca','a')","splitAfter('a,b',',')"}
+ var rs []R
+ for _,e:=range exprs{ r:=R{In:e}; t,err:=el.NewExprTemplate(e); if err!=nil{r.Err=true}else if v,err:=t.Execute(env());err!=nil{r.Err=true}else{r.Out=str.ToString(v); r.Type=fmt.Sprintf("%T",v)}; rs=append(rs,r)}
+ out["expr"]=rs
+ tmpls:=[]string{"plain","${msg.name}","a ${msg.name} b ${metadata.k}","${ msg.count }","${msg.missing}x","x${msg.missing}","${msg.name","a}b${msg.name}","${msg.count+1}-${upper(msg.name)}","${msg.items}","pre ${msg.nested} post","${msg.flag}","${msg.temperature}","${'a' + msg.name}","${bad syntax!}","x ${bad syntax!}","","${}"}
+ rs=nil
+ for _,e:=range tmpls{ r:=R{In:e}; t,err:=el.NewTemplate(e); if err!=nil{r.Err=true}else{ r.Out=t.ExecuteAsString(env()); if _,err:=t.Execute(env());err!=nil{r.Type="execErr"}}; rs=append(rs,r)}
+ out["template"]=rs
+ reps:=[]string{"${msg.name}/${metadata.k}","${missing}","${ global.g }","${metadata.nope}","${msg.nested.a.b}","${msg.items}","no"}
+ rs=nil
+ for _,e:=range reps{ rs=append(rs,R{In:e,Out:el.ExecuteTemplate(e,env())})}
+ out["replace"]=rs
+ jsons:=[]string{`{"b":1,"a":[1.0,2.50,1e3,1e21,1e-7,123456789012,0.1],"z":"<&>   \t \" é 😀 \u0001","n":null,"t":true,"e":{},"l":[]}`,`"x"`,`-0.0`,`[1,{"k":"v"}]`,`{"a":1,}`,``,`{"a":1} x`,`1e400`,`"\ud800"`}
+ rs=nil
+ for _,j:=range jsons{ var v any; r:=R{In:j}; if err:=gj.Unmarshal([]byte(j),&v);err!=nil{r.Err=true}else{b,_:=gj.Marshal(v); r.Out=string(b); f,_:=gj.Format(b); r.Type=string(f)}; rs=append(rs,r)}
+ out["json"]=rs
+ // chains
+ type C struct{ File,Type,Data string; Ends []string }
+ var chains []C
+ fs,_:=os.ReadDir("/c/AI_Dev/rulego/testdata/rule")
+ for _,f:=range fs{ if f.Name()=="chain_call_rest_api.json"||f.Name()=="chain_call_rest_api_batch.json"{continue}
+  b,_:=os.ReadFile("/c/AI_Dev/rulego/testdata/rule/"+f.Name())
+  for _,d:=range []string{`{"temperature":41,"humidity":90,"name":"aa","items":[1,2]}`,`{"temperature":10}`}{ for _,ty:=range []string{"TEST_MSG_TYPE1","TEST_MSG_TYPE2","OTHER"}{
+   pool:=engine.NewPool(); c:=engine.NewConfig(); c.EndpointEnabled=false
+   e,err:=pool.New("g",b,engine.WithConfig(c)); if err!=nil{ chains=append(chains,C{f.Name(),ty,d,[]string{"ERR"}}); continue}
+   ch:=make(chan string,64); done:=make(chan bool,1)
+   go func(){ e.OnMsgAndWait(types.NewMsg(0,ty,types.JSON,types.BuildMetadata(map[string]string{"productType":"p1"}),d),types.WithOnEnd(func(ctx types.RuleContext,m types.RuleMsg,err error,rel string){ ch<-fmt.Sprintf("%s|%s|%s|%v",ctx.GetSelfId(),rel,m.Type,err!=nil)+"|"+str.ToString(m.GetData())})); done<-true }()
+   var ends []string
+   select{case <-done: case <-time.After(6*time.Second): ends=append(ends,"TIMEOUT")}
+   time.Sleep(20*time.Millisecond); close(ch); for s:=range ch{ends=append(ends,s)}
+   sort.Strings(ends); chains=append(chains,C{f.Name(),ty,d,ends}) }}}
+ out["chains"]=chains
+ out["forms"]=engine.Registry.GetComponentForms().Values()
+ out["endpointForms"]=endpoint.Registry.GetComponentForms().Values()
+ b,_:=json.MarshalIndent(out,""," "); os.WriteFile(os.Args[1],b,0644)
+}

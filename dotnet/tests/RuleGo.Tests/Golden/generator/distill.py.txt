@@ -1,0 +1,41 @@
+import json,sys,collections
+S=sys.argv[1]
+def load(f): return [json.loads(l) for l in open(f)]
+R=load(S+'/rec.jsonl'); X=load(S+'/rec_ext.jsonl')
+out={'inits':[],'runs':[]}
+seen=set()
+for r in R+X:
+    if r['k']!='init': continue
+    if r['type'] in('functions',): pass
+    key=json.dumps([r['type'],r.get('conf'),r['err'],r['cfg'],r.get('after')],sort_keys=True)
+    if key in seen or 'unreplayable' in r: continue
+    seen.add(key)
+    out['inits'].append({k:r.get(k) for k in('type','conf','cfg','err','after','test')})
+inits={r['id']:r for r in R if r['k']=='init'}
+ctx={r['id']:r for r in R if r['k']=='ctx'}
+msgs=collections.defaultdict(list);evs=collections.defaultdict(list)
+for r in R:
+    if r['k']=='msg': msgs[r['ctx']].append(r)
+    if r['k']=='ev': evs[r['ctx']].append(r)
+skip=collections.Counter()
+def node(i):
+    if i is None: return None
+    if isinstance(i,str): return {'uninit':i[7:]}
+    n=inits[i]
+    return {'type':n['type'],'conf':n.get('conf'),'cfg':n['cfg'],'err':n['err'],'bad':n.get('unreplayable')}
+for cid,c in ctx.items():
+    if not msgs[cid]: skip['nomsg']+=1; continue
+    t0=msgs[cid][0]['at']
+    nodes={json.dumps(m['node']) for m in msgs[cid]}
+    out['runs'].append({'test':c['test'] or msgs[cid][0]['test'],'cfg':c['cfg'],'children':{k:node(v) for k,v in c['children'].items()},'nodes':{str(m['node']):node(m['node']) for m in msgs[cid]},
+      'msgs':[dict(m['msg'],node=str(m['node']),at=m['at']-t0) for m in msgs[cid]],'events':[{'rel':e['rel'],'err':e['err'],**{k:e['msg'].get(k) for k in('type','dataType','data','md','b64') if k in e['msg']}} for e in evs[cid]]})
+print(skip,len(out['inits']),len(out['runs']), collections.Counter(list(r['nodes'].values())[0].get('type') if list(r['nodes'].values())[0] else None for r in out['runs']))
+# de-duplicate identical runs
+u={};
+for r in out['runs']:
+    import re
+    k=re.sub(r'[0-9a-f]{8}-[0-9a-f-]{27}|\d{13}','',json.dumps([r['cfg'],r['children'],list(r['nodes'].values()),[{a:b for a,b in m.items() if a not in('id','ts','at','node')} for m in r['msgs']],sorted(json.dumps(e,sort_keys=True) for e in r['events'])],sort_keys=True))
+    u.setdefault(k,r)
+out['runs']=list(u.values())
+print(len(out['runs']))
+json.dump(out,open(S+'/components.json','w'),ensure_ascii=False,separators=(',',':'))

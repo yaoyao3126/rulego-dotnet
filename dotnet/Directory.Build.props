@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>14</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Keep bin/obj off slow or shared drives: set RULEGO_ARTIFACTS=/some/local/dir -->
+    <ArtifactsPath Condition="'$(RULEGO_ARTIFACTS)' != ''">$(RULEGO_ARTIFACTS)</ArtifactsPath>
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <NoWarn>$(NoWarn);CS1591;CA2012</NoWarn>
+  </PropertyGroup>
+</Project>

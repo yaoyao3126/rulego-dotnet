@@ -1,0 +1,5566 @@
+{
+ "chains": [
+  {
+   "File": "chain_has_sub_chain_node.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "root_flow_node_01|Failure|TEST_MSG_TYPE1|true|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+    "root_s2|Success|TEST_MSG_TYPE1|false|{\"aa\":11}"
+   ]
+  },
+  {
+   "File": "chain_has_sub_chain_node.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "root_flow_node_01|Failure|TEST_MSG_TYPE2|true|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+    "root_s2|Success|TEST_MSG_TYPE1|false|{\"aa\":11}"
+   ]
+  },
+  {
+   "File": "chain_has_sub_chain_node.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "root_flow_node_01|Failure|OTHER|true|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+    "root_s2|Success|TEST_MSG_TYPE1|false|{\"aa\":11}"
+   ]
+  },
+  {
+   "File": "chain_has_sub_chain_node.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "root_flow_node_01|Failure|TEST_MSG_TYPE1|true|{\"temperature\":10}",
+    "root_s2|Success|TEST_MSG_TYPE1|false|{\"aa\":11}"
+   ]
+  },
+  {
+   "File": "chain_has_sub_chain_node.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "root_flow_node_01|Failure|TEST_MSG_TYPE2|true|{\"temperature\":10}",
+    "root_s2|Success|TEST_MSG_TYPE1|false|{\"aa\":11}"
+   ]
+  },
+  {
+   "File": "chain_has_sub_chain_node.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "root_flow_node_01|Failure|OTHER|true|{\"temperature\":10}",
+    "root_s2|Success|TEST_MSG_TYPE1|false|{\"aa\":11}"
+   ]
+  },
+  {
+   "File": "chain_msg_type_switch.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "s2|Success|s2|false|{\"humidity\":90,\"items\":[1,2],\"name\":\"aa\",\"temperature\":41}",
+    "s3|Success|s3|false|{\"humidity\":90,\"items\":[1,2],\"name\":\"aa\",\"temperature\":41}"
+   ]
+  },
+  {
+   "File": "chain_msg_type_switch.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "s4|Success|s4|false|{\"humidity\":90,\"items\":[1,2],\"name\":\"aa\",\"temperature\":41}"
+   ]
+  },
+  {
+   "File": "chain_msg_type_switch.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "s5|Success|OTHER|false|{\"humidity\":90,\"items\":[1,2],\"name\":\"aa\",\"temperature\":41}"
+   ]
+  },
+  {
+   "File": "chain_msg_type_switch.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "s2|Success|s2|false|{\"temperature\":10}",
+    "s3|Success|s3|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "chain_msg_type_switch.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "s4|Success|s4|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "chain_msg_type_switch.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "s5|Success|OTHER|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "filter_node.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "node0|True|TEST_MSG_TYPE1|false|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}"
+   ]
+  },
+  {
+   "File": "filter_node.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "node0|True|TEST_MSG_TYPE2|false|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}"
+   ]
+  },
+  {
+   "File": "filter_node.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "node0|True|OTHER|false|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}"
+   ]
+  },
+  {
+   "File": "filter_node.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "node0|False|TEST_MSG_TYPE1|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "filter_node.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "node0|False|TEST_MSG_TYPE2|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "filter_node.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "node0|False|OTHER|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "not_debug_mode_chain.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "s2|Success|TEST_MSG_TYPE2|false|{\"bb\":22}"
+   ]
+  },
+  {
+   "File": "not_debug_mode_chain.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "s2|Success|TEST_MSG_TYPE2|false|{\"bb\":22}"
+   ]
+  },
+  {
+   "File": "not_debug_mode_chain.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "s2|Success|TEST_MSG_TYPE2|false|{\"bb\":22}"
+   ]
+  },
+  {
+   "File": "not_debug_mode_chain.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "s2|Success|TEST_MSG_TYPE2|false|{\"bb\":22}"
+   ]
+  },
+  {
+   "File": "not_debug_mode_chain.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "s2|Success|TEST_MSG_TYPE2|false|{\"bb\":22}"
+   ]
+  },
+  {
+   "File": "not_debug_mode_chain.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "s2|Success|TEST_MSG_TYPE2|false|{\"bb\":22}"
+   ]
+  },
+  {
+   "File": "sub_chain.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "sub_s1|False|TEST_MSG_TYPE1|false|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}"
+   ]
+  },
+  {
+   "File": "sub_chain.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "sub_s1|False|TEST_MSG_TYPE2|false|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}"
+   ]
+  },
+  {
+   "File": "sub_chain.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "sub_s1|False|OTHER|false|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}"
+   ]
+  },
+  {
+   "File": "sub_chain.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "sub_s1|False|TEST_MSG_TYPE1|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "sub_chain.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "sub_s1|False|TEST_MSG_TYPE2|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "sub_chain.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "sub_s1|False|OTHER|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_complex_join.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "node_7|Success|TEST_MSG_TYPE1|false|[{\"msg\":{\"ts\":1796134373762,\"id\":\"efe57940-2595-43f6-9961-9d26ebb8424a\",\"dataType\":\"JSON\",\"type\":\"TEST_MSG_TYPE1\",\"data\":\"{\\\"temperature\\\":41,\\\"humidity\\\":90,\\\"name\\\":\\\"aa\\\",\\\"items\\\":[1,2]}\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_14\"}]"
+   ]
+  },
+  {
+   "File": "test_complex_join.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "node_7|Success|TEST_MSG_TYPE2|false|[{\"msg\":{\"ts\":1796134373784,\"id\":\"a74aa440-53af-4af3-aa36-1ba0814e8b17\",\"dataType\":\"JSON\",\"type\":\"TEST_MSG_TYPE2\",\"data\":\"{\\\"temperature\\\":41,\\\"humidity\\\":90,\\\"name\\\":\\\"aa\\\",\\\"items\\\":[1,2]}\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_14\"}]"
+   ]
+  },
+  {
+   "File": "test_complex_join.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "node_7|Success|OTHER|false|[{\"msg\":{\"ts\":1796134373807,\"id\":\"be1ba722-0daf-4d32-8fb8-8228aafeee8c\",\"dataType\":\"JSON\",\"type\":\"OTHER\",\"data\":\"{\\\"temperature\\\":41,\\\"humidity\\\":90,\\\"name\\\":\\\"aa\\\",\\\"items\\\":[1,2]}\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_14\"}]"
+   ]
+  },
+  {
+   "File": "test_complex_join.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "node_13|Default|TEST_MSG_TYPE1|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_complex_join.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "node_13|Default|TEST_MSG_TYPE2|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_complex_join.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "node_13|Default|OTHER|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_conditional_branch_join.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "node_4|Success|TEST_MSG_TYPE1|false|[{\"msg\":{\"ts\":1796134373904,\"id\":\"6dd31839-f440-4f64-a3de-a921b83bf97e\",\"dataType\":\"JSON\",\"type\":\"TEST_MSG_TYPE1\",\"data\":\"{\\\"temperature\\\":41,\\\"humidity\\\":90,\\\"name\\\":\\\"aa\\\",\\\"items\\\":[1,2]}\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_6\"}]"
+   ]
+  },
+  {
+   "File": "test_conditional_branch_join.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "node_4|Success|TEST_MSG_TYPE2|false|[{\"msg\":{\"ts\":1796134373925,\"id\":\"489a08a4-9817-4a63-a0f1-e288727d96a6\",\"dataType\":\"JSON\",\"type\":\"TEST_MSG_TYPE2\",\"data\":\"{\\\"temperature\\\":41,\\\"humidity\\\":90,\\\"name\\\":\\\"aa\\\",\\\"items\\\":[1,2]}\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_6\"}]"
+   ]
+  },
+  {
+   "File": "test_conditional_branch_join.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "node_4|Success|OTHER|false|[{\"msg\":{\"ts\":1796134373946,\"id\":\"ae4abe4b-bd3a-4a59-a61a-6d4b04af2f35\",\"dataType\":\"JSON\",\"type\":\"OTHER\",\"data\":\"{\\\"temperature\\\":41,\\\"humidity\\\":90,\\\"name\\\":\\\"aa\\\",\\\"items\\\":[1,2]}\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_6\"}]"
+   ]
+  },
+  {
+   "File": "test_conditional_branch_join.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "node_2|Default|TEST_MSG_TYPE1|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_conditional_branch_join.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "node_2|Default|TEST_MSG_TYPE2|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_conditional_branch_join.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "node_2|Default|OTHER|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_context.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "ERR"
+   ]
+  },
+  {
+   "File": "test_context.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "ERR"
+   ]
+  },
+  {
+   "File": "test_context.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "ERR"
+   ]
+  },
+  {
+   "File": "test_context.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "ERR"
+   ]
+  },
+  {
+   "File": "test_context.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "ERR"
+   ]
+  },
+  {
+   "File": "test_context.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "ERR"
+   ]
+  },
+  {
+   "File": "test_context_chain.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "ERR"
+   ]
+  },
+  {
+   "File": "test_context_chain.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "ERR"
+   ]
+  },
+  {
+   "File": "test_context_chain.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "ERR"
+   ]
+  },
+  {
+   "File": "test_context_chain.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "ERR"
+   ]
+  },
+  {
+   "File": "test_context_chain.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "ERR"
+   ]
+  },
+  {
+   "File": "test_context_chain.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "ERR"
+   ]
+  },
+  {
+   "File": "test_debug_mode_chain.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "sub_s1|False|TEST_MSG_TYPE1|false|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}"
+   ]
+  },
+  {
+   "File": "test_debug_mode_chain.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "sub_s1|False|TEST_MSG_TYPE2|false|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}"
+   ]
+  },
+  {
+   "File": "test_debug_mode_chain.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "sub_s1|False|OTHER|false|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}"
+   ]
+  },
+  {
+   "File": "test_debug_mode_chain.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "sub_s1|False|TEST_MSG_TYPE1|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_debug_mode_chain.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "sub_s1|False|TEST_MSG_TYPE2|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_debug_mode_chain.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "sub_s1|False|OTHER|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_fork_direct_join.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "node_join|Success|TEST_MSG_TYPE1|false|{\"humidity\":90,\"items\":[1,2],\"name\":\"aa\",\"temperature\":41}"
+   ]
+  },
+  {
+   "File": "test_fork_direct_join.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "node_join|Success|TEST_MSG_TYPE2|false|{\"humidity\":90,\"items\":[1,2],\"name\":\"aa\",\"temperature\":41}"
+   ]
+  },
+  {
+   "File": "test_fork_direct_join.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "node_join|Success|OTHER|false|{\"humidity\":90,\"items\":[1,2],\"name\":\"aa\",\"temperature\":41}"
+   ]
+  },
+  {
+   "File": "test_fork_direct_join.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "node_join|Success|TEST_MSG_TYPE1|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_fork_direct_join.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "node_join|Success|TEST_MSG_TYPE2|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_fork_direct_join.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "node_join|Success|OTHER|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_functions_node.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "s1|Failure|TEST_MSG_TYPE1|true|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}"
+   ]
+  },
+  {
+   "File": "test_functions_node.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "s1|Failure|TEST_MSG_TYPE2|true|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}"
+   ]
+  },
+  {
+   "File": "test_functions_node.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "s1|Failure|OTHER|true|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}"
+   ]
+  },
+  {
+   "File": "test_functions_node.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "s1|Failure|TEST_MSG_TYPE1|true|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_functions_node.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "s1|Failure|TEST_MSG_TYPE2|true|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_functions_node.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "s1|Failure|OTHER|true|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_functions_node2.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "s1|Failure|TEST_MSG_TYPE1|true|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}"
+   ]
+  },
+  {
+   "File": "test_functions_node2.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "s1|Failure|TEST_MSG_TYPE2|true|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}"
+   ]
+  },
+  {
+   "File": "test_functions_node2.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "s1|Failure|OTHER|true|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}"
+   ]
+  },
+  {
+   "File": "test_functions_node2.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "s1|Failure|TEST_MSG_TYPE1|true|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_functions_node2.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "s1|Failure|TEST_MSG_TYPE2|true|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_functions_node2.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "s1|Failure|OTHER|true|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_group_filter_node.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "s3|Success|TEST_MSG_TYPE1|false|{\"humidity\":90,\"items\":[1,2],\"name\":\"aa\",\"temperature\":41}"
+   ]
+  },
+  {
+   "File": "test_group_filter_node.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "s3|Success|TEST_MSG_TYPE2|false|{\"humidity\":90,\"items\":[1,2],\"name\":\"aa\",\"temperature\":41}"
+   ]
+  },
+  {
+   "File": "test_group_filter_node.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "s3|Success|OTHER|false|{\"humidity\":90,\"items\":[1,2],\"name\":\"aa\",\"temperature\":41}"
+   ]
+  },
+  {
+   "File": "test_group_filter_node.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "s4|Success|TEST_MSG_TYPE1|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_group_filter_node.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "s4|Success|TEST_MSG_TYPE2|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_group_filter_node.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "s4|Success|OTHER|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_join_multi_branch.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "node_7|Success|TEST_MSG_TYPE1|false|[{\"msg\":{\"ts\":1796134374732,\"id\":\"0d386ea5-0ccd-4220-bf9d-76128c42524c\",\"dataType\":\"JSON\",\"type\":\"TEST_MSG_TYPE1\",\"data\":\"{\\\"temperature\\\":41,\\\"humidity\\\":90,\\\"name\\\":\\\"aa\\\",\\\"items\\\":[1,2]}\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_5\"}]"
+   ]
+  },
+  {
+   "File": "test_join_multi_branch.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "node_7|Success|TEST_MSG_TYPE2|false|[{\"msg\":{\"ts\":1796134374757,\"id\":\"332b2731-6823-4438-a18f-c1530813f6ce\",\"dataType\":\"JSON\",\"type\":\"TEST_MSG_TYPE2\",\"data\":\"{\\\"temperature\\\":41,\\\"humidity\\\":90,\\\"name\\\":\\\"aa\\\",\\\"items\\\":[1,2]}\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_5\"}]"
+   ]
+  },
+  {
+   "File": "test_join_multi_branch.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "node_7|Success|OTHER|false|[{\"msg\":{\"ts\":1796134374778,\"id\":\"e5d67a70-0910-4972-8895-8cb76c3e33ff\",\"dataType\":\"JSON\",\"type\":\"OTHER\",\"data\":\"{\\\"temperature\\\":41,\\\"humidity\\\":90,\\\"name\\\":\\\"aa\\\",\\\"items\\\":[1,2]}\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_5\"}]"
+   ]
+  },
+  {
+   "File": "test_join_multi_branch.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "node_7|Success|TEST_MSG_TYPE1|false|[{\"msg\":{\"ts\":1796134374800,\"id\":\"6ccc81f0-af13-4ccc-99c5-b2bf13c44d02\",\"dataType\":\"JSON\",\"type\":\"TEST_MSG_TYPE1\",\"data\":\"{\\\"temperature\\\":10}\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_5\"}]"
+   ]
+  },
+  {
+   "File": "test_join_multi_branch.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "node_7|Success|TEST_MSG_TYPE2|false|[{\"msg\":{\"ts\":1796134374820,\"id\":\"5202af92-f929-46ee-aa5c-8cb2e0349319\",\"dataType\":\"JSON\",\"type\":\"TEST_MSG_TYPE2\",\"data\":\"{\\\"temperature\\\":10}\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_5\"}]"
+   ]
+  },
+  {
+   "File": "test_join_multi_branch.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "node_7|Success|OTHER|false|[{\"msg\":{\"ts\":1796134374841,\"id\":\"34fd05fa-5efb-4ac9-a988-a4addd5d828c\",\"dataType\":\"JSON\",\"type\":\"OTHER\",\"data\":\"{\\\"temperature\\\":10}\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_5\"}]"
+   ]
+  },
+  {
+   "File": "test_join_node.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "node_d|Success|TEST_MSG_TYPE1|false|[{\"msg\":{\"ts\":1796134374870,\"id\":\"0c66ebf4-38ed-4245-be68-e9c0a7b437b4\",\"dataType\":\"JSON\",\"type\":\"TEST_MSG_TYPE1\",\"data\":\"{\\\"a\\\":\\\"aa\\\",\\\"c\\\":\\\"cc\\\",\\\"humidity\\\":90,\\\"items\\\":[1,2],\\\"name\\\":\\\"aa\\\",\\\"temperature\\\":41}\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_c\"},{\"msg\":{\"ts\":1796134374870,\"id\":\"0c66ebf4-38ed-4245-be68-e9c0a7b437b4\",\"dataType\":\"JSON\",\"type\":\"TEST_MSG_TYPE1\",\"data\":\"{\\\"a\\\":\\\"aa\\\",\\\"b\\\":\\\"bb\\\",\\\"humidity\\\":90,\\\"items\\\":[1,2],\\\"name\\\":\\\"aa\\\",\\\"temperature\\\":41}\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_b\"}]"
+   ]
+  },
+  {
+   "File": "test_join_node.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "node_d|Success|TEST_MSG_TYPE2|false|[{\"msg\":{\"ts\":1796134374891,\"id\":\"dc9b6f0a-a22a-428a-baa3-75f750626dd6\",\"dataType\":\"JSON\",\"type\":\"TEST_MSG_TYPE2\",\"data\":\"{\\\"a\\\":\\\"aa\\\",\\\"c\\\":\\\"cc\\\",\\\"humidity\\\":90,\\\"items\\\":[1,2],\\\"name\\\":\\\"aa\\\",\\\"temperature\\\":41}\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_c\"},{\"msg\":{\"ts\":1796134374891,\"id\":\"dc9b6f0a-a22a-428a-baa3-75f750626dd6\",\"dataType\":\"JSON\",\"type\":\"TEST_MSG_TYPE2\",\"data\":\"{\\\"a\\\":\\\"aa\\\",\\\"b\\\":\\\"bb\\\",\\\"humidity\\\":90,\\\"items\\\":[1,2],\\\"name\\\":\\\"aa\\\",\\\"temperature\\\":41}\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_b\"}]"
+   ]
+  },
+  {
+   "File": "test_join_node.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "node_d|Success|OTHER|false|[{\"msg\":{\"ts\":1796134374913,\"id\":\"dfd703d0-0d60-42ca-bdfa-80ab6f285731\",\"dataType\":\"JSON\",\"type\":\"OTHER\",\"data\":\"{\\\"a\\\":\\\"aa\\\",\\\"c\\\":\\\"cc\\\",\\\"humidity\\\":90,\\\"items\\\":[1,2],\\\"name\\\":\\\"aa\\\",\\\"temperature\\\":41}\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_c\"},{\"msg\":{\"ts\":1796134374913,\"id\":\"dfd703d0-0d60-42ca-bdfa-80ab6f285731\",\"dataType\":\"JSON\",\"type\":\"OTHER\",\"data\":\"{\\\"a\\\":\\\"aa\\\",\\\"b\\\":\\\"bb\\\",\\\"humidity\\\":90,\\\"items\\\":[1,2],\\\"name\\\":\\\"aa\\\",\\\"temperature\\\":41}\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_b\"}]"
+   ]
+  },
+  {
+   "File": "test_join_node.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "node_d|Success|TEST_MSG_TYPE1|false|[{\"msg\":{\"ts\":1796134374936,\"id\":\"2c5e3844-8504-4cd6-99b0-ba0fafd43eb7\",\"dataType\":\"JSON\",\"type\":\"TEST_MSG_TYPE1\",\"data\":\"{\\\"a\\\":\\\"aa\\\",\\\"c\\\":\\\"cc\\\",\\\"temperature\\\":10}\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_c\"},{\"msg\":{\"ts\":1796134374936,\"id\":\"2c5e3844-8504-4cd6-99b0-ba0fafd43eb7\",\"dataType\":\"JSON\",\"type\":\"TEST_MSG_TYPE1\",\"data\":\"{\\\"a\\\":\\\"aa\\\",\\\"b\\\":\\\"bb\\\",\\\"temperature\\\":10}\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_b\"}]"
+   ]
+  },
+  {
+   "File": "test_join_node.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "node_d|Success|TEST_MSG_TYPE2|false|[{\"msg\":{\"ts\":1796134374957,\"id\":\"ff976799-6dbe-4e38-b359-1134bad5b835\",\"dataType\":\"JSON\",\"type\":\"TEST_MSG_TYPE2\",\"data\":\"{\\\"a\\\":\\\"aa\\\",\\\"c\\\":\\\"cc\\\",\\\"temperature\\\":10}\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_c\"},{\"msg\":{\"ts\":1796134374957,\"id\":\"ff976799-6dbe-4e38-b359-1134bad5b835\",\"dataType\":\"JSON\",\"type\":\"TEST_MSG_TYPE2\",\"data\":\"{\\\"a\\\":\\\"aa\\\",\\\"b\\\":\\\"bb\\\",\\\"temperature\\\":10}\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_b\"}]"
+   ]
+  },
+  {
+   "File": "test_join_node.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "node_d|Success|OTHER|false|[{\"msg\":{\"ts\":1796134374980,\"id\":\"00a80bf3-82fd-462c-85ff-37273b3ec986\",\"dataType\":\"JSON\",\"type\":\"OTHER\",\"data\":\"{\\\"a\\\":\\\"aa\\\",\\\"c\\\":\\\"cc\\\",\\\"temperature\\\":10}\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_c\"},{\"msg\":{\"ts\":1796134374980,\"id\":\"00a80bf3-82fd-462c-85ff-37273b3ec986\",\"dataType\":\"JSON\",\"type\":\"OTHER\",\"data\":\"{\\\"a\\\":\\\"aa\\\",\\\"b\\\":\\\"bb\\\",\\\"temperature\\\":10}\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_b\"}]"
+   ]
+  },
+  {
+   "File": "test_lca_complex_bug.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "node_122|Success|TEST_MSG_TYPE1|false|[{\"msg\":{\"ts\":1796134375010,\"id\":\"8f6b3fe3-0dd1-4fea-8531-89ea4b2a06fb\",\"dataType\":\"JSON\",\"type\":\"TEST_MSG_TYPE1\",\"data\":\"[{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"humidity\\\\\\\":90,\\\\\\\"items\\\\\\\":[1,2],\\\\\\\"name\\\\\\\":\\\\\\\"aa\\\\\\\",\\\\\\\"temperature\\\\\\\":41}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"8f6b3fe3-0dd1-4fea-8531-89ea4b2a06fb\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375010,\\\"type\\\":\\\"TEST_MSG_TYPE1\\\"},\\\"nodeId\\\":\\\"node_30\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"humidity\\\\\\\":90,\\\\\\\"items\\\\\\\":[1,2],\\\\\\\"name\\\\\\\":\\\\\\\"aa\\\\\\\",\\\\\\\"temperature\\\\\\\":41}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"8f6b3fe3-0dd1-4fea-8531-89ea4b2a06fb\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375010,\\\"type\\\":\\\"TEST_MSG_TYPE1\\\"},\\\"nodeId\\\":\\\"node_52\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"humidity\\\\\\\":90,\\\\\\\"items\\\\\\\":[1,2],\\\\\\\"name\\\\\\\":\\\\\\\"aa\\\\\\\",\\\\\\\"temperature\\\\\\\":41}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"8f6b3fe3-0dd1-4fea-8531-89ea4b2a06fb\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375010,\\\"type\\\":\\\"TEST_MSG_TYPE1\\\"},\\\"nodeId\\\":\\\"node_48\\\"}]\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_94\"},{\"msg\":{\"ts\":1796134375010,\"id\":\"8f6b3fe3-0dd1-4fea-8531-89ea4b2a06fb\",\"dataType\":\"JSON\",\"type\":\"TEST_MSG_TYPE1\",\"data\":\"[{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"humidity\\\\\\\":90,\\\\\\\"items\\\\\\\":[1,2],\\\\\\\"name\\\\\\\":\\\\\\\"aa\\\\\\\",\\\\\\\"temperature\\\\\\\":41}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"8f6b3fe3-0dd1-4fea-8531-89ea4b2a06fb\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375010,\\\"type\\\":\\\"TEST_MSG_TYPE1\\\"},\\\"nodeId\\\":\\\"node_30\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"humidity\\\\\\\":90,\\\\\\\"items\\\\\\\":[1,2],\\\\\\\"name\\\\\\\":\\\\\\\"aa\\\\\\\",\\\\\\\"temperature\\\\\\\":41}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"8f6b3fe3-0dd1-4fea-8531-89ea4b2a06fb\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375010,\\\"type\\\":\\\"TEST_MSG_TYPE1\\\"},\\\"nodeId\\\":\\\"node_52\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"humidity\\\\\\\":90,\\\\\\\"items\\\\\\\":[1,2],\\\\\\\"name\\\\\\\":\\\\\\\"aa\\\\\\\",\\\\\\\"temperature\\\\\\\":41}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"8f6b3fe3-0dd1-4fea-8531-89ea4b2a06fb\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375010,\\\"type\\\":\\\"TEST_MSG_TYPE1\\\"},\\\"nodeId\\\":\\\"node_48\\\"}]\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_88\"},{\"msg\":{\"ts\":1796134375010,\"id\":\"8f6b3fe3-0dd1-4fea-8531-89ea4b2a06fb\",\"dataType\":\"JSON\",\"type\":\"TEST_MSG_TYPE1\",\"data\":\"[{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"humidity\\\\\\\":90,\\\\\\\"items\\\\\\\":[1,2],\\\\\\\"name\\\\\\\":\\\\\\\"aa\\\\\\\",\\\\\\\"temperature\\\\\\\":41}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"8f6b3fe3-0dd1-4fea-8531-89ea4b2a06fb\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375010,\\\"type\\\":\\\"TEST_MSG_TYPE1\\\"},\\\"nodeId\\\":\\\"node_30\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"humidity\\\\\\\":90,\\\\\\\"items\\\\\\\":[1,2],\\\\\\\"name\\\\\\\":\\\\\\\"aa\\\\\\\",\\\\\\\"temperature\\\\\\\":41}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"8f6b3fe3-0dd1-4fea-8531-89ea4b2a06fb\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375010,\\\"type\\\":\\\"TEST_MSG_TYPE1\\\"},\\\"nodeId\\\":\\\"node_52\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"humidity\\\\\\\":90,\\\\\\\"items\\\\\\\":[1,2],\\\\\\\"name\\\\\\\":\\\\\\\"aa\\\\\\\",\\\\\\\"temperature\\\\\\\":41}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"8f6b3fe3-0dd1-4fea-8531-89ea4b2a06fb\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375010,\\\"type\\\":\\\"TEST_MSG_TYPE1\\\"},\\\"nodeId\\\":\\\"node_48\\\"}]\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_84\"}]"
+   ]
+  },
+  {
+   "File": "test_lca_complex_bug.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "node_122|Success|TEST_MSG_TYPE2|false|[{\"msg\":{\"ts\":1796134375035,\"id\":\"ceb39dd4-ffd1-449a-b5e7-b4a0552fa696\",\"dataType\":\"JSON\",\"type\":\"TEST_MSG_TYPE2\",\"data\":\"[{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"humidity\\\\\\\":90,\\\\\\\"items\\\\\\\":[1,2],\\\\\\\"name\\\\\\\":\\\\\\\"aa\\\\\\\",\\\\\\\"temperature\\\\\\\":41}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"ceb39dd4-ffd1-449a-b5e7-b4a0552fa696\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375035,\\\"type\\\":\\\"TEST_MSG_TYPE2\\\"},\\\"nodeId\\\":\\\"node_52\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"humidity\\\\\\\":90,\\\\\\\"items\\\\\\\":[1,2],\\\\\\\"name\\\\\\\":\\\\\\\"aa\\\\\\\",\\\\\\\"temperature\\\\\\\":41}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"ceb39dd4-ffd1-449a-b5e7-b4a0552fa696\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375035,\\\"type\\\":\\\"TEST_MSG_TYPE2\\\"},\\\"nodeId\\\":\\\"node_48\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"humidity\\\\\\\":90,\\\\\\\"items\\\\\\\":[1,2],\\\\\\\"name\\\\\\\":\\\\\\\"aa\\\\\\\",\\\\\\\"temperature\\\\\\\":41}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"ceb39dd4-ffd1-449a-b5e7-b4a0552fa696\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375035,\\\"type\\\":\\\"TEST_MSG_TYPE2\\\"},\\\"nodeId\\\":\\\"node_30\\\"}]\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_94\"},{\"msg\":{\"ts\":1796134375035,\"id\":\"ceb39dd4-ffd1-449a-b5e7-b4a0552fa696\",\"dataType\":\"JSON\",\"type\":\"TEST_MSG_TYPE2\",\"data\":\"[{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"humidity\\\\\\\":90,\\\\\\\"items\\\\\\\":[1,2],\\\\\\\"name\\\\\\\":\\\\\\\"aa\\\\\\\",\\\\\\\"temperature\\\\\\\":41}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"ceb39dd4-ffd1-449a-b5e7-b4a0552fa696\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375035,\\\"type\\\":\\\"TEST_MSG_TYPE2\\\"},\\\"nodeId\\\":\\\"node_52\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"humidity\\\\\\\":90,\\\\\\\"items\\\\\\\":[1,2],\\\\\\\"name\\\\\\\":\\\\\\\"aa\\\\\\\",\\\\\\\"temperature\\\\\\\":41}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"ceb39dd4-ffd1-449a-b5e7-b4a0552fa696\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375035,\\\"type\\\":\\\"TEST_MSG_TYPE2\\\"},\\\"nodeId\\\":\\\"node_48\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"humidity\\\\\\\":90,\\\\\\\"items\\\\\\\":[1,2],\\\\\\\"name\\\\\\\":\\\\\\\"aa\\\\\\\",\\\\\\\"temperature\\\\\\\":41}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"ceb39dd4-ffd1-449a-b5e7-b4a0552fa696\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375035,\\\"type\\\":\\\"TEST_MSG_TYPE2\\\"},\\\"nodeId\\\":\\\"node_30\\\"}]\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_88\"},{\"msg\":{\"ts\":1796134375035,\"id\":\"ceb39dd4-ffd1-449a-b5e7-b4a0552fa696\",\"dataType\":\"JSON\",\"type\":\"TEST_MSG_TYPE2\",\"data\":\"[{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"humidity\\\\\\\":90,\\\\\\\"items\\\\\\\":[1,2],\\\\\\\"name\\\\\\\":\\\\\\\"aa\\\\\\\",\\\\\\\"temperature\\\\\\\":41}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"ceb39dd4-ffd1-449a-b5e7-b4a0552fa696\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375035,\\\"type\\\":\\\"TEST_MSG_TYPE2\\\"},\\\"nodeId\\\":\\\"node_52\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"humidity\\\\\\\":90,\\\\\\\"items\\\\\\\":[1,2],\\\\\\\"name\\\\\\\":\\\\\\\"aa\\\\\\\",\\\\\\\"temperature\\\\\\\":41}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"ceb39dd4-ffd1-449a-b5e7-b4a0552fa696\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375035,\\\"type\\\":\\\"TEST_MSG_TYPE2\\\"},\\\"nodeId\\\":\\\"node_48\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"humidity\\\\\\\":90,\\\\\\\"items\\\\\\\":[1,2],\\\\\\\"name\\\\\\\":\\\\\\\"aa\\\\\\\",\\\\\\\"temperature\\\\\\\":41}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"ceb39dd4-ffd1-449a-b5e7-b4a0552fa696\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375035,\\\"type\\\":\\\"TEST_MSG_TYPE2\\\"},\\\"nodeId\\\":\\\"node_30\\\"}]\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_84\"}]"
+   ]
+  },
+  {
+   "File": "test_lca_complex_bug.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "node_122|Success|OTHER|false|[{\"msg\":{\"ts\":1796134375058,\"id\":\"74448fdb-8bc9-46be-a653-3d4a4d59f7db\",\"dataType\":\"JSON\",\"type\":\"OTHER\",\"data\":\"[{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"humidity\\\\\\\":90,\\\\\\\"items\\\\\\\":[1,2],\\\\\\\"name\\\\\\\":\\\\\\\"aa\\\\\\\",\\\\\\\"temperature\\\\\\\":41}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"74448fdb-8bc9-46be-a653-3d4a4d59f7db\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375058,\\\"type\\\":\\\"OTHER\\\"},\\\"nodeId\\\":\\\"node_48\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"humidity\\\\\\\":90,\\\\\\\"items\\\\\\\":[1,2],\\\\\\\"name\\\\\\\":\\\\\\\"aa\\\\\\\",\\\\\\\"temperature\\\\\\\":41}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"74448fdb-8bc9-46be-a653-3d4a4d59f7db\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375058,\\\"type\\\":\\\"OTHER\\\"},\\\"nodeId\\\":\\\"node_52\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"humidity\\\\\\\":90,\\\\\\\"items\\\\\\\":[1,2],\\\\\\\"name\\\\\\\":\\\\\\\"aa\\\\\\\",\\\\\\\"temperature\\\\\\\":41}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"74448fdb-8bc9-46be-a653-3d4a4d59f7db\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375058,\\\"type\\\":\\\"OTHER\\\"},\\\"nodeId\\\":\\\"node_30\\\"}]\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_94\"},{\"msg\":{\"ts\":1796134375058,\"id\":\"74448fdb-8bc9-46be-a653-3d4a4d59f7db\",\"dataType\":\"JSON\",\"type\":\"OTHER\",\"data\":\"[{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"humidity\\\\\\\":90,\\\\\\\"items\\\\\\\":[1,2],\\\\\\\"name\\\\\\\":\\\\\\\"aa\\\\\\\",\\\\\\\"temperature\\\\\\\":41}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"74448fdb-8bc9-46be-a653-3d4a4d59f7db\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375058,\\\"type\\\":\\\"OTHER\\\"},\\\"nodeId\\\":\\\"node_48\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"humidity\\\\\\\":90,\\\\\\\"items\\\\\\\":[1,2],\\\\\\\"name\\\\\\\":\\\\\\\"aa\\\\\\\",\\\\\\\"temperature\\\\\\\":41}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"74448fdb-8bc9-46be-a653-3d4a4d59f7db\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375058,\\\"type\\\":\\\"OTHER\\\"},\\\"nodeId\\\":\\\"node_52\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"humidity\\\\\\\":90,\\\\\\\"items\\\\\\\":[1,2],\\\\\\\"name\\\\\\\":\\\\\\\"aa\\\\\\\",\\\\\\\"temperature\\\\\\\":41}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"74448fdb-8bc9-46be-a653-3d4a4d59f7db\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375058,\\\"type\\\":\\\"OTHER\\\"},\\\"nodeId\\\":\\\"node_30\\\"}]\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_84\"},{\"msg\":{\"ts\":1796134375058,\"id\":\"74448fdb-8bc9-46be-a653-3d4a4d59f7db\",\"dataType\":\"JSON\",\"type\":\"OTHER\",\"data\":\"[{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"humidity\\\\\\\":90,\\\\\\\"items\\\\\\\":[1,2],\\\\\\\"name\\\\\\\":\\\\\\\"aa\\\\\\\",\\\\\\\"temperature\\\\\\\":41}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"74448fdb-8bc9-46be-a653-3d4a4d59f7db\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375058,\\\"type\\\":\\\"OTHER\\\"},\\\"nodeId\\\":\\\"node_48\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"humidity\\\\\\\":90,\\\\\\\"items\\\\\\\":[1,2],\\\\\\\"name\\\\\\\":\\\\\\\"aa\\\\\\\",\\\\\\\"temperature\\\\\\\":41}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"74448fdb-8bc9-46be-a653-3d4a4d59f7db\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375058,\\\"type\\\":\\\"OTHER\\\"},\\\"nodeId\\\":\\\"node_52\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"humidity\\\\\\\":90,\\\\\\\"items\\\\\\\":[1,2],\\\\\\\"name\\\\\\\":\\\\\\\"aa\\\\\\\",\\\\\\\"temperature\\\\\\\":41}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"74448fdb-8bc9-46be-a653-3d4a4d59f7db\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375058,\\\"type\\\":\\\"OTHER\\\"},\\\"nodeId\\\":\\\"node_30\\\"}]\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_88\"}]"
+   ]
+  },
+  {
+   "File": "test_lca_complex_bug.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "node_122|Success|TEST_MSG_TYPE1|false|[{\"msg\":{\"ts\":1796134375081,\"id\":\"3fc859ee-25d6-4723-8e41-4431a65ff415\",\"dataType\":\"JSON\",\"type\":\"TEST_MSG_TYPE1\",\"data\":\"[{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"temperature\\\\\\\":10}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"3fc859ee-25d6-4723-8e41-4431a65ff415\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375081,\\\"type\\\":\\\"TEST_MSG_TYPE1\\\"},\\\"nodeId\\\":\\\"node_52\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"temperature\\\\\\\":10}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"3fc859ee-25d6-4723-8e41-4431a65ff415\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375081,\\\"type\\\":\\\"TEST_MSG_TYPE1\\\"},\\\"nodeId\\\":\\\"node_30\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"temperature\\\\\\\":10}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"3fc859ee-25d6-4723-8e41-4431a65ff415\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375081,\\\"type\\\":\\\"TEST_MSG_TYPE1\\\"},\\\"nodeId\\\":\\\"node_48\\\"}]\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_94\"},{\"msg\":{\"ts\":1796134375081,\"id\":\"3fc859ee-25d6-4723-8e41-4431a65ff415\",\"dataType\":\"JSON\",\"type\":\"TEST_MSG_TYPE1\",\"data\":\"[{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"temperature\\\\\\\":10}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"3fc859ee-25d6-4723-8e41-4431a65ff415\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375081,\\\"type\\\":\\\"TEST_MSG_TYPE1\\\"},\\\"nodeId\\\":\\\"node_52\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"temperature\\\\\\\":10}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"3fc859ee-25d6-4723-8e41-4431a65ff415\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375081,\\\"type\\\":\\\"TEST_MSG_TYPE1\\\"},\\\"nodeId\\\":\\\"node_30\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"temperature\\\\\\\":10}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"3fc859ee-25d6-4723-8e41-4431a65ff415\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375081,\\\"type\\\":\\\"TEST_MSG_TYPE1\\\"},\\\"nodeId\\\":\\\"node_48\\\"}]\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_84\"},{\"msg\":{\"ts\":1796134375081,\"id\":\"3fc859ee-25d6-4723-8e41-4431a65ff415\",\"dataType\":\"JSON\",\"type\":\"TEST_MSG_TYPE1\",\"data\":\"[{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"temperature\\\\\\\":10}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"3fc859ee-25d6-4723-8e41-4431a65ff415\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375081,\\\"type\\\":\\\"TEST_MSG_TYPE1\\\"},\\\"nodeId\\\":\\\"node_52\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"temperature\\\\\\\":10}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"3fc859ee-25d6-4723-8e41-4431a65ff415\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375081,\\\"type\\\":\\\"TEST_MSG_TYPE1\\\"},\\\"nodeId\\\":\\\"node_30\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"temperature\\\\\\\":10}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"3fc859ee-25d6-4723-8e41-4431a65ff415\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375081,\\\"type\\\":\\\"TEST_MSG_TYPE1\\\"},\\\"nodeId\\\":\\\"node_48\\\"}]\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_88\"}]"
+   ]
+  },
+  {
+   "File": "test_lca_complex_bug.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "node_122|Success|TEST_MSG_TYPE2|false|[{\"msg\":{\"ts\":1796134375104,\"id\":\"f5e31586-da07-47e8-a759-06d3d85b6255\",\"dataType\":\"JSON\",\"type\":\"TEST_MSG_TYPE2\",\"data\":\"[{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"temperature\\\\\\\":10}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"f5e31586-da07-47e8-a759-06d3d85b6255\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375104,\\\"type\\\":\\\"TEST_MSG_TYPE2\\\"},\\\"nodeId\\\":\\\"node_30\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"temperature\\\\\\\":10}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"f5e31586-da07-47e8-a759-06d3d85b6255\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375104,\\\"type\\\":\\\"TEST_MSG_TYPE2\\\"},\\\"nodeId\\\":\\\"node_48\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"temperature\\\\\\\":10}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"f5e31586-da07-47e8-a759-06d3d85b6255\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375104,\\\"type\\\":\\\"TEST_MSG_TYPE2\\\"},\\\"nodeId\\\":\\\"node_52\\\"}]\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_94\"},{\"msg\":{\"ts\":1796134375104,\"id\":\"f5e31586-da07-47e8-a759-06d3d85b6255\",\"dataType\":\"JSON\",\"type\":\"TEST_MSG_TYPE2\",\"data\":\"[{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"temperature\\\\\\\":10}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"f5e31586-da07-47e8-a759-06d3d85b6255\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375104,\\\"type\\\":\\\"TEST_MSG_TYPE2\\\"},\\\"nodeId\\\":\\\"node_30\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"temperature\\\\\\\":10}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"f5e31586-da07-47e8-a759-06d3d85b6255\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375104,\\\"type\\\":\\\"TEST_MSG_TYPE2\\\"},\\\"nodeId\\\":\\\"node_48\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"temperature\\\\\\\":10}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"f5e31586-da07-47e8-a759-06d3d85b6255\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375104,\\\"type\\\":\\\"TEST_MSG_TYPE2\\\"},\\\"nodeId\\\":\\\"node_52\\\"}]\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_88\"},{\"msg\":{\"ts\":1796134375104,\"id\":\"f5e31586-da07-47e8-a759-06d3d85b6255\",\"dataType\":\"JSON\",\"type\":\"TEST_MSG_TYPE2\",\"data\":\"[{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"temperature\\\\\\\":10}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"f5e31586-da07-47e8-a759-06d3d85b6255\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375104,\\\"type\\\":\\\"TEST_MSG_TYPE2\\\"},\\\"nodeId\\\":\\\"node_30\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"temperature\\\\\\\":10}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"f5e31586-da07-47e8-a759-06d3d85b6255\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375104,\\\"type\\\":\\\"TEST_MSG_TYPE2\\\"},\\\"nodeId\\\":\\\"node_48\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"temperature\\\\\\\":10}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"f5e31586-da07-47e8-a759-06d3d85b6255\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375104,\\\"type\\\":\\\"TEST_MSG_TYPE2\\\"},\\\"nodeId\\\":\\\"node_52\\\"}]\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_84\"}]"
+   ]
+  },
+  {
+   "File": "test_lca_complex_bug.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "node_122|Success|OTHER|false|[{\"msg\":{\"ts\":1796134375129,\"id\":\"d5fb498c-3f53-4370-923c-0e2dc235e2c4\",\"dataType\":\"JSON\",\"type\":\"OTHER\",\"data\":\"[{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"temperature\\\\\\\":10}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"d5fb498c-3f53-4370-923c-0e2dc235e2c4\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375129,\\\"type\\\":\\\"OTHER\\\"},\\\"nodeId\\\":\\\"node_52\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"temperature\\\\\\\":10}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"d5fb498c-3f53-4370-923c-0e2dc235e2c4\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375129,\\\"type\\\":\\\"OTHER\\\"},\\\"nodeId\\\":\\\"node_30\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"temperature\\\\\\\":10}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"d5fb498c-3f53-4370-923c-0e2dc235e2c4\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375129,\\\"type\\\":\\\"OTHER\\\"},\\\"nodeId\\\":\\\"node_48\\\"}]\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_94\"},{\"msg\":{\"ts\":1796134375129,\"id\":\"d5fb498c-3f53-4370-923c-0e2dc235e2c4\",\"dataType\":\"JSON\",\"type\":\"OTHER\",\"data\":\"[{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"temperature\\\\\\\":10}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"d5fb498c-3f53-4370-923c-0e2dc235e2c4\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375129,\\\"type\\\":\\\"OTHER\\\"},\\\"nodeId\\\":\\\"node_52\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"temperature\\\\\\\":10}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"d5fb498c-3f53-4370-923c-0e2dc235e2c4\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375129,\\\"type\\\":\\\"OTHER\\\"},\\\"nodeId\\\":\\\"node_30\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"temperature\\\\\\\":10}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"d5fb498c-3f53-4370-923c-0e2dc235e2c4\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375129,\\\"type\\\":\\\"OTHER\\\"},\\\"nodeId\\\":\\\"node_48\\\"}]\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_88\"},{\"msg\":{\"ts\":1796134375129,\"id\":\"d5fb498c-3f53-4370-923c-0e2dc235e2c4\",\"dataType\":\"JSON\",\"type\":\"OTHER\",\"data\":\"[{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"temperature\\\\\\\":10}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"d5fb498c-3f53-4370-923c-0e2dc235e2c4\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375129,\\\"type\\\":\\\"OTHER\\\"},\\\"nodeId\\\":\\\"node_52\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"temperature\\\\\\\":10}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"d5fb498c-3f53-4370-923c-0e2dc235e2c4\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375129,\\\"type\\\":\\\"OTHER\\\"},\\\"nodeId\\\":\\\"node_30\\\"},{\\\"err\\\":\\\"\\\",\\\"msg\\\":{\\\"data\\\":\\\"{\\\\\\\"temperature\\\\\\\":10}\\\",\\\"dataType\\\":\\\"JSON\\\",\\\"id\\\":\\\"d5fb498c-3f53-4370-923c-0e2dc235e2c4\\\",\\\"metadata\\\":{},\\\"ts\\\":1796134375129,\\\"type\\\":\\\"OTHER\\\"},\\\"nodeId\\\":\\\"node_48\\\"}]\",\"metadata\":{}},\"err\":\"\",\"nodeId\":\"node_84\"}]"
+   ]
+  },
+  {
+   "File": "test_metrics_chain.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "s2|Failure|TEST_MSG_TYPE1|true|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+    "s3|Failure|TEST_MSG_TYPE1|true|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+    "s4|Failure|TEST_MSG_TYPE1|true|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}"
+   ]
+  },
+  {
+   "File": "test_metrics_chain.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "s2|Failure|TEST_MSG_TYPE2|true|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+    "s3|Failure|TEST_MSG_TYPE2|true|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+    "s4|Failure|TEST_MSG_TYPE2|true|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}"
+   ]
+  },
+  {
+   "File": "test_metrics_chain.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "s2|Failure|OTHER|true|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+    "s3|Failure|OTHER|true|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+    "s4|Failure|OTHER|true|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}"
+   ]
+  },
+  {
+   "File": "test_metrics_chain.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "s2|Failure|TEST_MSG_TYPE1|true|{\"temperature\":10}",
+    "s3|Failure|TEST_MSG_TYPE1|true|{\"temperature\":10}",
+    "s4|Failure|TEST_MSG_TYPE1|true|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_metrics_chain.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "s2|Failure|TEST_MSG_TYPE2|true|{\"temperature\":10}",
+    "s3|Failure|TEST_MSG_TYPE2|true|{\"temperature\":10}",
+    "s4|Failure|TEST_MSG_TYPE2|true|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_metrics_chain.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "s2|Failure|OTHER|true|{\"temperature\":10}",
+    "s3|Failure|OTHER|true|{\"temperature\":10}",
+    "s4|Failure|OTHER|true|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_restore_complex.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "node_f|Success|TEST_MSG_TYPE1|false|[{\"err\":\"\",\"msg\":{\"data\":\"{\\\"b2\\\":\\\"executed\\\",\\\"c2\\\":\\\"executed\\\",\\\"humidity\\\":90,\\\"items\\\":[1,2],\\\"name\\\":\\\"aa\\\",\\\"temperature\\\":41}\",\"dataType\":\"JSON\",\"id\":\"23f38389-dfc9-4b15-ad4f-7355155150eb\",\"metadata\":{},\"ts\":1796134375294,\"type\":\"TEST_MSG_TYPE1\"},\"nodeId\":\"node_c2\"},{\"err\":\"\",\"msg\":{\"data\":\"{\\\"b1\\\":\\\"executed\\\",\\\"c1\\\":\\\"executed\\\",\\\"humidity\\\":90,\\\"items\\\":[1,2],\\\"name\\\":\\\"aa\\\",\\\"temperature\\\":41}\",\"dataType\":\"JSON\",\"id\":\"23f38389-dfc9-4b15-ad4f-7355155150eb\",\"metadata\":{},\"ts\":1796134375294,\"type\":\"TEST_MSG_TYPE1\"},\"nodeId\":\"node_c1\"}]"
+   ]
+  },
+  {
+   "File": "test_restore_complex.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "node_f|Success|TEST_MSG_TYPE2|false|[{\"err\":\"\",\"msg\":{\"data\":\"{\\\"b2\\\":\\\"executed\\\",\\\"c2\\\":\\\"executed\\\",\\\"humidity\\\":90,\\\"items\\\":[1,2],\\\"name\\\":\\\"aa\\\",\\\"temperature\\\":41}\",\"dataType\":\"JSON\",\"id\":\"bd684aa3-7fe7-4646-ae5f-af18762a693a\",\"metadata\":{},\"ts\":1796134375315,\"type\":\"TEST_MSG_TYPE2\"},\"nodeId\":\"node_c2\"},{\"err\":\"\",\"msg\":{\"data\":\"{\\\"b1\\\":\\\"executed\\\",\\\"c1\\\":\\\"executed\\\",\\\"humidity\\\":90,\\\"items\\\":[1,2],\\\"name\\\":\\\"aa\\\",\\\"temperature\\\":41}\",\"dataType\":\"JSON\",\"id\":\"bd684aa3-7fe7-4646-ae5f-af18762a693a\",\"metadata\":{},\"ts\":1796134375315,\"type\":\"TEST_MSG_TYPE2\"},\"nodeId\":\"node_c1\"}]"
+   ]
+  },
+  {
+   "File": "test_restore_complex.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "node_f|Success|OTHER|false|[{\"err\":\"\",\"msg\":{\"data\":\"{\\\"b2\\\":\\\"executed\\\",\\\"c2\\\":\\\"executed\\\",\\\"humidity\\\":90,\\\"items\\\":[1,2],\\\"name\\\":\\\"aa\\\",\\\"temperature\\\":41}\",\"dataType\":\"JSON\",\"id\":\"36fc44e6-7af3-416a-898b-7b86923d1bbf\",\"metadata\":{},\"ts\":1796134375338,\"type\":\"OTHER\"},\"nodeId\":\"node_c2\"},{\"err\":\"\",\"msg\":{\"data\":\"{\\\"b1\\\":\\\"executed\\\",\\\"c1\\\":\\\"executed\\\",\\\"humidity\\\":90,\\\"items\\\":[1,2],\\\"name\\\":\\\"aa\\\",\\\"temperature\\\":41}\",\"dataType\":\"JSON\",\"id\":\"36fc44e6-7af3-416a-898b-7b86923d1bbf\",\"metadata\":{},\"ts\":1796134375338,\"type\":\"OTHER\"},\"nodeId\":\"node_c1\"}]"
+   ]
+  },
+  {
+   "File": "test_restore_complex.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "node_f|Success|TEST_MSG_TYPE1|false|[{\"err\":\"\",\"msg\":{\"data\":\"{\\\"b2\\\":\\\"executed\\\",\\\"c2\\\":\\\"executed\\\",\\\"temperature\\\":10}\",\"dataType\":\"JSON\",\"id\":\"a4189e92-f186-4823-a67c-5fd6dc2d7f09\",\"metadata\":{},\"ts\":1796134375361,\"type\":\"TEST_MSG_TYPE1\"},\"nodeId\":\"node_c2\"},{\"err\":\"\",\"msg\":{\"data\":\"{\\\"b1\\\":\\\"executed\\\",\\\"c1\\\":\\\"executed\\\",\\\"temperature\\\":10}\",\"dataType\":\"JSON\",\"id\":\"a4189e92-f186-4823-a67c-5fd6dc2d7f09\",\"metadata\":{},\"ts\":1796134375361,\"type\":\"TEST_MSG_TYPE1\"},\"nodeId\":\"node_c1\"}]"
+   ]
+  },
+  {
+   "File": "test_restore_complex.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "node_f|Success|TEST_MSG_TYPE2|false|[{\"err\":\"\",\"msg\":{\"data\":\"{\\\"b2\\\":\\\"executed\\\",\\\"c2\\\":\\\"executed\\\",\\\"temperature\\\":10}\",\"dataType\":\"JSON\",\"id\":\"d85e03a4-4a5f-481c-87a6-d1a4a3d77938\",\"metadata\":{},\"ts\":1796134375384,\"type\":\"TEST_MSG_TYPE2\"},\"nodeId\":\"node_c2\"},{\"err\":\"\",\"msg\":{\"data\":\"{\\\"b1\\\":\\\"executed\\\",\\\"c1\\\":\\\"executed\\\",\\\"temperature\\\":10}\",\"dataType\":\"JSON\",\"id\":\"d85e03a4-4a5f-481c-87a6-d1a4a3d77938\",\"metadata\":{},\"ts\":1796134375384,\"type\":\"TEST_MSG_TYPE2\"},\"nodeId\":\"node_c1\"}]"
+   ]
+  },
+  {
+   "File": "test_restore_complex.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "node_f|Success|OTHER|false|[{\"err\":\"\",\"msg\":{\"data\":\"{\\\"b2\\\":\\\"executed\\\",\\\"c2\\\":\\\"executed\\\",\\\"temperature\\\":10}\",\"dataType\":\"JSON\",\"id\":\"837c1bf1-1c8e-4fe7-a8c9-43ea94819e9d\",\"metadata\":{},\"ts\":1796134375407,\"type\":\"OTHER\"},\"nodeId\":\"node_c2\"},{\"err\":\"\",\"msg\":{\"data\":\"{\\\"b1\\\":\\\"executed\\\",\\\"c1\\\":\\\"executed\\\",\\\"temperature\\\":10}\",\"dataType\":\"JSON\",\"id\":\"837c1bf1-1c8e-4fe7-a8c9-43ea94819e9d\",\"metadata\":{},\"ts\":1796134375407,\"type\":\"OTHER\"},\"nodeId\":\"node_c1\"}]"
+   ]
+  },
+  {
+   "File": "test_restore_fork_no_join.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "node_c1|Success|TEST_MSG_TYPE1|false|{\"b1\":\"executed\",\"c1\":\"executed\",\"humidity\":90,\"items\":[1,2],\"name\":\"aa\",\"temperature\":41}",
+    "node_c2|Success|TEST_MSG_TYPE1|false|{\"b2\":\"executed\",\"c2\":\"executed\",\"humidity\":90,\"items\":[1,2],\"name\":\"aa\",\"temperature\":41}"
+   ]
+  },
+  {
+   "File": "test_restore_fork_no_join.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "node_c1|Success|TEST_MSG_TYPE2|false|{\"b1\":\"executed\",\"c1\":\"executed\",\"humidity\":90,\"items\":[1,2],\"name\":\"aa\",\"temperature\":41}",
+    "node_c2|Success|TEST_MSG_TYPE2|false|{\"b2\":\"executed\",\"c2\":\"executed\",\"humidity\":90,\"items\":[1,2],\"name\":\"aa\",\"temperature\":41}"
+   ]
+  },
+  {
+   "File": "test_restore_fork_no_join.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "node_c1|Success|OTHER|false|{\"b1\":\"executed\",\"c1\":\"executed\",\"humidity\":90,\"items\":[1,2],\"name\":\"aa\",\"temperature\":41}",
+    "node_c2|Success|OTHER|false|{\"b2\":\"executed\",\"c2\":\"executed\",\"humidity\":90,\"items\":[1,2],\"name\":\"aa\",\"temperature\":41}"
+   ]
+  },
+  {
+   "File": "test_restore_fork_no_join.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "node_c1|Success|TEST_MSG_TYPE1|false|{\"b1\":\"executed\",\"c1\":\"executed\",\"temperature\":10}",
+    "node_c2|Success|TEST_MSG_TYPE1|false|{\"b2\":\"executed\",\"c2\":\"executed\",\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_restore_fork_no_join.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "node_c1|Success|TEST_MSG_TYPE2|false|{\"b1\":\"executed\",\"c1\":\"executed\",\"temperature\":10}",
+    "node_c2|Success|TEST_MSG_TYPE2|false|{\"b2\":\"executed\",\"c2\":\"executed\",\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_restore_fork_no_join.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "node_c1|Success|OTHER|false|{\"b1\":\"executed\",\"c1\":\"executed\",\"temperature\":10}",
+    "node_c2|Success|OTHER|false|{\"b2\":\"executed\",\"c2\":\"executed\",\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_skip_fallback_aspect.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "s3|Success|TEST_MSG_TYPE1|false|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}"
+   ]
+  },
+  {
+   "File": "test_skip_fallback_aspect.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "s3|Success|TEST_MSG_TYPE2|false|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}"
+   ]
+  },
+  {
+   "File": "test_skip_fallback_aspect.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "s3|Success|OTHER|false|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}"
+   ]
+  },
+  {
+   "File": "test_skip_fallback_aspect.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "s3|Success|TEST_MSG_TYPE1|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_skip_fallback_aspect.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "s3|Success|TEST_MSG_TYPE2|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_skip_fallback_aspect.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "s3|Success|OTHER|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_wait.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "s3|Success|TEST_MSG_TYPE1|false|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+    "sub_chain_02|Failure|TEST_MSG_TYPE1|true|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}"
+   ]
+  },
+  {
+   "File": "test_wait.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "s4|Success|TEST_MSG_TYPE2|false|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}"
+   ]
+  },
+  {
+   "File": "test_wait.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "s1|OTHER|OTHER|false|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}"
+   ]
+  },
+  {
+   "File": "test_wait.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "s3|Success|TEST_MSG_TYPE1|false|{\"temperature\":10}",
+    "sub_chain_02|Failure|TEST_MSG_TYPE1|true|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_wait.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "s4|Success|TEST_MSG_TYPE2|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "test_wait.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "s1|OTHER|OTHER|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "with_http_endpoint.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "node0|True|TEST_MSG_TYPE1|false|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}"
+   ]
+  },
+  {
+   "File": "with_http_endpoint.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "node0|True|TEST_MSG_TYPE2|false|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}"
+   ]
+  },
+  {
+   "File": "with_http_endpoint.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "node0|True|OTHER|false|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}"
+   ]
+  },
+  {
+   "File": "with_http_endpoint.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "node0|False|TEST_MSG_TYPE1|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "with_http_endpoint.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "node0|False|TEST_MSG_TYPE2|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "with_http_endpoint.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "node0|False|OTHER|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "with_schedule_endpoint.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "s1|True|TEST_MSG_TYPE1|false|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}"
+   ]
+  },
+  {
+   "File": "with_schedule_endpoint.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "s1|True|TEST_MSG_TYPE2|false|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}"
+   ]
+  },
+  {
+   "File": "with_schedule_endpoint.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}",
+   "Ends": [
+    "s1|True|OTHER|false|{\"temperature\":41,\"humidity\":90,\"name\":\"aa\",\"items\":[1,2]}"
+   ]
+  },
+  {
+   "File": "with_schedule_endpoint.json",
+   "Type": "TEST_MSG_TYPE1",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "s1|False|TEST_MSG_TYPE1|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "with_schedule_endpoint.json",
+   "Type": "TEST_MSG_TYPE2",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "s1|False|TEST_MSG_TYPE2|false|{\"temperature\":10}"
+   ]
+  },
+  {
+   "File": "with_schedule_endpoint.json",
+   "Type": "OTHER",
+   "Data": "{\"temperature\":10}",
+   "Ends": [
+    "s1|False|OTHER|false|{\"temperature\":10}"
+   ]
+  }
+ ],
+ "endpointForms": [
+  {
+   "type": "endpoint/http",
+   "category": "endpoint",
+   "order": 0,
+   "fields": [
+    {
+     "name": "server",
+     "type": "string",
+     "defaultValue": ":6333",
+     "label": "Server",
+     "desc": "HTTP server address and port to bind to, e.g. :8080, 0.0.0.0:9090",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "primary"
+    },
+    {
+     "name": "certFile",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Cert File",
+     "desc": "SSL/TLS certificate file path; provide together with certKeyFile to enable HTTPS",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    },
+    {
+     "name": "certKeyFile",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Cert Key File",
+     "desc": "SSL/TLS private key file path; provide together with certFile to enable HTTPS",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    },
+    {
+     "name": "allowCors",
+     "type": "bool",
+     "defaultValue": false,
+     "label": "Allow CORS",
+     "desc": "Enable Cross-Origin Resource Sharing for browser access",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "readTimeout",
+     "type": "int",
+     "defaultValue": 10,
+     "label": "Read Timeout",
+     "desc": "Max duration in seconds for reading the entire request, default 10",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "writeTimeout",
+     "type": "int",
+     "defaultValue": 10,
+     "label": "Write Timeout",
+     "desc": "Max duration in seconds for writing the response, default 10",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "idleTimeout",
+     "type": "int",
+     "defaultValue": 60,
+     "label": "Idle Timeout",
+     "desc": "Max duration in seconds to wait for the next keep-alive request, default 60",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "disableKeepalive",
+     "type": "bool",
+     "defaultValue": false,
+     "label": "Disable Keepalive",
+     "desc": "Disable HTTP keep-alive connections, each request uses a new connection",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "Rest",
+   "desc": "HTTP/REST server endpoint for receiving and processing HTTP requests",
+   "icon": "",
+   "relationTypes": [],
+   "disabled": false,
+   "version": "",
+   "componentKind": "ec",
+   "router": {
+    "from": {
+     "path": {
+      "name": "path",
+      "type": "string",
+      "defaultValue": null,
+      "label": "Path",
+      "desc": "HTTP route path pattern; supports {param} (e.g. /api/device/{deviceId}) and *filepath catch-all. HTTP method is set via router params, not here",
+      "validate": "",
+      "rules": null,
+      "fields": null,
+      "component": null,
+      "required": true
+     }
+    }
+   }
+  },
+  {
+   "type": "endpoint/mqtt",
+   "category": "endpoint",
+   "order": 0,
+   "fields": [
+    {
+     "name": "server",
+     "type": "string",
+     "defaultValue": "127.0.0.1:1883",
+     "label": "Server",
+     "desc": "MQTT broker address, format host:port, e.g. 127.0.0.1:1883",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "primary"
+    },
+    {
+     "name": "username",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Username",
+     "desc": "MQTT authentication username",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    },
+    {
+     "name": "password",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Password",
+     "desc": "MQTT authentication password",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    },
+    {
+     "name": "maxReconnectInterval",
+     "type": "Duration",
+     "defaultValue": 0,
+     "label": "Max Reconnect Interval",
+     "desc": "Max reconnection interval, e.g. 10s, 1m",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "qos",
+     "type": "uint8",
+     "defaultValue": 0,
+     "label": "QoS",
+     "desc": "QoS level: 0(at most once), 1(at least once), 2(exactly once)",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "cleanSession",
+     "type": "bool",
+     "defaultValue": false,
+     "label": "Clean Session",
+     "desc": "Whether to clear previous session state",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "clientId",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Client ID",
+     "desc": "MQTT client unique identifier, default is random",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "caFile",
+     "type": "string",
+     "defaultValue": "",
+     "label": "CA File",
+     "desc": "CA certificate file path for TLS",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    },
+    {
+     "name": "certFile",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Cert File",
+     "desc": "TLS client certificate file path",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    },
+    {
+     "name": "certKeyFile",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Cert Key File",
+     "desc": "TLS client private key file path",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    },
+    {
+     "name": "dataType",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Data Type",
+     "desc": "empty = auto (JSON if payload is valid JSON, else TEXT); BINARY for binary device streams, TEXT to force text",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": {
+      "clearable": true,
+      "options": [
+       {
+        "label": "",
+        "value": ""
+       },
+       {
+        "label": "JSON",
+        "value": "JSON"
+       },
+       {
+        "label": "TEXT",
+        "value": "TEXT"
+       },
+       {
+        "label": "BINARY",
+        "value": "BINARY"
+       }
+      ],
+      "type": "select"
+     },
+     "required": false
+    }
+   ],
+   "label": "Mqtt",
+   "desc": "MQTT client endpoint: connects to an MQTT broker, subscribes to topics (supports + / # wildcards), and processes each incoming message",
+   "icon": "",
+   "relationTypes": [],
+   "disabled": false,
+   "version": "",
+   "componentKind": "ec",
+   "router": {
+    "from": {
+     "path": {
+      "name": "path",
+      "type": "string",
+      "defaultValue": null,
+      "label": "Topic",
+      "desc": "MQTT topic filter to subscribe; supports wildcards + (single level, e.g. sensors/+/temp) and # (multi level, e.g. sensors/#), e.g. devices/msg",
+      "validate": "",
+      "rules": null,
+      "fields": null,
+      "component": null,
+      "required": true
+     }
+    }
+   }
+  },
+  {
+   "type": "endpoint/net",
+   "category": "endpoint",
+   "order": 0,
+   "fields": [
+    {
+     "name": "protocol",
+     "type": "string",
+     "defaultValue": "tcp",
+     "label": "Protocol",
+     "desc": "Network protocol: tcp, udp, ip4:1, ip6:ipv6-icmp, ip6:58, unix, unixgram. Default: tcp",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "server",
+     "type": "string",
+     "defaultValue": ":6335",
+     "label": "Server Address",
+     "desc": "Listen address, format host:port or :port, e.g. 0.0.0.0:6335 or :6335",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "readTimeout",
+     "type": "int",
+     "defaultValue": 60,
+     "label": "Read Timeout",
+     "desc": "Read timeout in seconds, 0 for no timeout",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "encode",
+     "type": "string",
+     "defaultValue": "none",
+     "label": "Encode",
+     "desc": "hex/base64 encode bytes to string; text/string set dataType=TEXT, json set dataType=JSON (keep bytes, readable).",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "packetMode",
+     "type": "string",
+     "defaultValue": "line",
+     "label": "Packet Mode",
+     "desc": "Packet splitting mode: line, fixed, delimiter, length_prefix_le, length_prefix_be, length_prefix_le_inc, length_prefix_be_inc",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "packetSize",
+     "type": "int",
+     "defaultValue": 2,
+     "label": "Packet Size",
+     "desc": "Packet size configuration (meaning varies by PacketMode)",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "delimiter",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Delimiter",
+     "desc": "Custom delimiter byte sequence (supports hex format like 0x0A for \\n)",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "maxPacketSize",
+     "type": "int",
+     "defaultValue": 65536,
+     "label": "Max Packet Size",
+     "desc": "Maximum packet size to prevent malicious packets, default 64KB",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "sessionKey",
+     "type": "",
+     "defaultValue": null,
+     "label": "",
+     "desc": "",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "sessionTTL",
+     "type": "int",
+     "defaultValue": 1800,
+     "label": "Session TTL",
+     "desc": "Session idle timeout in seconds, \u003c=0 uses default 1800 (30min)",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "Net",
+   "desc": "TCP/UDP network server endpoint for receiving and processing network data",
+   "icon": "",
+   "relationTypes": [],
+   "disabled": false,
+   "version": "",
+   "componentKind": "ec",
+   "router": {
+    "from": {
+     "path": {
+      "name": "path",
+      "type": "string",
+      "defaultValue": null,
+      "label": "Route Pattern",
+      "desc": "Regex applied to incoming data to select a router; empty / * / .* matches all (recommended: single default router)",
+      "validate": "",
+      "rules": null,
+      "fields": null,
+      "component": null,
+      "required": true
+     }
+    }
+   }
+  },
+  {
+   "type": "endpoint/net_client",
+   "category": "endpoint",
+   "order": 0,
+   "fields": [
+    {
+     "name": "protocol",
+     "type": "string",
+     "defaultValue": "tcp",
+     "label": "Protocol",
+     "desc": "Network protocol: tcp, tcp4, tcp6, udp, udp4, udp6, unix, unixpacket. Default: tcp",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "server",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Server Address",
+     "desc": "Remote server address, format: host:port",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "connectTimeout",
+     "type": "int",
+     "defaultValue": 5,
+     "label": "Connect Timeout",
+     "desc": "Connection timeout in seconds, default 5",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "readTimeout",
+     "type": "int",
+     "defaultValue": 0,
+     "label": "Read Timeout",
+     "desc": "Read timeout in seconds, 0 means no timeout",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "reconnectInterval",
+     "type": "int",
+     "defaultValue": 5,
+     "label": "Reconnect Interval",
+     "desc": "Reconnection interval in seconds, default 5, 0 means no reconnect",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "encode",
+     "type": "string",
+     "defaultValue": "none",
+     "label": "Encode",
+     "desc": "Data encoding: hex (hex string), base64 (base64 string), other (default binary)",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "packetMode",
+     "type": "string",
+     "defaultValue": "line",
+     "label": "Packet Mode",
+     "desc": "Packet splitting mode: line, fixed, delimiter, length_prefix_le, length_prefix_be, length_prefix_le_inc, length_prefix_be_inc",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "packetSize",
+     "type": "int",
+     "defaultValue": 2,
+     "label": "Packet Size",
+     "desc": "Packet size configuration (meaning varies by PacketMode)",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "delimiter",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Delimiter",
+     "desc": "Custom delimiter, only effective when PacketMode is delimiter. Supports hex format like 0x0D0A",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "maxPacketSize",
+     "type": "int",
+     "defaultValue": 65536,
+     "label": "Max Packet Size",
+     "desc": "Maximum packet size to prevent malicious packets, default 64KB",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "heartbeatInterval",
+     "type": "int",
+     "defaultValue": 0,
+     "label": "Heartbeat Interval",
+     "desc": "Heartbeat send interval in seconds, 0 means no heartbeat",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "heartbeatData",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Heartbeat Data",
+     "desc": "Heartbeat packet content. Supports hex format like 0x0D0A. Default: ping\\n",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "NetClient",
+   "desc": "TCP/UDP network client endpoint for connecting to remote servers",
+   "icon": "",
+   "relationTypes": [],
+   "disabled": false,
+   "version": "",
+   "componentKind": "ec",
+   "router": {
+    "from": {
+     "path": {
+      "name": "path",
+      "type": "string",
+      "defaultValue": null,
+      "label": "Route Pattern",
+      "desc": "Regex applied to incoming data to select a router; empty / * / .* matches all (recommended: single default router)",
+      "validate": "",
+      "rules": null,
+      "fields": null,
+      "component": null,
+      "required": true
+     }
+    }
+   }
+  },
+  {
+   "type": "endpoint/schedule",
+   "category": "endpoint",
+   "order": 0,
+   "fields": null,
+   "label": "Schedule",
+   "desc": "Scheduled task endpoint that triggers rule chains at specified times. from.path must be a full 6-field cron expression (Seconds Minutes Hours Day-of-month Month Day-of-week), e.g. `*/5 * * * * *` runs every 5 seconds. A bare `*` is NOT a valid cron expression.",
+   "icon": "",
+   "relationTypes": [],
+   "disabled": false,
+   "version": "",
+   "componentKind": "ec",
+   "router": {
+    "from": {
+     "path": {
+      "name": "path",
+      "type": "string",
+      "defaultValue": null,
+      "label": "Cron",
+      "desc": "6-field cron expression, e.g. */5 * * * * *",
+      "validate": "",
+      "rules": null,
+      "fields": null,
+      "component": null,
+      "required": true
+     }
+    },
+    "params": {
+     "name": "params",
+     "type": "array",
+     "defaultValue": null,
+     "label": "",
+     "desc": "message body + data type emitted on each scheduled tick (no external input), e.g. [\"{}\",\"JSON\"]; do not leave null",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": true
+    }
+   }
+  },
+  {
+   "type": "endpoint/ws",
+   "category": "endpoint",
+   "order": 0,
+   "fields": [
+    {
+     "name": "server",
+     "type": "string",
+     "defaultValue": ":6334",
+     "label": "Server",
+     "desc": "HTTP server address and port to bind to, e.g. :8080, 0.0.0.0:9090",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "primary"
+    },
+    {
+     "name": "certFile",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Cert File",
+     "desc": "SSL/TLS certificate file path; provide together with certKeyFile to enable HTTPS",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    },
+    {
+     "name": "certKeyFile",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Cert Key File",
+     "desc": "SSL/TLS private key file path; provide together with certFile to enable HTTPS",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    },
+    {
+     "name": "allowCors",
+     "type": "bool",
+     "defaultValue": true,
+     "label": "Allow CORS",
+     "desc": "Enable Cross-Origin Resource Sharing for browser access",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "readTimeout",
+     "type": "int",
+     "defaultValue": 0,
+     "label": "Read Timeout",
+     "desc": "Max duration in seconds for reading the entire request, default 10",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "writeTimeout",
+     "type": "int",
+     "defaultValue": 0,
+     "label": "Write Timeout",
+     "desc": "Max duration in seconds for writing the response, default 10",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "idleTimeout",
+     "type": "int",
+     "defaultValue": 0,
+     "label": "Idle Timeout",
+     "desc": "Max duration in seconds to wait for the next keep-alive request, default 60",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "disableKeepalive",
+     "type": "bool",
+     "defaultValue": false,
+     "label": "Disable Keepalive",
+     "desc": "Disable HTTP keep-alive connections, each request uses a new connection",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "sessionKey",
+     "type": "",
+     "defaultValue": null,
+     "label": "Session Key",
+     "desc": "会话寻址键，留空用 RemoteAddr。支持 ${} 表达式",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "sessionTTL",
+     "type": "int",
+     "defaultValue": 1800,
+     "label": "Session TTL",
+     "desc": "会话空闲超时(秒)，\u003c=0 用默认 1800",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "Websocket",
+   "desc": "WebSocket server endpoint: upgrades HTTP requests (GET) to WebSocket and processes incoming frames; shares HTTP server config (server/cert/cors/timeouts) with the rest endpoint",
+   "icon": "",
+   "relationTypes": [],
+   "disabled": false,
+   "version": "",
+   "componentKind": "ec",
+   "router": {
+    "from": {
+     "path": {
+      "name": "path",
+      "type": "string",
+      "defaultValue": null,
+      "label": "Path",
+      "desc": "WebSocket upgrade path, e.g. /api/ws (method is fixed to GET)",
+      "validate": "",
+      "rules": null,
+      "fields": null,
+      "component": null,
+      "required": true
+     }
+    }
+   }
+  },
+  {
+   "type": "endpoint/ws_client",
+   "category": "endpoint",
+   "order": 0,
+   "fields": [
+    {
+     "name": "server",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Server URL",
+     "desc": "WebSocket server URL, format: ws://host:port/path or wss://host:port/path",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "headers",
+     "type": "map",
+     "defaultValue": null,
+     "label": "Headers",
+     "desc": "Custom headers to send during connection",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "reconnectInterval",
+     "type": "int",
+     "defaultValue": 5,
+     "label": "Reconnect Interval",
+     "desc": "Reconnect interval in seconds, default 5, 0 means no reconnect",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "heartbeatInterval",
+     "type": "int",
+     "defaultValue": 0,
+     "label": "Heartbeat Interval",
+     "desc": "Heartbeat send interval in seconds, 0 means no heartbeat",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "heartbeatData",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Heartbeat Data",
+     "desc": "Heartbeat packet content. Empty: send Ping frame. Non-empty: send custom text message",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "allowText",
+     "type": "bool",
+     "defaultValue": true,
+     "label": "Allow Text",
+     "desc": "Allow receiving TextMessage, default true",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "allowBinary",
+     "type": "bool",
+     "defaultValue": true,
+     "label": "Allow Binary",
+     "desc": "Allow receiving BinaryMessage, default true",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "WsClient",
+   "desc": "WebSocket client endpoint for connecting to remote WebSocket servers",
+   "icon": "",
+   "relationTypes": [],
+   "disabled": false,
+   "version": "",
+   "componentKind": "ec",
+   "router": {
+    "from": {
+     "path": {
+      "name": "path",
+      "type": "string",
+      "defaultValue": null,
+      "label": "Path",
+      "desc": "Route key only; no matching is performed — every received frame is delivered to all routers, e.g. default",
+      "validate": "",
+      "rules": null,
+      "fields": null,
+      "component": null,
+      "required": true
+     }
+    }
+   }
+  }
+ ],
+ "expr": [
+  {
+   "in": "1+1",
+   "out": "2",
+   "err": false,
+   "type": "int"
+  },
+  {
+   "in": "1+1.5",
+   "out": "2.5",
+   "err": false,
+   "type": "float64"
+  },
+  {
+   "in": "7/2",
+   "out": "3.5",
+   "err": false,
+   "type": "float64"
+  },
+  {
+   "in": "7%3",
+   "out": "1",
+   "err": false,
+   "type": "int"
+  },
+  {
+   "in": "2**3",
+   "out": "8",
+   "err": false,
+   "type": "float64"
+  },
+  {
+   "in": "-msg.count",
+   "out": "-3",
+   "err": false,
+   "type": "float64"
+  },
+  {
+   "in": "msg.temperature\u003e40",
+   "out": "true",
+   "err": false,
+   "type": "bool"
+  },
+  {
+   "in": "msg.temperature\u003e=20 \u0026\u0026 msg.temperature\u003c=50",
+   "out": "true",
+   "err": false,
+   "type": "bool"
+  },
+  {
+   "in": "msg.missing",
+   "out": "",
+   "err": false,
+   "type": "\u003cnil\u003e"
+  },
+  {
+   "in": "msg.missing==nil",
+   "out": "true",
+   "err": false,
+   "type": "bool"
+  },
+  {
+   "in": "msg.missing.deep",
+   "out": "",
+   "err": true
+  },
+  {
+   "in": "msg?.missing?.deep",
+   "out": "",
+   "err": false,
+   "type": "\u003cnil\u003e"
+  },
+  {
+   "in": "msg.missing \u003e 5",
+   "out": "",
+   "err": true
+  },
+  {
+   "in": "metadata.k",
+   "out": "v",
+   "err": false,
+   "type": "string"
+  },
+  {
+   "in": "metadata.nope",
+   "out": "",
+   "err": false,
+   "type": "string"
+  },
+  {
+   "in": "int(metadata.num)+1",
+   "out": "6",
+   "err": false,
+   "type": "int"
+  },
+  {
+   "in": "int(metadata.nope)",
+   "out": "",
+   "err": true
+  },
+  {
+   "in": "float('1.5')",
+   "out": "1.5",
+   "err": false,
+   "type": "float64"
+  },
+  {
+   "in": "string(1.5)",
+   "out": "1.5",
+   "err": false,
+   "type": "string"
+  },
+  {
+   "in": "string(msg.count)",
+   "out": "3",
+   "err": false,
+   "type": "string"
+  },
+  {
+   "in": "upper(msg.name)",
+   "out": "AB",
+   "err": false,
+   "type": "string"
+  },
+  {
+   "in": "msg.name[:1]",
+   "out": "a",
+   "err": false,
+   "type": "string"
+  },
+  {
+   "in": "msg.items[0]",
+   "out": "1",
+   "err": false,
+   "type": "float64"
+  },
+  {
+   "in": "msg.items[-1]",
+   "out": "3.5",
+   "err": false,
+   "type": "float64"
+  },
+  {
+   "in": "msg.items[9]",
+   "out": "",
+   "err": true
+  },
+  {
+   "in": "msg.items[1:]",
+   "out": "[2,3.5]",
+   "err": false,
+   "type": "[]interface {}"
+  },
+  {
+   "in": "len(msg.items)",
+   "out": "3",
+   "err": false,
+   "type": "int"
+  },
+  {
+   "in": "len('中文')",
+   "out": "2",
+   "err": false,
+   "type": "int"
+  },
+  {
+   "in": "1..4",
+   "out": "[1,2,3,4]",
+   "err": false,
+   "type": "[]int"
+  },
+  {
+   "in": "filter(msg.items,#\u003e1)",
+   "out": "[2,3.5]",
+   "err": false,
+   "type": "[]interface {}"
+  },
+  {
+   "in": "filter(msg.items,{#\u003e1})",
+   "out": "[2,3.5]",
+   "err": false,
+   "type": "[]interface {}"
+  },
+  {
+   "in": "map(msg.objs,.n)",
+   "out": "[\"x\",\"y\"]",
+   "err": false,
+   "type": "[]interface {}"
+  },
+  {
+   "in": "map(msg.objs,{#.v*2})",
+   "out": "[4,2]",
+   "err": false,
+   "type": "[]interface {}"
+  },
+  {
+   "in": "sum(msg.items)",
+   "out": "6.5",
+   "err": false,
+   "type": "float64"
+  },
+  {
+   "in": "any(msg.objs,.v==2)",
+   "out": "true",
+   "err": false,
+   "type": "bool"
+  },
+  {
+   "in": "all(msg.objs,.v\u003e1)",
+   "out": "false",
+   "err": false,
+   "type": "bool"
+  },
+  {
+   "in": "one(msg.objs,.v==2)",
+   "out": "true",
+   "err": false,
+   "type": "bool"
+  },
+  {
+   "in": "none(msg.objs,.v==9)",
+   "out": "true",
+   "err": false,
+   "type": "bool"
+  },
+  {
+   "in": "count(msg.items,#\u003e1)",
+   "out": "2",
+   "err": false,
+   "type": "int"
+  },
+  {
+   "in": "find(msg.objs,.v==1)",
+   "out": "{\"n\":\"y\",\"v\":1}",
+   "err": false,
+   "type": "map[string]interface {}"
+  },
+  {
+   "in": "findIndex(msg.objs,.v==1)",
+   "out": "1",
+   "err": false,
+   "type": "int"
+  },
+  {
+   "in": "groupBy(msg.objs,.n)",
+   "out": "{\"x\":[{\"n\":\"x\",\"v\":2}],\"y\":[{\"n\":\"y\",\"v\":1}]}",
+   "err": false,
+   "type": "map[interface {}][]interface {}"
+  },
+  {
+   "in": "sortBy(msg.objs,.v)",
+   "out": "[{\"n\":\"y\",\"v\":1},{\"n\":\"x\",\"v\":2}]",
+   "err": false,
+   "type": "[]interface {}"
+  },
+  {
+   "in": "reduce(msg.items,#acc+#,0)",
+   "out": "6.5",
+   "err": false,
+   "type": "float64"
+  },
+  {
+   "in": "msg.name contains 'a'",
+   "out": "true",
+   "err": false,
+   "type": "bool"
+  },
+  {
+   "in": "msg.name startsWith 'a'",
+   "out": "true",
+   "err": false,
+   "type": "bool"
+  },
+  {
+   "in": "msg.name endsWith 'b'",
+   "out": "true",
+   "err": false,
+   "type": "bool"
+  },
+  {
+   "in": "msg.name matches '^a.$'",
+   "out": "true",
+   "err": false,
+   "type": "bool"
+  },
+  {
+   "in": "'a' in ['a','b']",
+   "out": "true",
+   "err": false,
+   "type": "bool"
+  },
+  {
+   "in": "'temperature' in msg",
+   "out": "true",
+   "err": false,
+   "type": "bool"
+  },
+  {
+   "in": "not msg.flag",
+   "out": "false",
+   "err": false,
+   "type": "bool"
+  },
+  {
+   "in": "!msg.flag",
+   "out": "false",
+   "err": false,
+   "type": "bool"
+  },
+  {
+   "in": "msg.flag ? 'y':'n'",
+   "out": "y",
+   "err": false,
+   "type": "string"
+  },
+  {
+   "in": "msg.nul ?? 'dflt'",
+   "out": "dflt",
+   "err": false,
+   "type": "string"
+  },
+  {
+   "in": "msg.flag and true or false",
+   "out": "true",
+   "err": false,
+   "type": "bool"
+  },
+  {
+   "in": "{'a':1,'b':msg.name}",
+   "out": "{\"a\":1,\"b\":\"ab\"}",
+   "err": false,
+   "type": "map[string]interface {}"
+  },
+  {
+   "in": "[1,'x',true,nil]",
+   "out": "[1,\"x\",true,null]",
+   "err": false,
+   "type": "[]interface {}"
+  },
+  {
+   "in": "trim('  x ')",
+   "out": "x",
+   "err": false,
+   "type": "string"
+  },
+  {
+   "in": "split('a,b,c',',')",
+   "out": "[\"a\",\"b\",\"c\"]",
+   "err": false,
+   "type": "[]string"
+  },
+  {
+   "in": "join(['a','b'],'-')",
+   "out": "a-b",
+   "err": false,
+   "type": "string"
+  },
+  {
+   "in": "replace('aXbX','X','y')",
+   "out": "ayby",
+   "err": false,
+   "type": "string"
+  },
+  {
+   "in": "toJSON(msg.nested)",
+   "out": "{\n  \"a\": {\n    \"b\": \"deep\"\n  }\n}",
+   "err": false,
+   "type": "string"
+  },
+  {
+   "in": "fromJSON('{\"z\":1}').z",
+   "out": "1",
+   "err": false,
+   "type": "float64"
+  },
+  {
+   "in": "toBase64('hi')",
+   "out": "aGk=",
+   "err": false,
+   "type": "string"
+  },
+  {
+   "in": "fromBase64('aGk=')",
+   "out": "hi",
+   "err": false,
+   "type": "string"
+  },
+  {
+   "in": "max(1,2,3)",
+   "out": "3",
+   "err": false,
+   "type": "int"
+  },
+  {
+   "in": "min([3,1,2])",
+   "out": "1",
+   "err": false,
+   "type": "int"
+  },
+  {
+   "in": "abs(-5)",
+   "out": "5",
+   "err": false,
+   "type": "int"
+  },
+  {
+   "in": "ceil(1.2)",
+   "out": "2",
+   "err": false,
+   "type": "float64"
+  },
+  {
+   "in": "floor(1.8)",
+   "out": "1",
+   "err": false,
+   "type": "float64"
+  },
+  {
+   "in": "round(2.5)",
+   "out": "3",
+   "err": false,
+   "type": "float64"
+  },
+  {
+   "in": "keys({'a':1})",
+   "out": "[\"a\"]",
+   "err": false,
+   "type": "[]interface {}"
+  },
+  {
+   "in": "values({'a':1})",
+   "out": "[1]",
+   "err": false,
+   "type": "[]interface {}"
+  },
+  {
+   "in": "first(msg.items)",
+   "out": "1",
+   "err": false,
+   "type": "float64"
+  },
+  {
+   "in": "last(msg.items)",
+   "out": "3.5",
+   "err": false,
+   "type": "float64"
+  },
+  {
+   "in": "reverse([1,2,3])",
+   "out": "[3,2,1]",
+   "err": false,
+   "type": "[]interface {}"
+  },
+  {
+   "in": "uniq([1,1,2])",
+   "out": "[1,2]",
+   "err": false,
+   "type": "[]interface {}"
+  },
+  {
+   "in": "sort([3,1,2])",
+   "out": "[1,2,3]",
+   "err": false,
+   "type": "[]interface {}"
+  },
+  {
+   "in": "concat([1],[2])",
+   "out": "[1,2]",
+   "err": false,
+   "type": "[]interface {}"
+  },
+  {
+   "in": "flatten([[1],[2,[3]]])",
+   "out": "[1,2,3]",
+   "err": false,
+   "type": "[]interface {}"
+  },
+  {
+   "in": "take(msg.items,2)",
+   "out": "[1,2]",
+   "err": false,
+   "type": "[]interface {}"
+  },
+  {
+   "in": "type(msg.items)",
+   "out": "array",
+   "err": false,
+   "type": "string"
+  },
+  {
+   "in": "type(1)",
+   "out": "int",
+   "err": false,
+   "type": "string"
+  },
+  {
+   "in": "type('x')",
+   "out": "string",
+   "err": false,
+   "type": "string"
+  },
+  {
+   "in": "type(nil)",
+   "out": "nil",
+   "err": false,
+   "type": "string"
+  },
+  {
+   "in": "let x = 5; x*2",
+   "out": "10",
+   "err": false,
+   "type": "int"
+  },
+  {
+   "in": "if msg.flag { 1 } else { 2 }",
+   "out": "1",
+   "err": false,
+   "type": "int"
+  },
+  {
+   "in": "msg.name | upper()",
+   "out": "AB",
+   "err": false,
+   "type": "string"
+  },
+  {
+   "in": "msg.aa;",
+   "out": "",
+   "err": false,
+   "type": "\u003cnil\u003e"
+  },
+  {
+   "in": "'a'+'b'",
+   "out": "ab",
+   "err": false,
+   "type": "string"
+  },
+  {
+   "in": "'a'+1",
+   "out": "",
+   "err": true
+  },
+  {
+   "in": "msg.name+1",
+   "out": "",
+   "err": true
+  },
+  {
+   "in": "1 == 1.0",
+   "out": "true",
+   "err": false,
+   "type": "bool"
+  },
+  {
+   "in": "'1' == 1",
+   "out": "",
+   "err": true
+  },
+  {
+   "in": "msg.temperature * 2",
+   "out": "83",
+   "err": false,
+   "type": "float64"
+  },
+  {
+   "in": "msg.count * 2",
+   "out": "6",
+   "err": false,
+   "type": "float64"
+  },
+  {
+   "in": "msg.big",
+   "out": "1000000000000000000000",
+   "err": false,
+   "type": "float64"
+  },
+  {
+   "in": "msg.small",
+   "out": "0.0000001",
+   "err": false,
+   "type": "float64"
+  },
+  {
+   "in": "10/4",
+   "out": "2.5",
+   "err": false,
+   "type": "float64"
+  },
+  {
+   "in": "10/5",
+   "out": "2",
+   "err": false,
+   "type": "float64"
+  },
+  {
+   "in": "5 in [5,6]",
+   "out": "true",
+   "err": false,
+   "type": "bool"
+  },
+  {
+   "in": "msg.nested.a.b",
+   "out": "deep",
+   "err": false,
+   "type": "string"
+  },
+  {
+   "in": "msg['name']",
+   "out": "ab",
+   "err": false,
+   "type": "string"
+  },
+  {
+   "in": "msg.nested['a'].b",
+   "out": "deep",
+   "err": false,
+   "type": "string"
+  },
+  {
+   "in": "invalid syntax!!",
+   "out": "",
+   "err": true
+  },
+  {
+   "in": "a +",
+   "out": "",
+   "err": true
+  },
+  {
+   "in": "msg.temperature === 1",
+   "out": "",
+   "err": true
+  },
+  {
+   "in": "true \u0026\u0026 1",
+   "out": "",
+   "err": true
+  },
+  {
+   "in": "nil",
+   "out": "",
+   "err": false,
+   "type": "\u003cnil\u003e"
+  },
+  {
+   "in": "\"q\\\"uote\"",
+   "out": "q\"uote",
+   "err": false,
+   "type": "string"
+  },
+  {
+   "in": "`raw`",
+   "out": "raw",
+   "err": false,
+   "type": "string"
+  },
+  {
+   "in": "0x1F",
+   "out": "31",
+   "err": false,
+   "type": "int"
+  },
+  {
+   "in": "1_000",
+   "out": "1000",
+   "err": false,
+   "type": "int"
+  },
+  {
+   "in": "1e3",
+   "out": "1000",
+   "err": false,
+   "type": "float64"
+  },
+  {
+   "in": "not (1 in [2])",
+   "out": "true",
+   "err": false,
+   "type": "bool"
+  },
+  {
+   "in": "1 not in [2]",
+   "out": "true",
+   "err": false,
+   "type": "bool"
+  },
+  {
+   "in": "'x' not contains 'y'",
+   "out": "true",
+   "err": false,
+   "type": "bool"
+  },
+  {
+   "in": "hasPrefix('abc','ab')",
+   "out": "true",
+   "err": false,
+   "type": "bool"
+  },
+  {
+   "in": "indexOf('abc','c')",
+   "out": "2",
+   "err": false,
+   "type": "int"
+  },
+  {
+   "in": "repeat('ab',2)",
+   "out": "abab",
+   "err": false,
+   "type": "string"
+  },
+  {
+   "in": "bitand(5,3)",
+   "out": "1",
+   "err": false,
+   "type": "int"
+  },
+  {
+   "in": "median([1,3,2])",
+   "out": "2",
+   "err": false,
+   "type": "float64"
+  },
+  {
+   "in": "mean([1,2])",
+   "out": "1.5",
+   "err": false,
+   "type": "float64"
+  },
+  {
+   "in": "toPairs({'a':1})",
+   "out": "[[\"a\",1]]",
+   "err": false,
+   "type": "[][2]interface {}"
+  },
+  {
+   "in": "fromPairs([['a',1]])",
+   "out": "{\"a\":1}",
+   "err": false,
+   "type": "map[interface {}]interface {}"
+  },
+  {
+   "in": "trimPrefix('abc','a')",
+   "out": "bc",
+   "err": false,
+   "type": "string"
+  },
+  {
+   "in": "trimSuffix('abc','c')",
+   "out": "ab",
+   "err": false,
+   "type": "string"
+  },
+  {
+   "in": "lower('ABC')",
+   "out": "abc",
+   "err": false,
+   "type": "string"
+  },
+  {
+   "in": "msg.objs[0].n",
+   "out": "x",
+   "err": false,
+   "type": "string"
+  },
+  {
+   "in": "len(msg)",
+   "out": "10",
+   "err": false,
+   "type": "int"
+  },
+  {
+   "in": "ts \u003e 0",
+   "out": "true",
+   "err": false,
+   "type": "bool"
+  },
+  {
+   "in": "id == 'i1'",
+   "out": "true",
+   "err": false,
+   "type": "bool"
+  },
+  {
+   "in": "dataType == 'JSON'",
+   "out": "false",
+   "err": false,
+   "type": "bool"
+  },
+  {
+   "in": "msg.count % 2",
+   "out": "",
+   "err": true
+  },
+  {
+   "in": "msg.temperature % 2",
+   "out": "",
+   "err": true
+  },
+  {
+   "in": "-msg.name",
+   "out": "",
+   "err": true
+  },
+  {
+   "in": "unknownFn(1)",
+   "out": "",
+   "err": true
+  },
+  {
+   "in": "findLast(msg.items,#\u003e1)",
+   "out": "3.5",
+   "err": false,
+   "type": "float64"
+  },
+  {
+   "in": "msg.items == [1,2,3.5]",
+   "out": "true",
+   "err": false,
+   "type": "bool"
+  },
+  {
+   "in": "date('2024-01-02').Year()",
+   "out": "2024",
+   "err": false,
+   "type": "int"
+  },
+  {
+   "in": "duration('1h').Minutes()",
+   "out": "60",
+   "err": false,
+   "type": "float64"
+  },
+  {
+   "in": "msg.count ^ 2",
+   "out": "9",
+   "err": false,
+   "type": "float64"
+  },
+  {
+   "in": "+5",
+   "out": "5",
+   "err": false,
+   "type": "int"
+  },
+  {
+   "in": "msg.count in 1..5",
+   "out": "true",
+   "err": false,
+   "type": "bool"
+  },
+  {
+   "in": "lastIndexOf('abca','a')",
+   "out": "3",
+   "err": false,
+   "type": "int"
+  },
+  {
+   "in": "splitAfter('a,b',',')",
+   "out": "[\"a,\",\"b\"]",
+   "err": false,
+   "type": "[]string"
+  }
+ ],
+ "forms": [
+  {
+   "type": "delay",
+   "category": "action",
+   "order": 0,
+   "fields": [
+    {
+     "name": "maxPendingMsgs",
+     "type": "int",
+     "defaultValue": 1000,
+     "label": "Max Pending Messages",
+     "desc": "Maximum pending messages in delay queue, default 1000",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "delayMs",
+     "type": "string",
+     "defaultValue": "60000",
+     "label": "Delay (ms)",
+     "desc": "Delay duration in ms. Supports numbers or ${metadata.key} expressions",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "overwrite",
+     "type": "bool",
+     "defaultValue": false,
+     "label": "Overwrite",
+     "desc": "true=keep only one pending message (new overwrites old), false=queue all messages",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "periodInSeconds",
+     "type": "int",
+     "defaultValue": 0,
+     "label": "",
+     "desc": "",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "periodInSecondsPattern",
+     "type": "string",
+     "defaultValue": "",
+     "label": "",
+     "desc": "",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "DelayNode",
+   "desc": "Delay message delivery. delayMs supports static values or ${metadata.key} expressions. overwrite=true keeps only one pending message. Routes to Success/Failure",
+   "icon": "",
+   "relationTypes": [
+    "Success",
+    "Failure"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "exec",
+   "category": "action",
+   "order": 0,
+   "fields": [
+    {
+     "name": "cmd",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Command",
+     "desc": "Command to execute. Supports ${metadata.key} and ${msg.key} substitution",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "args",
+     "type": "array",
+     "defaultValue": null,
+     "label": "Arguments",
+     "desc": "Command arguments, each supports ${metadata.key} and ${msg.key} substitution",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "log",
+     "type": "bool",
+     "defaultValue": false,
+     "label": "Log Output",
+     "desc": "true=redirect command stdout to debug log",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "replaceData",
+     "type": "bool",
+     "defaultValue": false,
+     "label": "Replace Data",
+     "desc": "true=replace message data with command output",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "ExecCommandNode",
+   "desc": "Execute local system commands with security controls (whitelist/deny). Supports ${metadata.key} and ${msg.key} substitution. Routes to Success/Failure",
+   "icon": "",
+   "relationTypes": [
+    "Success",
+    "Failure"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "fetchNodeOutput",
+   "category": "action",
+   "order": 0,
+   "fields": [
+    {
+     "name": "nodeId",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Node ID",
+     "desc": "Target node ID whose output will be retrieved",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "FetchNodeOutputNode",
+   "desc": "Retrieve cached output of a specified node by nodeId. Auto-establishes node dependency for output caching. Routes to Success/Failure",
+   "icon": "",
+   "relationTypes": [
+    "Success",
+    "Failure"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "functions",
+   "category": "action",
+   "order": 0,
+   "fields": [
+    {
+     "name": "functionName",
+     "type": "string",
+     "defaultValue": "test",
+     "label": "Function Name",
+     "desc": "Registered function name. Supports ${metadata.key} and ${msg.key} substitution",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "param",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Parameter",
+     "desc": "Function input parameter. Supports ${metadata.key} and ${msg.key}. If empty, uses message payload",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "FunctionsNode",
+   "desc": "Invoke a registered custom function by name. functionName supports ${metadata.key} and ${msg.key} substitution. Routes to Success/Failure",
+   "icon": "",
+   "relationTypes": [
+    "Success",
+    "Failure"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "log",
+   "category": "action",
+   "order": 0,
+   "fields": [
+    {
+     "name": "jsScript",
+     "type": "string",
+     "defaultValue": "return 'Incoming message:\\n' + JSON.stringify(msg) + '\\nIncoming metadata:\\n' + JSON.stringify(metadata);",
+     "label": "Log Script",
+     "desc": "JavaScript script to format log message. Must return a string. Params: msg, metadata, msgType, dataType",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "outputTo",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Output To",
+     "desc": "both (default): debug console and server log; console: debug console only; logger: server log only",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": {
+      "options": [
+       {
+        "label": "both",
+        "value": "both"
+       },
+       {
+        "label": "console",
+        "value": "console"
+       },
+       {
+        "label": "logger",
+        "value": "logger"
+       }
+      ],
+      "type": "select"
+     },
+     "required": false
+    }
+   ],
+   "label": "LogNode",
+   "desc": "Format and log messages using JavaScript. Script must return a string. Params: msg, metadata, msgType, dataType. Routes to Success/Failure",
+   "icon": "",
+   "relationTypes": [
+    "Success",
+    "Failure"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "break",
+   "category": "common",
+   "order": 0,
+   "fields": null,
+   "label": "BreakNode",
+   "desc": "Break out of a for loop. Sets _break flag in metadata to signal the for node to stop iterating",
+   "icon": "",
+   "relationTypes": [
+    "Success"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "comment",
+   "category": "common",
+   "order": 0,
+   "fields": null,
+   "label": "CommentNode",
+   "desc": "Comment node for visual editor annotations. Passes messages through unchanged",
+   "icon": "",
+   "relationTypes": [
+    "Success"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "end",
+   "category": "common",
+   "order": 0,
+   "fields": null,
+   "label": "EndNode",
+   "desc": "End node that triggers the rule chain end callback. Replaces default branch ending behavior",
+   "icon": "",
+   "relationTypes": [],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "for",
+   "category": "common",
+   "order": 0,
+   "fields": [
+    {
+     "name": "range",
+     "type": "string",
+     "defaultValue": "1..3",
+     "label": "Range",
+     "desc": "Target to iterate: msg.items, metadata.list, 1..5, or expression. Empty=msg payload",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "do",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Do",
+     "desc": "Node ID or sub-chain to process each item. Format: {nodeId} or chain:{chainId}",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "mode",
+     "type": "int",
+     "defaultValue": 0,
+     "label": "Mode",
+     "desc": "0=ignore results, 1=merge into array, 2=replace msg each iteration, 3=async fire-and-forget",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "ForNode",
+   "desc": "Iterate over collections with range expression. do specifies processing node/chain. mode: 0=ignore, 1=merge, 2=replace, 3=async. Routes to Success/Failure",
+   "icon": "",
+   "relationTypes": [
+    "Success",
+    "Failure"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "fork",
+   "category": "common",
+   "order": 0,
+   "fields": null,
+   "label": "ForkNode",
+   "desc": "Parallel gateway that broadcasts message to all connected outbound relations. Use with join to collect results",
+   "icon": "",
+   "relationTypes": [
+    "Success"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "groupAction",
+   "category": "common",
+   "order": 0,
+   "fields": [
+    {
+     "name": "matchRelationType",
+     "type": "string",
+     "defaultValue": "Success",
+     "label": "Match Relation",
+     "desc": "Relation type to match: Success, Failure, True, False, or custom. Default: Success",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "matchNum",
+     "type": "int",
+     "defaultValue": 0,
+     "label": "Match Count",
+     "desc": "Nodes that must match relation type. 0=all must match for Success",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "nodeIds",
+     "type": "",
+     "defaultValue": null,
+     "label": "Node IDs",
+     "desc": "Comma-separated node IDs or string array",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "timeout",
+     "type": "int",
+     "defaultValue": 30,
+     "label": "Timeout",
+     "desc": "Execution timeout in seconds, default 30",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "mergeToMap",
+     "type": "bool",
+     "defaultValue": false,
+     "label": "Merge to Map",
+     "desc": "true=merge all outputs into {nodeId: result} map",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "GroupActionNode",
+   "desc": "Group multiple nodes and execute asynchronously. Route based on matchRelationType and matchNum conditions. Supports timeout and output merging. Routes to Success/Failure",
+   "icon": "",
+   "relationTypes": [
+    "Success",
+    "Failure"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "inclusive",
+   "category": "common",
+   "order": 0,
+   "fields": [
+    {
+     "name": "cases",
+     "type": "array",
+     "defaultValue": [
+      {
+       "case": "msg.temperature\u003e=20 \u0026\u0026 msg.temperature\u003c=50",
+       "then": "Case1"
+      },
+      {
+       "case": "msg.temperature\u003e50",
+       "then": "Case2"
+      }
+     ],
+     "label": "Cases",
+     "desc": "Condition-expression pairs evaluated in order. First match determines route. then value is the connection type",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "InclusiveNode",
+   "desc": "Inclusive gateway that evaluates all cases and routes to ALL matching branches simultaneously. Unmatched goes to Default. Same config as switch node",
+   "icon": "",
+   "relationTypes": [
+    "Success",
+    "Failure"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "join",
+   "category": "common",
+   "order": 0,
+   "fields": [
+    {
+     "name": "timeout",
+     "type": "int",
+     "defaultValue": 30,
+     "label": "Timeout",
+     "desc": "Timeout waiting for all branches in seconds, default 30",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "mergeToMap",
+     "type": "bool",
+     "defaultValue": false,
+     "label": "Merge to Map",
+     "desc": "true=merge all branch outputs into {branchName: result} map, false=use last message",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "JoinNode",
+   "desc": "Wait for all incoming branches to deliver results and merge them. Branches not connected to this node do not block it; conditionally skipped branches are released when their common ancestor completes. mergeToMap=true creates {branchName: result} map. Routes to Success/Failure",
+   "icon": "",
+   "relationTypes": [
+    "Success",
+    "Failure"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "ref",
+   "category": "common",
+   "order": 0,
+   "fields": [
+    {
+     "name": "targetId",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Target ID",
+     "desc": "Target node ID. Format: {nodeId} or {chainId}:{nodeId}",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": {
+      "allowSelf": true,
+      "nodePicker": true,
+      "requireNode": true,
+      "type": "RuleChainSelector"
+     },
+     "required": false
+    },
+    {
+     "name": "tellChain",
+     "type": "bool",
+     "defaultValue": false,
+     "label": "Tell Chain",
+     "desc": "true=execute entire chain from target, false=execute target node only",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "RefNode",
+   "desc": "Reference and execute a node from same or different rule chain. Format: {nodeId} or {chainId}:{nodeId}. targetId supports ${msg.x}/${metadata.x}/${global.x}/${vars.x} dynamic values. tellChain=true executes entire sub-chain",
+   "icon": "",
+   "relationTypes": [
+    "Success",
+    "Failure",
+    "True",
+    "False"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "switch",
+   "category": "common",
+   "order": 0,
+   "fields": [
+    {
+     "name": "cases",
+     "type": "array",
+     "defaultValue": [
+      {
+       "case": "msg.temperature\u003e=20 \u0026\u0026 msg.temperature\u003c=50",
+       "then": "Case1"
+      },
+      {
+       "case": "msg.temperature\u003e50",
+       "then": "Case2"
+      }
+     ],
+     "label": "Cases",
+     "desc": "Condition-expression pairs evaluated in order. First match determines route. then value is the connection type",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "SwitchNode",
+   "desc": "Exclusive conditional routing. Evaluates cases in order, first match determines route. then value is the connection type. Unmatched goes to Default",
+   "icon": "",
+   "relationTypes": [],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "while",
+   "category": "common",
+   "order": 0,
+   "fields": [
+    {
+     "name": "condition",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Condition",
+     "desc": "Expression checked each iteration. Loop continues while true; the referenced field must be updated by the do branch. Example: ${msg.count} \u003c 10",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "do",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Do",
+     "desc": "Node ID or sub-chain per iteration. Format: {nodeId} or chain:{chainId}",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "mode",
+     "type": "int",
+     "defaultValue": 2,
+     "label": "Mode",
+     "desc": "0=ignore results, 1=merge into array, 2=replace msg",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "WhileNode",
+   "desc": "While loop that repeatedly executes do node/chain while condition is true. condition uses el expression. Routes to Success/Failure",
+   "icon": "",
+   "relationTypes": [
+    "Success",
+    "Failure"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "cacheDelete",
+   "category": "external",
+   "order": 0,
+   "fields": [
+    {
+     "name": "keys",
+     "type": "array",
+     "defaultValue": [
+      {
+       "level": "chain",
+       "key": "key1"
+      }
+     ],
+     "label": "Keys",
+     "desc": "Cache keys to delete",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "CacheDeleteNode",
+   "desc": "Delete data from chain/global cache. Supports exact keys and wildcard prefix deletion (*). Routes to Success/Failure",
+   "icon": "",
+   "relationTypes": [
+    "Success",
+    "Failure"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "cacheGet",
+   "category": "external",
+   "order": 0,
+   "fields": [
+    {
+     "name": "keys",
+     "type": "array",
+     "defaultValue": [
+      {
+       "level": "chain",
+       "key": "key1"
+      }
+     ],
+     "label": "Keys",
+     "desc": "Cache keys to query",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "outputMode",
+     "type": "int",
+     "defaultValue": 2,
+     "label": "Output Mode",
+     "desc": "0=merge to metadata, 1=replace msg",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "whenKeyNotFound",
+     "type": "string",
+     "defaultValue": "",
+     "label": "When Not Found",
+     "desc": "Behavior when key not found: ignore, error, default(return empty)",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "CacheGetNode",
+   "desc": "Retrieve data from chain/global cache. Supports wildcard keys (*), variable substitution. outputMode: 0=metadata, 1=merge to msg, 2=replace msg. Routes to Success/Failure",
+   "icon": "",
+   "relationTypes": [
+    "Success",
+    "Failure"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "cacheSet",
+   "category": "external",
+   "order": 0,
+   "fields": [
+    {
+     "name": "items",
+     "type": "array",
+     "defaultValue": [
+      {
+       "level": "chain",
+       "key": "key1",
+       "value": "value1",
+       "ttl": "1h"
+      }
+     ],
+     "label": "Items",
+     "desc": "Cache items to set",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "CacheSetNode",
+   "desc": "Store data in chain/global cache with TTL. Keys and values support ${metadata.key} and ${msg.key} substitution. TTL format: 1h, 30m, 10s. Routes to Success/Failure",
+   "icon": "",
+   "relationTypes": [
+    "Success",
+    "Failure"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "dbClient",
+   "category": "external",
+   "order": 0,
+   "fields": [
+    {
+     "name": "driverName",
+     "type": "string",
+     "defaultValue": "mysql",
+     "label": "Driver",
+     "desc": "Database driver, e.g. mysql, postgres, sqlite3",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    },
+    {
+     "name": "dsn",
+     "type": "string",
+     "defaultValue": "root:root@tcp(127.0.0.1:3306)/test",
+     "label": "DSN",
+     "desc": "Database connection string, e.g. user:password@tcp(host:port)/dbname",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "primary"
+    },
+    {
+     "name": "poolSize",
+     "type": "int",
+     "defaultValue": 0,
+     "label": "Pool Size",
+     "desc": "Database connection pool size",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    },
+    {
+     "name": "opType",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Op Type",
+     "desc": "Operation type: SELECT, INSERT, UPDATE, DELETE. Empty or AUTO=auto-detect from SQL",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "sql",
+     "type": "string",
+     "defaultValue": "select * from test",
+     "label": "SQL",
+     "desc": "SQL statement, supports ${metadata.key} and ${msg.key} substitution",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "params",
+     "type": "array",
+     "defaultValue": null,
+     "label": "Params",
+     "desc": "SQL parameter list, supports ${metadata.key} substitution",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "getOne",
+     "type": "bool",
+     "defaultValue": false,
+     "label": "Get One",
+     "desc": "true=return only first record, false=return all records",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "DbClientNode",
+   "desc": "Database client for SQL databases (MySQL, PostgreSQL, etc.). opType auto-detected or manual. params support ${metadata.key} and ${msg.key}. IN clause expands slices. Routes to Success/Failure",
+   "icon": "",
+   "relationTypes": [
+    "Success",
+    "Failure"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "mqttClient",
+   "category": "external",
+   "order": 0,
+   "fields": [
+    {
+     "name": "server",
+     "type": "string",
+     "defaultValue": "127.0.0.1:1883",
+     "label": "Server",
+     "desc": "MQTT server address, format: tcp://host:port",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "primary"
+    },
+    {
+     "name": "username",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Username",
+     "desc": "MQTT authentication username",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    },
+    {
+     "name": "password",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Password",
+     "desc": "MQTT authentication password",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    },
+    {
+     "name": "topic",
+     "type": "string",
+     "defaultValue": "/device/msg",
+     "label": "Topic",
+     "desc": "Publish topic, supports ${metadata.key} and ${msg.key} substitution",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "maxReconnectInterval",
+     "type": "int",
+     "defaultValue": 60,
+     "label": "Max Reconnect Interval (ms)",
+     "desc": "Max reconnection interval in milliseconds",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    },
+    {
+     "name": "qos",
+     "type": "uint8",
+     "defaultValue": 0,
+     "label": "QoS",
+     "desc": "Quality of Service level: 0(at most once), 1(at least once), 2(exactly once)",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "cleanSession",
+     "type": "bool",
+     "defaultValue": false,
+     "label": "Clean Session",
+     "desc": "Whether to clear previous session state",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    },
+    {
+     "name": "clientId",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Client ID",
+     "desc": "MQTT client unique identifier",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    },
+    {
+     "name": "caFile",
+     "type": "string",
+     "defaultValue": "",
+     "label": "CA File",
+     "desc": "CA certificate file path",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    },
+    {
+     "name": "certFile",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Cert File",
+     "desc": "TLS client certificate file path",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    },
+    {
+     "name": "certKeyFile",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Cert Key File",
+     "desc": "TLS client private key file path",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    }
+   ],
+   "label": "MqttClientNode",
+   "desc": "MQTT client for publishing messages to MQTT brokers. Topic supports ${metadata.key} and ${msg.key} substitution. QoS 0/1/2. Auto-reconnection. Routes to Success/Failure",
+   "icon": "",
+   "relationTypes": [
+    "Success",
+    "Failure"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "net",
+   "category": "external",
+   "order": 0,
+   "fields": [
+    {
+     "name": "protocol",
+     "type": "string",
+     "defaultValue": "tcp",
+     "label": "Protocol",
+     "desc": "Network protocol: tcp, udp, default is tcp",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    },
+    {
+     "name": "server",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Server",
+     "desc": "Server address, format: host:port",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "primary"
+    },
+    {
+     "name": "connectTimeout",
+     "type": "int",
+     "defaultValue": 60,
+     "label": "Connect Timeout (s)",
+     "desc": "Connection timeout in seconds",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    },
+    {
+     "name": "heartbeatInterval",
+     "type": "int",
+     "defaultValue": 60,
+     "label": "Heartbeat Interval (s)",
+     "desc": "Heartbeat interval in seconds",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    },
+    {
+     "name": "target",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Target",
+     "desc": "Addressing target when server is ref://. Supports ${metadata.xxx}; IP/deviceId/* (broadcast)",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "NetNode",
+   "desc": "Network protocol communication (TCP, UDP, Unix sockets etc.) with heartbeat and auto-reconnection. Binary data sent raw, text/JSON appends newline. Routes to Success/Failure",
+   "icon": "",
+   "relationTypes": [
+    "Success",
+    "Failure"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "restApiCall",
+   "category": "external",
+   "order": 0,
+   "fields": [
+    {
+     "name": "restEndpointUrlPattern",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Request URL",
+     "desc": "HTTP request URL, supports ${msg.xxx}, ${metadata.xxx}, ${global.xxx} variable substitution",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "requestMethod",
+     "type": "string",
+     "defaultValue": "POST",
+     "label": "Request Method",
+     "desc": "HTTP method: GET/POST/PUT/DELETE/PATCH, default POST",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": {
+      "options": [
+       {
+        "label": "GET",
+        "value": "GET"
+       },
+       {
+        "label": "POST",
+        "value": "POST"
+       },
+       {
+        "label": "PUT",
+        "value": "PUT"
+       },
+       {
+        "label": "DELETE",
+        "value": "DELETE"
+       },
+       {
+        "label": "PATCH",
+        "value": "PATCH"
+       }
+      ],
+      "type": "select"
+     },
+     "required": false
+    },
+    {
+     "name": "withoutRequestBody",
+     "type": "bool",
+     "defaultValue": false,
+     "label": "No Request Body",
+     "desc": "Set to true to skip sending request body",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "headers",
+     "type": "map",
+     "defaultValue": {
+      "Content-Type": "application/json"
+     },
+     "label": "Headers",
+     "desc": "HTTP header key-value pairs, e.g. {\"Content-Type\":\"application/json\",\"Authorization\":\"Bearer ${global.token}\"}",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "body",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Body",
+     "desc": "Custom request body template, supports ${msg.xxx} variables. Defaults to msg JSON when empty",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "readTimeoutMs",
+     "type": "int",
+     "defaultValue": 2000,
+     "label": "Timeout (ms)",
+     "desc": "Request timeout in milliseconds, default 2000",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "insecureSkipVerify",
+     "type": "bool",
+     "defaultValue": true,
+     "label": "Skip TLS Verify",
+     "desc": "Set to true to skip HTTPS certificate verification",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "maxParallelRequestsCount",
+     "type": "int",
+     "defaultValue": 2000,
+     "label": "Max Parallel Requests",
+     "desc": "Connection pool size, default 2000, 0 for unlimited",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "enableProxy",
+     "type": "bool",
+     "defaultValue": false,
+     "label": "Enable Proxy",
+     "desc": "Whether to enable proxy",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "useSystemProxyProperties",
+     "type": "bool",
+     "defaultValue": false,
+     "label": "Use System Proxy",
+     "desc": "Use system environment variable proxy settings",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "proxyScheme",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Proxy Scheme",
+     "desc": "Proxy protocol: http/https/socks5",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "proxyHost",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Proxy Host",
+     "desc": "Proxy server address",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "proxyPort",
+     "type": "int",
+     "defaultValue": 0,
+     "label": "Proxy Port",
+     "desc": "Proxy server port",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "proxyUser",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Proxy Username",
+     "desc": "Proxy authentication username",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "proxyPassword",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Proxy Password",
+     "desc": "Proxy authentication password",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "RestApiCallNode",
+   "desc": "Send HTTP requests to external APIs. Body defaults to msg JSON, response written back to msg. Supports ${msg.xxx}, ${metadata.xxx}, ${global.xxx} substitution. Routes to Success/Failure",
+   "icon": "",
+   "relationTypes": [
+    "Success",
+    "Failure"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "sendEmail",
+   "category": "external",
+   "order": 0,
+   "fields": [
+    {
+     "name": "smtpHost",
+     "type": "string",
+     "defaultValue": "",
+     "label": "SMTP Host",
+     "desc": "SMTP server address",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "smtpPort",
+     "type": "int",
+     "defaultValue": 0,
+     "label": "SMTP Port",
+     "desc": "SMTP server port, default 25",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "username",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Username",
+     "desc": "SMTP authentication username",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "password",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Password",
+     "desc": "SMTP authentication password",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "enableTls",
+     "type": "bool",
+     "defaultValue": false,
+     "label": "Enable TLS",
+     "desc": "Enable TLS encryption",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "email",
+     "type": "struct",
+     "defaultValue": {
+      "from": "",
+      "to": "",
+      "cc": "",
+      "bcc": "",
+      "subject": "",
+      "body": ""
+     },
+     "label": "Email",
+     "desc": "Email content configuration",
+     "validate": "",
+     "rules": null,
+     "fields": [
+      {
+       "name": "from",
+       "type": "string",
+       "defaultValue": "",
+       "label": "From",
+       "desc": "Sender email address",
+       "validate": "",
+       "rules": [
+        {
+         "message": "This field is required",
+         "required": true
+        }
+       ],
+       "fields": null,
+       "component": null,
+       "required": false
+      },
+      {
+       "name": "to",
+       "type": "string",
+       "defaultValue": "",
+       "label": "To",
+       "desc": "Recipient email addresses, comma-separated for multiple",
+       "validate": "",
+       "rules": [
+        {
+         "message": "This field is required",
+         "required": true
+        }
+       ],
+       "fields": null,
+       "component": null,
+       "required": false
+      },
+      {
+       "name": "cc",
+       "type": "string",
+       "defaultValue": "",
+       "label": "CC",
+       "desc": "CC email addresses, comma-separated for multiple",
+       "validate": "",
+       "rules": null,
+       "fields": null,
+       "component": null,
+       "required": false
+      },
+      {
+       "name": "bcc",
+       "type": "string",
+       "defaultValue": "",
+       "label": "BCC",
+       "desc": "BCC email addresses, comma-separated for multiple",
+       "validate": "",
+       "rules": null,
+       "fields": null,
+       "component": null,
+       "required": false
+      },
+      {
+       "name": "subject",
+       "type": "string",
+       "defaultValue": "",
+       "label": "Subject",
+       "desc": "Email subject, supports ${metadata.key} and ${msg.key} substitution",
+       "validate": "",
+       "rules": [
+        {
+         "message": "This field is required",
+         "required": true
+        }
+       ],
+       "fields": null,
+       "component": null,
+       "required": false
+      },
+      {
+       "name": "body",
+       "type": "string",
+       "defaultValue": "",
+       "label": "Body",
+       "desc": "Email body content, supports ${metadata.key} and ${msg.key} substitution",
+       "validate": "",
+       "rules": [
+        {
+         "message": "This field is required",
+         "required": true
+        }
+       ],
+       "fields": null,
+       "component": null,
+       "required": false
+      }
+     ],
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "connectTimeout",
+     "type": "int",
+     "defaultValue": 10,
+     "label": "Connect Timeout (s)",
+     "desc": "SMTP connection timeout in seconds",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "SendEmailNode",
+   "desc": "Send email via SMTP with TLS support. Subject and body support ${metadata.key} and ${msg.key} substitution. Multiple recipients via comma separation. Routes to Success/Failure",
+   "icon": "",
+   "relationTypes": [
+    "Success",
+    "Failure"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "ssh",
+   "category": "external",
+   "order": 0,
+   "fields": [
+    {
+     "name": "host",
+     "type": "string",
+     "defaultValue": "127.0.0.1",
+     "label": "Host",
+     "desc": "SSH server host address",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "primary"
+    },
+    {
+     "name": "port",
+     "type": "int",
+     "defaultValue": 22,
+     "label": "Port",
+     "desc": "SSH server port, default 22",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    },
+    {
+     "name": "username",
+     "type": "string",
+     "defaultValue": "root",
+     "label": "Username",
+     "desc": "SSH login username",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    },
+    {
+     "name": "password",
+     "type": "string",
+     "defaultValue": "password",
+     "label": "Password",
+     "desc": "SSH login password; when certKeyFile is set, used as the passphrase of the encrypted private key",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    },
+    {
+     "name": "certKeyFile",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Cert Key File",
+     "desc": "SSH private key PEM content or file path, auto-detected; mutually exclusive with password",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    },
+    {
+     "name": "cmd",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Command",
+     "desc": "Shell command to execute. Supports ${metadata.key} and ${msg.key} substitution",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "SshNode",
+   "desc": "SSH remote command execution. Connects to remote host and executes shell commands. cmd supports ${metadata.key} and ${msg.key} substitution. Routes to Success/Failure",
+   "icon": "",
+   "relationTypes": [
+    "Success",
+    "Failure"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "ws",
+   "category": "external",
+   "order": 0,
+   "fields": [
+    {
+     "name": "server",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Server",
+     "desc": "ws://host:port 拨号发送；或 ref:// 指向 endpoint/ws 寻址推送",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "primary"
+    },
+    {
+     "name": "target",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Target",
+     "desc": "仅 ref:// 时生效。IP/deviceId/* (broadcast); supports ${metadata.xxx}",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "headers",
+     "type": "map",
+     "defaultValue": null,
+     "label": "Headers",
+     "desc": "Handshake HTTP headers, e.g. Authorization",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    },
+    {
+     "name": "subprotocol",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Subprotocol",
+     "desc": "Sec-WebSocket-Protocol, e.g. mqtt / ocpp1.6. Leave empty to skip",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    },
+    {
+     "name": "connectTimeout",
+     "type": "int",
+     "defaultValue": 0,
+     "label": "Connect Timeout (s)",
+     "desc": "Dial handshake timeout in seconds, 0=default",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    },
+    {
+     "name": "insecureSkipVerify",
+     "type": "bool",
+     "defaultValue": false,
+     "label": "Skip TLS Verify",
+     "desc": "Set to true to skip HTTPS certificate verification",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    },
+    {
+     "name": "messageType",
+     "type": "string",
+     "defaultValue": "text",
+     "label": "Message Type",
+     "desc": "text or binary (default text)",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "heartbeatInterval",
+     "type": "int",
+     "defaultValue": 60,
+     "label": "Heartbeat Interval (s)",
+     "desc": "Heartbeat interval in seconds. 0=disable heartbeat and reconnect",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false,
+     "ref": "shared"
+    }
+   ],
+   "label": "WsNode",
+   "desc": "WebSocket client: dial ws://server to send, or ref:// endpoint/ws to push by target (IP/deviceId/*). Routes to Success/Failure.",
+   "icon": "",
+   "relationTypes": [
+    "Success",
+    "Failure"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "exprFilter",
+   "category": "filter",
+   "order": 0,
+   "fields": [
+    {
+     "name": "expr",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Expression",
+     "desc": "Boolean expression for filtering. Available: id, ts, data, msg, metadata, type, dataType. Example: msg.temperature \u003e 50",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "ExprFilterNode",
+   "desc": "Filter messages using expr-lang expressions. Expression must return boolean. Routes to True/False. Variables: id, ts, data, msg, metadata, type, dataType",
+   "icon": "",
+   "relationTypes": [
+    "True",
+    "False",
+    "Failure"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "fieldFilter",
+   "category": "filter",
+   "order": 0,
+   "fields": [
+    {
+     "name": "checkAllKeys",
+     "type": "bool",
+     "defaultValue": false,
+     "label": "Check All Keys",
+     "desc": "true=ALL fields must exist, false=ANY field exists is sufficient",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "dataNames",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Data Fields",
+     "desc": "Comma-separated field names to check in message data (JSON only)",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "metadataNames",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Metadata Fields",
+     "desc": "Comma-separated field names to check in message metadata",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "FieldFilterNode",
+   "desc": "Filter messages by checking existence of specified fields in message data (JSON) and metadata. checkAllKeys controls AND/OR logic. Routes to True/False",
+   "icon": "",
+   "relationTypes": [
+    "True",
+    "False",
+    "Failure"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "groupFilter",
+   "category": "filter",
+   "order": 0,
+   "fields": [
+    {
+     "name": "allMatches",
+     "type": "bool",
+     "defaultValue": false,
+     "label": "All Matches",
+     "desc": "true=AND logic (all must pass), false=OR logic (any passes)",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "nodeIds",
+     "type": "",
+     "defaultValue": null,
+     "label": "Node IDs",
+     "desc": "Comma-separated filter node IDs or string array",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "timeout",
+     "type": "int",
+     "defaultValue": 30,
+     "label": "Timeout",
+     "desc": "Execution timeout in seconds, default 30",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "GroupFilterNode",
+   "desc": "Group multiple filter nodes and evaluate collectively. allMatches=true requires all to pass (AND), false requires any to pass (OR). Routes to True/False",
+   "icon": "",
+   "relationTypes": [
+    "True",
+    "False",
+    "Failure"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "jsFilter",
+   "category": "filter",
+   "order": 0,
+   "fields": [
+    {
+     "name": "jsScript",
+     "type": "string",
+     "defaultValue": "return msg.temperature \u003e 50;",
+     "label": "Filter Script",
+     "desc": "JavaScript expression that returns true to pass, false to reject. Available variables: msg (message body), metadata, msgType (message type)",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "JsFilterNode",
+   "desc": "Filter messages using a JavaScript expression. Returns true routes to True, false routes to False. Available variables: msg (message body), metadata, msgType, dataType",
+   "icon": "",
+   "relationTypes": [
+    "True",
+    "False",
+    "Failure"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "jsSwitch",
+   "category": "filter",
+   "order": 0,
+   "fields": [
+    {
+     "name": "jsScript",
+     "type": "string",
+     "defaultValue": "return ['msgType1','msgType2'];",
+     "label": "Switch Script",
+     "desc": "JavaScript script that returns an array of routing relation types. Example: return ['route1','route2'];",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "JsSwitchNode",
+   "desc": "Use JavaScript to determine message routing paths. The script must return an array of relation type strings. Available variables: msg, metadata, msgType, dataType",
+   "icon": "",
+   "relationTypes": [],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "msgTypeSwitch",
+   "category": "filter",
+   "order": 0,
+   "fields": null,
+   "label": "MsgTypeSwitchNode",
+   "desc": "Route messages to connections matching their msgType. No configuration needed. Unmatched goes to Default",
+   "icon": "",
+   "relationTypes": [],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "flow",
+   "category": "flow",
+   "order": 0,
+   "fields": [
+    {
+     "name": "targetId",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Target Chain ID",
+     "desc": "Sub-rule chain ID to execute. Format: {chainId} or {chainId}:{nodeId} to start from a specific node. Supports ${msg.x}/${metadata.x}/${global.x}/${vars.x} dynamic values",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": {
+      "nodePicker": true,
+      "type": "RuleChainSelector"
+     },
+     "required": false
+    },
+    {
+     "name": "extend",
+     "type": "bool",
+     "defaultValue": false,
+     "label": "Extend",
+     "desc": "true=forward each sub-chain output directly, false=merge all outputs into single result",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "ChainNode",
+   "desc": "Execute a sub-rule chain by targetId. Format: {chainId} or {chainId}:{nodeId} to start from a specific node. targetId supports ${msg.x}/${metadata.x}/${global.x}/${vars.x} dynamic values. extend=true forwards each output directly, false merges all outputs. Routes to Success/Failure",
+   "icon": "",
+   "relationTypes": [
+    "Success",
+    "Failure"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "exprTransform",
+   "category": "transform",
+   "order": 0,
+   "fields": [
+    {
+     "name": "expr",
+     "type": "string",
+     "defaultValue": "",
+     "label": "Expression",
+     "desc": "Single expression to transform msg. Result replaces msg data. Takes priority over mapping",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "mapping",
+     "type": "map",
+     "defaultValue": null,
+     "label": "Mapping",
+     "desc": "Field-to-expression map, e.g. {\"name\":\"upper(msg.name)\"}. Used when expr is empty",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "ExprTransformNode",
+   "desc": "Transform messages using expr-lang. Single expr replaces msg, or mapping creates multi-field JSON. Variables: id, ts, data, msg, metadata, type, dataType. Routes to Success/Failure",
+   "icon": "",
+   "relationTypes": [
+    "Success",
+    "Failure"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "jsTransform",
+   "category": "transform",
+   "order": 0,
+   "fields": [
+    {
+     "name": "jsScript",
+     "type": "string",
+     "defaultValue": "return {'msg':msg,'metadata':metadata,'msgType':msgType,'dataType':dataType};",
+     "label": "Transform Script",
+     "desc": "JavaScript script, must return {'msg':msg,'metadata':metadata,'msgType':msgType}. Params: msg, metadata, msgType, dataType",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "JsTransformNode",
+   "desc": "Transform messages using JavaScript. Must return {'msg':msg,'metadata':metadata,'msgType':msgType}. Params: msg, metadata, msgType, dataType.",
+   "icon": "",
+   "relationTypes": [
+    "Success",
+    "Failure"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "metadataTransform",
+   "category": "transform",
+   "order": 0,
+   "fields": [
+    {
+     "name": "mapping",
+     "type": "map",
+     "defaultValue": {
+      "temperature": "msg.temperature"
+     },
+     "label": "Mapping",
+     "desc": "Field-to-expression map, e.g. {\"temperature\":\"msg.temperature\"}",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "isNew",
+     "type": "bool",
+     "defaultValue": false,
+     "label": "Is New",
+     "desc": "true=create new metadata structure, false=update existing keys",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "MetadataTransformNode",
+   "desc": "Transform message metadata using expr-lang mapping. isNew=true replaces all metadata, false updates existing keys. Variables: id, ts, data, msg, metadata, type, dataType",
+   "icon": "",
+   "relationTypes": [
+    "Success",
+    "Failure"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  },
+  {
+   "type": "text/template",
+   "category": "transform",
+   "order": 0,
+   "fields": [
+    {
+     "name": "template",
+     "type": "string",
+     "defaultValue": "\"id\": \"{{ .id}}\"\n\"ts\": \"{{ .ts}}\"\n\"type\": \"{{ .type}}\"\n\"msgType\": \"{{ .msgType}}\"\n\"data\": \"{{ .data | escape}}\"\n\"dataType\": \"{{ .dataType}}\"\n",
+     "label": "Template",
+     "desc": "Go text/template content or 'file:/path/to/template'. Variables: .id, .ts, .data, .msg, .metadata, .type, .dataType",
+     "validate": "",
+     "rules": [
+      {
+       "message": "This field is required",
+       "required": true
+      }
+     ],
+     "fields": null,
+     "component": null,
+     "required": false
+    }
+   ],
+   "label": "TemplateNode",
+   "desc": "Transform messages using Go text/template. Variables: .id, .ts, .data, .msg, .metadata, .type, .dataType. Supports 'file:' prefix for external templates. Routes to Success/Failure",
+   "icon": "",
+   "relationTypes": [
+    "Success",
+    "Failure"
+   ],
+   "disabled": false,
+   "version": "",
+   "componentKind": "nc"
+  }
+ ],
+ "json": [
+  {
+   "in": "{\"b\":1,\"a\":[1.0,2.50,1e3,1e21,1e-7,123456789012,0.1],\"z\":\"\u003c\u0026\u003e \u2028 \\t \\\" é 😀 \\u0001\",\"n\":null,\"t\":true,\"e\":{},\"l\":[]}",
+   "out": "{\"a\":[1,2.5,1000,1e+21,1e-7,123456789012,0.1],\"b\":1,\"e\":{},\"l\":[],\"n\":null,\"t\":true,\"z\":\"\u003c\u0026\u003e \\u2028 \\t \\\" é 😀 \\u0001\"}",
+   "err": false,
+   "type": "{\n  \"a\": [\n    1,\n    2.5,\n    1000,\n    1e+21,\n    1e-7,\n    123456789012,\n    0.1\n  ],\n  \"b\": 1,\n  \"e\": {},\n  \"l\": [],\n  \"n\": null,\n  \"t\": true,\n  \"z\": \"\u003c\u0026\u003e \\u2028 \\t \\\" é 😀 \\u0001\"\n}"
+  },
+  {
+   "in": "\"x\"",
+   "out": "\"x\"",
+   "err": false,
+   "type": "\"x\""
+  },
+  {
+   "in": "-0.0",
+   "out": "-0",
+   "err": false,
+   "type": "-0"
+  },
+  {
+   "in": "[1,{\"k\":\"v\"}]",
+   "out": "[1,{\"k\":\"v\"}]",
+   "err": false,
+   "type": "[\n  1,\n  {\n    \"k\": \"v\"\n  }\n]"
+  },
+  {
+   "in": "{\"a\":1,}",
+   "out": "",
+   "err": true
+  },
+  {
+   "in": "",
+   "out": "",
+   "err": true
+  },
+  {
+   "in": "{\"a\":1} x",
+   "out": "",
+   "err": true
+  },
+  {
+   "in": "1e400",
+   "out": "",
+   "err": true
+  },
+  {
+   "in": "\"\\ud800\"",
+   "out": "\"�\"",
+   "err": false,
+   "type": "\"�\""
+  }
+ ],
+ "replace": [
+  {
+   "in": "${msg.name}/${metadata.k}",
+   "out": "ab/v",
+   "err": false
+  },
+  {
+   "in": "${missing}",
+   "out": "${missing}",
+   "err": false
+  },
+  {
+   "in": "${ global.g }",
+   "out": "h",
+   "err": false
+  },
+  {
+   "in": "${metadata.nope}",
+   "out": "${metadata.nope}",
+   "err": false
+  },
+  {
+   "in": "${msg.nested.a.b}",
+   "out": "deep",
+   "err": false
+  },
+  {
+   "in": "${msg.items}",
+   "out": "[1,2,3.5]",
+   "err": false
+  },
+  {
+   "in": "no",
+   "out": "no",
+   "err": false
+  }
+ ],
+ "template": [
+  {
+   "in": "plain",
+   "out": "plain",
+   "err": false
+  },
+  {
+   "in": "${msg.name}",
+   "out": "ab",
+   "err": false
+  },
+  {
+   "in": "a ${msg.name} b ${metadata.k}",
+   "out": "a ab b v",
+   "err": false
+  },
+  {
+   "in": "${ msg.count }",
+   "out": "3",
+   "err": false
+  },
+  {
+   "in": "${msg.missing}x",
+   "out": "x",
+   "err": false
+  },
+  {
+   "in": "x${msg.missing}",
+   "out": "x",
+   "err": false
+  },
+  {
+   "in": "${msg.name",
+   "out": "${msg.name",
+   "err": false
+  },
+  {
+   "in": "a}b${msg.name}",
+   "out": "a}bab",
+   "err": false
+  },
+  {
+   "in": "${msg.count+1}-${upper(msg.name)}",
+   "out": "4-AB",
+   "err": false
+  },
+  {
+   "in": "${msg.items}",
+   "out": "[1,2,3.5]",
+   "err": false
+  },
+  {
+   "in": "pre ${msg.nested} post",
+   "out": "pre {\"a\":{\"b\":\"deep\"}} post",
+   "err": false
+  },
+  {
+   "in": "${msg.flag}",
+   "out": "true",
+   "err": false
+  },
+  {
+   "in": "${msg.temperature}",
+   "out": "41.5",
+   "err": false
+  },
+  {
+   "in": "${'a' + msg.name}",
+   "out": "aab",
+   "err": false
+  },
+  {
+   "in": "${bad syntax!}",
+   "out": "",
+   "err": true
+  },
+  {
+   "in": "x ${bad syntax!}",
+   "out": "",
+   "err": false,
+   "type": "execErr"
+  },
+  {
+   "in": "",
+   "out": "",
+   "err": false
+  },
+  {
+   "in": "${}",
+   "out": "",
+   "err": true
+  }
+ ]
+}

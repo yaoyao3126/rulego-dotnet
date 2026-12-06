@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="src/RuleGo/RuleGo.csproj" />
+  <Project Path="src/RuleGo.Server/RuleGo.Server.csproj" />
+  <Project Path="tests/RuleGo.Server.Tests/RuleGo.Server.Tests.csproj" />
+  <Project Path="tests/RuleGo.Tests/RuleGo.Tests.csproj" />
+</Solution>

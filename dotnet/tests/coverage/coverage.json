@@ -1,0 +1,976 @@
+{
+  "rulego_test.go": {
+    "TestHttpEndpointAspect": "IntegrationTests.Chain_HttpEndpoint_WithDebugLog; RestEndpointTests.ChainEndpoint_Reload_And_SharedRef",
+    "TestScheduleEndpointAspect": "IntegrationTests.Chain_ScheduledPush_SurvivesReload; AspectUnitTests.EndpointAspect_DisabledDefaultTargetAndRemoval"
+  },
+  "api/types/active_guard_test.go": {
+    "TestActiveGuardWithoutLockerAlwaysActive": "TypesTests.ActiveGuard_ElectsOneLeader_FailsOver_AndDemotesOnLostLease",
+    "TestActiveGuardSingleLeader": "TypesTests.ActiveGuard_ElectsOneLeader_FailsOver_AndDemotesOnLostLease",
+    "TestActiveGuardPromoteError": "TypesTests.ActiveGuard_ElectsOneLeader_FailsOver_AndDemotesOnLostLease",
+    "TestActiveGuardIntervalClamp": "TypesTests.ActiveGuard_ElectsOneLeader_FailsOver_AndDemotesOnLostLease (named ttl/interval parameters, so order cannot matter)",
+    "TestActiveGuardRenewFailure": "TypesTests.ActiveGuard_ElectsOneLeader_FailsOver_AndDemotesOnLostLease",
+    "TestLocalLockerRenew": "LockerMoreTests.LocalLocker_Renew",
+    "TestActiveGuardRenewFallbackRenewless": "LockerMoreTests.ActiveGuard_RenewsByRelockingWhenLockerCannotRenew",
+    "TestActiveGuardRenewFallbackUnlockError": "LockerMoreTests.ActiveGuard_UnlockFailureDuringRenewDemotes",
+    "TestActiveGuardDemote": "LockerMoreTests.ActiveGuard_Demote"
+  },
+  "api/types/aspect_test.go": {
+    "TestAspectListGetNodeAspects": "TypesMoreTests.AspectList_SortsAndSelectsByKind",
+    "TestAspectListGetChainAspects": "TypesMoreTests.AspectList_SortsAndSelectsByKind",
+    "TestAspectListGetEngineAspects": "TypesMoreTests.AspectList_SortsAndSelectsByKind"
+  },
+  "api/types/component_test.go": {
+    "TestComponentFormListGetComponent": "TypesMoreTests.ComponentFormList_GetSortPage",
+    "TestComponentFormListValues": "TypesMoreTests.ComponentFormList_GetSortPage",
+    "TestComponentFormListGetByPage": "TypesMoreTests.ComponentFormList_GetSortPage",
+    "TestComponentFormFieldListGetField": "TypesMoreTests.ComponentFormList_GetSortPage",
+    "TestSafeComponentSlice": "RuleContextTests.Registry_FormsAndCustom (registry is a concurrent map; no separate slice type)"
+  },
+  "api/types/config_test.go": {
+    "TestNewConfigDefaults": "TypesMoreTests.Config_DefaultsAndUdf",
+    "TestConfigUdf": "TypesMoreTests.Config_DefaultsAndUdf; TypesTests.ConfigUdfMetricsErrorsAndDsl",
+    "TestDefaultPool": "TypesMoreTests.DefaultPool_RunsTasks"
+  },
+  "api/types/dsl_test.go": {
+    "TestRuleChainGetNode": "TypesMoreTests.Dsl_AdditionalInfo",
+    "TestRuleChainBaseInfoAdditionalInfo": "TypesMoreTests.Dsl_AdditionalInfo",
+    "TestRuleNodeGetAdditionalInfo": "TypesMoreTests.Dsl_AdditionalInfo"
+  },
+  "api/types/engine_test.go": {
+    "TestRuleEngineOptions": "TypesMoreTests.EngineOptions"
+  },
+  "api/types/locker_test.go": {
+    "TestLocalLocker": "TypesTests.LocalLocker_TokensExpiryRetryBlocking",
+    "TestLocalLockerExpiration": "TypesTests.LocalLocker_TokensExpiryRetryBlocking",
+    "TestLocalLockerLockWithRetry": "TypesTests.LocalLocker_TokensExpiryRetryBlocking",
+    "TestOnceGuardWithoutLocker": "TypesTests.OnceGuard",
+    "TestOnceGuardDedup": "TypesTests.OnceGuard",
+    "TestOnceGuardScopeIsolation": "TypesTests.OnceGuard",
+    "TestOnceGuardBackendFailure": "TypesTests.OnceGuard",
+    "TestLocalLockerConcurrent": "TypesTests.LocalLocker_TokensExpiryRetryBlocking (50 racers, one winner)",
+    "TestLocalLockerLockBlocksUntilReleased": "TypesTests.LocalLocker_TokensExpiryRetryBlocking",
+    "TestLocalLockerSweep": "LockerMoreTests.LocalLocker_SweepsExpiredEntries",
+    "TestLocalLockerLockWithRetryAttempts": "LockerMoreTests.LocalLocker_SingleAttemptDoesNotSleep",
+    "TestOnceGuardTTLOption": "LockerMoreTests.OnceGuard_TtlAndScope",
+    "TestOnceScope": "LockerMoreTests.OnceGuard_TtlAndScope"
+  },
+  "api/types/logger_test.go": {
+    "TestStdLogger": "TypesMoreTests.StdLogger_LevelsAndOutput",
+    "TestLogLevelString": "TypesMoreTests.StdLogger_LevelsAndOutput (level names DEBUG/INFO/WARN/ERROR in the output; .NET enum, no UNKNOWN string method)",
+    "TestField": "n/a: Go structured-field helper F(key,value); the .NET ILogger takes formatted messages (interpolated strings)",
+    "TestLoggerFactories": "TypesMoreTests.StdLogger_LevelsAndOutput (StdLogger.Default; Go's NewLogger(nil)/IsNilLogger are a null check in C#: Config.Logger is nullable)"
+  },
+  "api/types/metrics/metrics_test.go": {
+    "TestEngineMetrics": "TypesMoreTests.EngineMetrics_SnapshotsAndConcurrency",
+    "TestEngineMetricsConcurrent": "TypesMoreTests.EngineMetrics_SnapshotsAndConcurrency"
+  },
+  "api/types/msg_test.go": {
+    "TestMetadataOperations": "TypesTests.Metadata_CopyOnWrite",
+    "TestRuleMsgOperations": "TypesTests.Msg_CopyIsIndependent",
+    "TestSharedDataOperations": "TypesTests.SharedData_RefCountsAndConcurrency",
+    "TestRuleMsgZeroCopyAndSharedData": "TypesTests.Msg_SharedDataAcrossMessages",
+    "TestJSONSerialization": "TypesTests.Msg_JsonRoundTrip",
+    "TestJSONParsingAndCache": "TypesTests.Msg_JsonCacheSharedAndInvalidated (the parsed-JSON cache lives on RuleMsg in .NET)",
+    "TestCacheSharedOnCopy": "TypesTests.Msg_JsonCacheSharedAndInvalidated",
+    "TestRuleMsgDataTypeJSONMarshaling": "TypesTests.Msg_JsonRoundTrip (TEXT/JSON/BINARY/invalid UTF-8)",
+    "TestSharedDataJSONRoundTrip": "TypesTests.Msg_JsonRoundTrip",
+    "TestConcurrentOperations": "MsgMoreTests.Copies_AreIsolated_UnderConcurrency",
+    "TestConcurrentModificationSafety": "MsgMoreTests.Copies_AreIsolated_UnderConcurrency",
+    "TestMetadataConcurrentAccess": "MsgMoreTests.Copies_AreIsolated_UnderConcurrency",
+    "TestErrorHandling": "MsgMoreTests.Msg_ApiCompatibility_And_Errors",
+    "TestAPICompatibility": "MsgMoreTests.Msg_ApiCompatibility_And_Errors",
+    "TestMemoryOptimization": "n/a: measures Go allocation counts; .NET copy-on-write is checked by TypesTests.Metadata_CopyOnWrite",
+    "TestMsgHopBudget": "MsgMoreTests.HopBudget_CountsAndStaysOutOfJson; TypesTests.Msg_HopsAreSharedByCopies",
+    "TestProperties": "MsgMoreTests.Properties",
+    "TestMetadataDeleteClearIteration": "MsgMoreTests.Metadata_DeleteClearIterationUnique",
+    "TestMetadataEnsureUnique": "MsgMoreTests.Metadata_DeleteClearIterationUnique",
+    "TestRuleMsgAccessors": "MsgMoreTests.Msg_AccessorsAndEmptyMessage"
+  },
+  "api/types/options_test.go": {
+    "TestConfigOptions": "TypesMoreTests.Config_Properties_RunLogModeFallback_Pool (Go With* options are C# init properties)",
+    "TestWithRunLogMode": "TypesMoreTests.Config_Properties_RunLogModeFallback_Pool; LifecycleTests.GlobalRunLog_Level",
+    "TestWithDefaultPool": "TypesMoreTests.Config_Properties_RunLogModeFallback_Pool"
+  },
+  "api/types/status_test.go": {
+    "TestNodeStatus": "TypesMoreTests.NodeStatus_Json"
+  },
+  "api/types/types_test.go": {
+    "TestConfigurationCopy": "TypesMoreTests.Configuration_Copy_And_NodeRequests",
+    "TestNodeRequestBuilders": "TypesMoreTests.Configuration_Copy_And_NodeRequests",
+    "TestRuleContextOptions": "TypesMoreTests.RuleContextOptions"
+  },
+  "api/types/endpoint/options_test.go": {
+    "TestRouterOptions": "TypesMoreTests.Router_And_DynamicEndpoint_Options",
+    "TestDynamicEndpointOptions": "TypesMoreTests.Router_And_DynamicEndpoint_Options"
+  },
+  "api/types/endpoint/session_test.go": {
+    "TestSession": "TypesMoreTests.Session_KeyAndLastSeen",
+    "TestSessionLastSeen": "TypesMoreTests.Session_KeyAndLastSeen"
+  },
+  "builtin/aspect/business_log_aspect_test.go": {
+    "TestBusinessLogInit": "AspectUnitTests.BusinessLog_PointCutAndNodeEvents (order 950; chainEnd/nodeError logEvents and node templates seen through PointCut and events; Go also inspects private fields)",
+    "TestBusinessLogPointCut": "AspectUnitTests.BusinessLog_PointCutAndNodeEvents",
+    "TestBusinessLogBeforeAfter": "AspectUnitTests.BusinessLog_PointCutAndNodeEvents",
+    "TestBusinessLogChainEnd": "AspectUnitTests.BusinessLog_ChainEnd_RenderFallback_GlobalMasked",
+    "TestBusinessLogRenderFallback": "AspectUnitTests.BusinessLog_ChainEnd_RenderFallback_GlobalMasked",
+    "TestBusinessLogHandlerDispatch": "AspectUnitTests.BusinessLog_DispatchesToHandlerChain",
+    "TestBusinessLogGlobalMasked": "AspectUnitTests.BusinessLog_ChainEnd_RenderFallback_GlobalMasked"
+  },
+  "builtin/aspect/debug_aspect_test.go": {
+    "TestDebugAspect": "AspectUnitTests.Debug_EmitsInAndOut"
+  },
+  "builtin/aspect/endpoint_aspect_test.go": {
+    "TestEndpointAspectBasics": "AspectUnitTests.EndpointAspect_DisabledDefaultTargetAndRemoval (order 900; disabled config deploys nothing)",
+    "TestEndpointAspectOnCreatedAndDestroy": "RestEndpointTests.ChainEndpoints_ReloadDiff_KeepRecreateRemoveAdd; AspectUnitTests.EndpointAspect_DisabledDefaultTargetAndRemoval",
+    "TestEndpointAspectReload": "RestEndpointTests.ChainEndpoints_ReloadDiff_KeepRecreateRemoveAdd (end to end; Go's engine runs OnDestroy before OnReload, so its per-endpoint diff starts from an empty set, as .NET does)",
+    "TestEndpointAspectSyncResources": "RestEndpointTests.ChainEndpoints_ReloadDiff_KeepRecreateRemoveAdd (registered on add, unregistered on removal); AspectUnitTests.EndpointAspect_DisabledDefaultTargetAndRemoval",
+    "TestRuleChainEndpointBasics": "AspectUnitTests.EndpointAspect_DisabledDefaultTargetAndRemoval; RestEndpointTests.ChainEndpoints_ReloadDiff_KeepRecreateRemoveAdd; SharedResourceTests.FailedDeployDestroysCreatedEndpoints (create/start failures propagate)",
+    "TestRuleChainEndpointChanges": "RestEndpointTests.ChainEndpoints_ReloadDiff_KeepRecreateRemoveAdd",
+    "TestEndpointAspectDeployFailures": "SharedResourceTests.FailedDeployDestroysCreatedEndpoints",
+    "TestProcessEndpointDsl": "IntegrationTests.ProcessVariables; UtilsTests.Dsl_Helpers"
+  },
+  "builtin/aspect/limiter_aspect_test.go": {
+    "TestConcurrencyLimiterAspect": "AspectUnitTests.ConcurrencyLimiter_RejectsBeyondMax; AspectTests.ConcurrencyLimiter"
+  },
+  "builtin/aspect/metrics_aspect_test.go": {
+    "TestMetricsAspect": "AspectUnitTests.Metrics_CountsAndClones; AspectTests.Metrics"
+  },
+  "builtin/aspect/skip_fallback_aspect_test.go": {
+    "TestSkipFallbackAspectConfig": "AspectUnitTests.SkipFallback_ConfigBreakerRecovery",
+    "TestSkipFallbackAspectCircuitBreaker": "AspectUnitTests.SkipFallback_ConfigBreakerRecovery",
+    "TestSkipFallbackAspectRecovery": "AspectUnitTests.SkipFallback_ConfigBreakerRecovery",
+    "TestSkipFallbackAspectReloadAndDestroy": "AspectUnitTests.SkipFallback_ReloadDestroyAndConcurrency",
+    "TestSkipFallbackAspectConcurrentFailures": "AspectUnitTests.SkipFallback_ReloadDestroyAndConcurrency"
+  },
+  "builtin/aspect/validator_aspect_test.go": {
+    "TestCheckCycles": "IntegrationTests.Validator_Cycles_SubChainEndpoints_CustomRules",
+    "TestCheckCyclesEdgeCases": "IntegrationTests.Validator_Cycles_SubChainEndpoints_CustomRules (empty, missing target, self loop, cycle behind a valid branch; nil node entries cannot occur in the typed .NET list)",
+    "TestValidatorBasics": "IntegrationTests.Validator_Cycles_SubChainEndpoints_CustomRules (Order, New; .NET aspects have no Type string)",
+    "TestValidatorOnChainBeforeInit": "IntegrationTests.Validator_Cycles_SubChainEndpoints_CustomRules",
+    "TestValidatorRulesRegistry": "IntegrationTests.Validator_Cycles_SubChainEndpoints_CustomRules"
+  },
+  "builtin/funcs/funcs_test.go": {
+    "TestBuiltinFunc": "AspectUnitTests.Funcs_EscapeAndRegistries"
+  },
+  "builtin/processor/processor_test.go": {
+    "TestInBuiltinsSetDataType": "EndpointCoreTests.Processors_SetDataType",
+    "TestInBuiltinsHeadersToMetadata": "EndpointCoreTests.Processors_HeadersHexAndResponses",
+    "TestInBuiltinsToHex": "EndpointCoreTests.Processors_HeadersHexAndResponses",
+    "TestOutBuiltinsResponseToBody": "EndpointCoreTests.Processors_HeadersHexAndResponses",
+    "TestOutBuiltinsMetadataToHeaders": "EndpointCoreTests.Processors_HeadersHexAndResponses",
+    "TestBuiltinsRegistry": "EndpointCoreTests.Processors_HeadersHexAndResponses"
+  },
+  "components/action/exec_node_test.go": {
+    "TestSplitAndFilter": "n/a: Go helper for the whitelist/deny property lists; .NET uses string.Split with TrimEntries|RemoveEmptyEntries (ExecNode), whitelist behaviour is in the component replay of exec_node_test.go"
+  },
+  "components/action/fetch_node_output_node_test.go": {
+    "TestFetchNodeOutputNodeType": "ComponentTests.FetchNodeOutput",
+    "TestFetchNodeOutputNodeNew": "ComponentTests.FetchNodeOutput",
+    "TestFetchNodeOutputNodeOnMsg": "ComponentReplayTests.Runs (golden replay of 2 recorded Go cases); ComponentTests.FetchNodeOutput",
+    "TestFetchNodeOutputNodeDestroy": "ComponentTests.FetchNodeOutput"
+  },
+  "components/base/addressing_test.go": {
+    "TestTargetResolver_Empty": "SharedResourceTests.TargetResolver_And_Addressing",
+    "TestTargetResolver_Literal": "SharedResourceTests.TargetResolver_And_Addressing; BaseUnitTests.Addressing_CtxChainOrPool_SendCountsAndErrors",
+    "TestTargetResolver_Star": "SharedResourceTests.TargetResolver_And_Addressing",
+    "TestTargetResolver_MsgExpression": "SharedResourceTests.TargetResolver_And_Addressing",
+    "TestTargetResolver_MetadataExpression": "SharedResourceTests.TargetResolver_And_Addressing; BaseUnitTests.Addressing_CtxChainOrPool_SendCountsAndErrors (flat ${host})",
+    "TestTargetResolver_NestedMsgExpression": "SharedResourceTests.TargetResolver_And_Addressing",
+    "TestResolveResourcePoolFallback": "BaseUnitTests.Addressing_ResolveAndLoadConn; BaseUnitTests.Addressing_CtxChainOrPool_SendCountsAndErrors",
+    "TestResolveResourceFromCtx": "BaseUnitTests.Addressing_CtxChainOrPool_SendCountsAndErrors",
+    "TestLoadConnFromCtx": "BaseUnitTests.Addressing_CtxChainOrPool_SendCountsAndErrors; BaseUnitTests.Addressing_ResolveAndLoadConn",
+    "TestSendToRefTarget": "BaseUnitTests.Addressing_CtxChainOrPool_SendCountsAndErrors; SharedResourceTests.TargetResolver_And_Addressing",
+    "TestSendToRefTargetPoolResolution": "BaseUnitTests.Addressing_CtxChainOrPool_SendCountsAndErrors; SendNodeTests.RefAddressing_PushBroadcastNoMatch"
+  },
+  "components/base/base_test.go": {
+    "TestSharedNodeInitFailFast": "BaseUnitTests.FailWindow_RetryAfterWindow_CloseClears_ConcurrentSuccess",
+    "TestSharedNodeInitFailFastConcurrent": "BaseUnitTests.FailFast_IsSharedByConcurrentCallers",
+    "TestSharedNodeInitFailClearedByClose": "BaseUnitTests.FailWindow_RetryAfterWindow_CloseClears_ConcurrentSuccess",
+    "TestSharedNodeSetStatusFromInitFunc": "BaseUnitTests.SetStatus_FromInsideCreate_DoesNotDeadlock",
+    "TestUnpackHolderEndpointFallbackHit": "BaseUnitTests.Borrow_FromHolderEndpointLazyNodeAndErrors; SharedResourceTests.SharedNode_LazyOnce_FailFast_Refresh_Close",
+    "TestUnpackHolderEndpointFallbackCrossType": "BaseUnitTests.Borrow_FromHolderEndpointLazyNodeAndErrors",
+    "TestUnpackHolderEndpointFallbackCycle": "BaseUnitTests.Borrow_FromHolderEndpointLazyNodeAndErrors",
+    "TestSharedNodeConnectionStatus": "BaseUnitTests.Status_StrictSoftAndManual",
+    "TestConnHolder": "BaseUnitTests.Borrow_FromHolderEndpointLazyNodeAndErrors (refresh updates the value behind the same holder)",
+    "TestResolveResource": "BaseUnitTests.Addressing_ResolveAndLoadConn",
+    "TestLoadConn": "BaseUnitTests.Addressing_ResolveAndLoadConn",
+    "TestErrSentinels": "BaseUnitTests.Borrow_FromHolderEndpointLazyNodeAndErrors",
+    "TestNodeUtilsGetVars": "BaseUnitTests.NodeUtils_All",
+    "TestNodeUtilsGetEvn": "BaseUnitTests.NodeUtils_All",
+    "TestNodeUtilsChainAndSelfDefinition": "BaseUnitTests.NodeUtils_All",
+    "TestNodeUtilsIsInitNetResource": "BaseUnitTests.NodeUtils_All",
+    "TestNodeUtilsGetDataByType": "BaseUnitTests.NodeUtils_All",
+    "TestNodeUtilsTrimStrings": "BaseUnitTests.NodeUtils_All",
+    "TestSharedNodeInit": "BaseUnitTests.Accessors_NotInit_PoolFallback; BaseUnitTests.Status_StrictSoftAndManual",
+    "TestSharedNodeAccessors": "BaseUnitTests.Accessors_NotInit_PoolFallback",
+    "TestSharedNodeGetSafelyPoolFallback": "BaseUnitTests.Accessors_NotInit_PoolFallback",
+    "TestSharedNodeGetSafelyNotInit": "BaseUnitTests.Accessors_NotInit_PoolFallback",
+    "TestSharedNodeGetSafelyConcurrentSuccess": "BaseUnitTests.FailWindow_RetryAfterWindow_CloseClears_ConcurrentSuccess",
+    "TestSharedNodeInitPartialClientCleanup": "n/a: a .NET factory either returns a client or throws, so there is no partially created client to close (Go's init can return both)",
+    "TestSharedNodeInitRetryIntervalDefault": "BaseUnitTests.FailFast_IsSharedByConcurrentCallers (30 s default)",
+    "TestConnHolderStatus": "BaseUnitTests.BorrowerStatus_HolderThenPoolThenLocal",
+    "TestSharedNodeRefresh": "BaseUnitTests.Refresh_AfterFailure_And_Close; BaseUnitTests.Borrow_FromHolderEndpointLazyNodeAndErrors",
+    "TestSharedNodeRefreshAfterFail": "BaseUnitTests.Refresh_AfterFailure_And_Close",
+    "TestSharedNodeBindChainBackfillRegister": "BaseUnitTests.Chain_RegisterBackfillUnregisterAndForeignEntries",
+    "TestSharedNodeBindChainNilPointerCleanup": "BaseUnitTests.Chain_RegisterBackfillUnregisterAndForeignEntries (no chain in the configuration; Go's typed-nil interface case has no .NET form)",
+    "TestSharedNodeClose": "BaseUnitTests.Refresh_AfterFailure_And_Close (close action, Dispose fallback, double close); BaseUnitTests.Accessors_NotInit_PoolFallback",
+    "TestSharedNodeCloseUnregistersChainEntry": "BaseUnitTests.Chain_RegisterBackfillUnregisterAndForeignEntries",
+    "TestSharedNodeCloseForeignEntryPreserved": "BaseUnitTests.Chain_RegisterBackfillUnregisterAndForeignEntries",
+    "TestUnpackHolderNilConnection": "BaseUnitTests.Borrow_FromHolderEndpointLazyNodeAndErrors",
+    "TestUnpackHolderForeignSharedNode": "BaseUnitTests.Borrow_FromHolderEndpointLazyNodeAndErrors (ForeignShared: an ISharedNode that is not a SharedNode)",
+    "TestUnpackHolderIncompatibleType": "BaseUnitTests.Borrow_FromHolderEndpointLazyNodeAndErrors",
+    "TestSharedNodeConnectionStatusDelegation": "BaseUnitTests.BorrowerStatus_HolderThenPoolThenLocal",
+    "TestSharedNodeCircularRef": "SharedResourceTests.Chain_CyclesAndMissingRefsFail; SharedResourceTests.Pool_RefCyclesRejected",
+    "TestSharedNodeLazyChainTargetInit": "SharedResourceTests.Chain_LazyOwnerInitFailureIsReportedToBorrower",
+    "TestIsZeroValue": "n/a: Go reflection helper for struct zero values; .NET options use nullable/defaults"
+  },
+  "components/base/config_key_test.go": {
+    "TestConfigKey": "SharedResourceTests.ConfigKeyAndNodeUtils (Go's unmarshalable chan input has no .NET counterpart)",
+    "TestNodeIdOf": "SharedResourceTests.ConfigKeyAndNodeUtils"
+  },
+  "components/base/graceful_test.go": {
+    "TestGracefulShutdownBasicFunctionality": "BaseUnitTests.Graceful_TwoPhaseStop",
+    "TestGracefulShutdownDefaultTimeout": "BaseUnitTests.Graceful_ConfiguredTimeout_CheckContext_WorkersDrain",
+    "TestGracefulShutdownCustomTimeout": "BaseUnitTests.Graceful_ConfiguredTimeout_CheckContext_WorkersDrain",
+    "TestGracefulShutdownConcurrentOperations": "BaseUnitTests.Graceful_ConfiguredTimeout_CheckContext_WorkersDrain",
+    "TestGracefulShutdownMultipleStopCalls": "BaseUnitTests.Graceful_TwoPhaseStop",
+    "TestGracefulShutdownWithNilStopFunc": "BaseUnitTests.Graceful_TwoPhaseStop",
+    "TestGracefulShutdownWithTimeout": "BaseUnitTests.Graceful_TwoPhaseStop; BaseUnitTests.Graceful_ConfiguredTimeout_CheckContext_WorkersDrain",
+    "TestCheckShutdownContext": "BaseUnitTests.Graceful_ConfiguredTimeout_CheckContext_WorkersDrain",
+    "TestGracefulShutdownIntegrationWithComponents": "BaseUnitTests.Graceful_ConfiguredTimeout_CheckContext_WorkersDrain",
+    "TestGracefulShutdownWithSimulatedWork": "BaseUnitTests.Graceful_ConfiguredTimeout_CheckContext_WorkersDrain",
+    "TestGracefulShutdownActiveOperations": "BaseUnitTests.Graceful_CountersWaitsAndReloading",
+    "TestGracefulShutdownWaitForActiveOperations": "BaseUnitTests.Graceful_CountersWaitsAndReloading",
+    "TestGracefulShutdownCheckSignalViaContextOnly": "BaseUnitTests.Graceful_CountersWaitsAndReloading",
+    "TestCheckContextWithTimeoutElapsed": "BaseUnitTests.Context_CancellationDeadlineAndErrors",
+    "TestGracefulShutdownReloading": "BaseUnitTests.Graceful_CountersWaitsAndReloading",
+    "TestContextUtilsCheckContext": "BaseUnitTests.Context_CancellationDeadlineAndErrors",
+    "TestContextUtilsCheckContextWithTimeout": "BaseUnitTests.Context_CancellationDeadlineAndErrors",
+    "TestContextUtilsShouldStop": "BaseUnitTests.Context_CancellationDeadlineAndErrors",
+    "TestContextUtilsWithGracefulShutdown": "BaseUnitTests.Context_CancellationDeadlineAndErrors",
+    "TestContextUtilsIsContextCancelled": "BaseUnitTests.Context_CancellationDeadlineAndErrors",
+    "TestContextUtilsConcurrentAccess": "BaseUnitTests.Context_CancellationDeadlineAndErrors",
+    "TestContextUtilsIntegrationWithRealScenarios": "BaseUnitTests.Context_CancellationDeadlineAndErrors; LifecycleTests.StopHonoursTimeout_ThenCancelsContext",
+    "TestGracefulShutdownLogging": "BaseUnitTests.Graceful_TwoPhaseStop (stop callback outlasting the timeout; Go asserts no log text)",
+    "TestGracefulShutdownLogf": "n/a: tests the private logf helper, which Go never calls (its only reference is a comment, graceful.go:327); .NET GracefulShutdown has no logger",
+    "TestGracefulShutdownWithNilLogger": "BaseUnitTests.Graceful_TwoPhaseStop (.NET GracefulShutdown has no logger; stop runs and the instance is shut down)"
+  },
+  "components/common/group_action_node_test.go": {
+    "TestGroupFilterNode": "ComponentReplayTests.Inits; ComponentReplayTests.Runs (golden replay of 28 recorded Go cases)",
+    "TestGroupActionConcurrencySafety": "ComponentReplayTests.Runs (golden replay of 204 recorded Go cases); EngineTests.GroupActionNodeIntegration",
+    "TestGroupActionNodeTimeoutRaceCondition": "n/a: skipped in Go (t.Skip, replaced by TestGroupActionNodeTimeoutSimple)",
+    "TestGroupActionNodeTimeoutSimple": "ComponentReplayTests.Runs (golden replay of 1 recorded Go cases)"
+  },
+  "components/common/ref_node_test.go": {
+    "TestRefNode": "ComponentReplayTests.Runs (golden replay of 6 recorded Go cases); UtilsTests.RefNode_TargetIds",
+    "TestRefNodeDynamicTargetIdInit": "ComponentReplayTests.Runs (golden replay of 1 recorded Go cases); UtilsTests.RefNode_TargetIds",
+    "TestRefNodeResolveTargetId": "UtilsTests.RefNode_TargetIds",
+    "TestRefNodeDynamicLocalRef": "ComponentReplayTests.Runs (golden replay of 2 recorded Go cases)",
+    "TestParseRefTargetId": "UtilsTests.RefNode_TargetIds"
+  },
+  "components/external/db_client_node_test.go": {
+    "TestExpandInClause": "DbClientTests.Expand",
+    "TestIsConnError": "n/a: Go driver error classifier; .NET marks the node Reconnecting on DbException.IsTransient (DbClientNode)",
+    "TestDbClientNode": "DbClientTests.CrudAgainstSqlite; DbClientTests.CrudAgainstMySql; DbClientTests.MySql_GoSubtestStatements (same MySQL statements, run against MySQL 8.4); DbClientTests.CrudAgainstPostgres"
+  },
+  "components/external/ssh_node_test.go": {
+    "TestSshNode": "SshTests.RunsCommandsWithPrivateKey; SshTests.ValidatesConfiguration",
+    "TestSshNodeParseSigner": "SshTests.ParsesPlainAndEncryptedKeys",
+    "TestSshNodeClientConfigAuth": "SshTests.ParsesPlainAndEncryptedKeys; SshTests.RunsCommandsWithPrivateKey (public key auth only when a key is set)",
+    "TestIsSshCmdError": "SshTests.RunsCommandsWithPrivateKey (non-zero exit is Failure without reconnect; only SshConnectionException reconnects)"
+  },
+  "components/filter/group_filter_node_test.go": {
+    "TestGroupFilterNode": "ComponentReplayTests.Runs (golden replay of 16 recorded Go cases)",
+    "TestGroupFilterConcurrencySafety": "ComponentReplayTests.Runs (golden replay of 2 recorded Go cases); ComponentTests.GroupFilter_ConcurrencyAndTimeout",
+    "TestGroupFilterRaceCondition": "ComponentReplayTests.Runs (golden replay of 1 recorded Go cases); ComponentTests.GroupFilter_ConcurrencyAndTimeout",
+    "TestGroupFilterNodeTimeoutRaceCondition": "ComponentReplayTests.Runs (golden replay of 1 recorded Go cases); ComponentTests.GroupFilter_ConcurrencyAndTimeout",
+    "TestGroupFilterNodeConcurrentTimeout": "ComponentTests.GroupFilter_ConcurrencyAndTimeout; EngineTests.GroupFilterAllMatchesStress",
+    "TestGroupFilterNodeContextCancellation": "ComponentReplayTests.Runs (golden replay of 1 recorded Go cases)",
+    "TestGroupFilterNodeTimeoutErrorDetail": "ComponentReplayTests.Runs (golden replay of 1 recorded Go cases)"
+  },
+  "components/filter/js_filter_node_test.go": {
+    "TestJsFilterNode": "ComponentReplayTests.Runs (golden replay of 4 recorded Go cases); BusinessLogTests.SingleJsFilter",
+    "TestJsFilterNodeDataType": "ComponentReplayTests.Runs (golden replay of 7 recorded Go cases)",
+    "TestJsFilterNodeDataTypeDebug": "ComponentTests.JsFilter_DataTypeIsString_ExprTransformDestroy",
+    "TestJsFilterNodeBinaryData": "ComponentReplayTests.Runs (golden replay of 9 recorded Go cases)",
+    "TestJsFilterNodeJSONArraySupport": "ComponentReplayTests.Runs (golden replay of 16 recorded Go cases)",
+    "TestJsFilterSyntaxErrLine": "ComponentReplayTests.Runs (golden replay of 1 recorded Go cases)"
+  },
+  "components/flow/flow_node_test.go": {
+    "TestChainNodePickerHint": "GoldenTests.ComponentForms (flow/ref targetId component hints recorded from Go)"
+  },
+  "components/transform/expr_transform_node_test.go": {
+    "TestExprTransformNode": "ComponentReplayTests.Runs (golden replay of 29 recorded Go cases); ComponentReplayTests.Inits",
+    "TestExprTransformNodeDestroy": "ComponentTests.JsFilter_DataTypeIsString_ExprTransformDestroy"
+  },
+  "endpoint/endpoint_test.go": {
+    "TestDynamicEndpoint": "EndpointCoreTests.Dynamic_FromTestdataDsl_RoundTripAndServe",
+    "TestDynamicEndpointStartRetryDestroyRace": "EndpointCoreTests.Dynamic_StartRetry_And_Pool (Destroy during an always-failing retry loop stops it); RestEndpointTests.DynamicEndpoint_RetriesStartInBackground",
+    "TestApplyRoutersThenRestartReloadKeepsRouters": "EndpointCoreTests.Dynamic_ReloadDiffsRouters_RestartsOnConfigChange_Deferred (deferred routers survive a restart)",
+    "TestDynamicEndpointStartRetrySucceeds": "EndpointCoreTests.Dynamic_StartRetry_And_Pool",
+    "TestDynamicEndpointStartRetryBackoffCapAndCancel": "EndpointCoreTests.Dynamic_StartRetry_And_Pool",
+    "TestDynamicEndpointAccessors": "EndpointCoreTests.Dynamic_Accessors_ConfigInjection_RestartTriggers; EndpointCoreTests.Dynamic_ErrorsAndRouterDefs",
+    "TestNewFromDslErrors": "EndpointCoreTests.Dynamic_ErrorsAndRouterDefs",
+    "TestAddRouterFromDefErrors": "EndpointCoreTests.Dynamic_ErrorsAndRouterDefs",
+    "TestNewEndpointConfigInjection": "EndpointCoreTests.Dynamic_Accessors_ConfigInjection_RestartTriggers",
+    "TestNewFromDefUnknownProcessor": "EndpointCoreTests.Dynamic_ErrorsAndRouterDefs",
+    "TestReloadRouterChanges": "EndpointCoreTests.Dynamic_ReloadDiffsRouters_RestartsOnConfigChange_Deferred",
+    "TestAddOrReloadRouter": "EndpointCoreTests.Dynamic_ReloadDiffsRouters_RestartsOnConfigChange_Deferred",
+    "TestNeedRestart": "EndpointCoreTests.Dynamic_Accessors_ConfigInjection_RestartTriggers (type and processor changes); EndpointCoreTests.Dynamic_ReloadDiffsRouters_RestartsOnConfigChange_Deferred (configuration change)",
+    "TestCheckRouterChanges": "EndpointCoreTests.Dynamic_ReloadDiffsRouters_RestartsOnConfigChange_Deferred (added/removed/unchanged routers)"
+  },
+  "endpoint/pool_test.go": {
+    "TestNew": "EndpointCoreTests.Pool_New_Reload_Restart_ReplaceRouter_PortMove_Factory; EndpointCoreTests.Dynamic_FromTestdataDsl_RoundTripAndServe",
+    "TestFactory": "EndpointCoreTests.Pool_New_Reload_Restart_ReplaceRouter_PortMove_Factory",
+    "TestPoolNewConcurrentSameId": "EndpointCoreTests.Dynamic_StartRetry_And_Pool"
+  },
+  "endpoint/registry_test.go": {
+    "TestRegistry": "EndpointCoreTests.Registry_Register_New_Unregister_InitError_Aliases",
+    "TestNewFromRegistry": "EndpointCoreTests.Registry_Register_New_Unregister_InitError_Aliases",
+    "TestRegistryNewInitError": "EndpointCoreTests.Registry_Register_New_Unregister_InitError_Aliases",
+    "TestEndpointAliases": "EndpointCoreTests.Registry_Register_New_Unregister_InitError_Aliases"
+  },
+  "endpoint/impl/conn_status_test.go": {
+    "TestConnStatusTransitions": "BaseUnitTests.Status_StrictSoftAndManual",
+    "TestConnStatusConcurrent": "BaseUnitTests.Status_StrictSoftAndManual (status/message pair never torn under parallel writers and readers)"
+  },
+  "endpoint/impl/endpoint_test.go": {
+    "TestEndpoint": "EndpointCoreTests.Flow_InterceptorsProcessesComponentAndChainTargets; TypesMoreTests.Router_And_DynamicEndpoint_Options",
+    "TestScopedMessageHeaderModifierPassThrough": "EndpointCoreTests.ScopedMessage_Delegation (.NET IMessage carries the header methods; there is no HeaderModifier/GetMetadata)",
+    "TestScopedMessageDelegation": "EndpointCoreTests.ScopedMessage_Delegation",
+    "TestScopedMessageHeaderFallback": "EndpointCoreTests.ScopedMessage_Delegation",
+    "TestToMissingPath": "EndpointCoreTests.To_MissingPath_And_ExecutorsWithoutFromOrTo",
+    "TestExecutorNilFromAndTo": "EndpointCoreTests.To_MissingPath_And_ExecutorsWithoutFromOrTo",
+    "TestFromToAccessors": "EndpointCoreTests.Router_From_To_And_EndpointBase_Accessors",
+    "TestRouterAccessors": "EndpointCoreTests.Router_From_To_And_EndpointBase_Accessors",
+    "TestBaseEndpointUtilities": "EndpointCoreTests.Router_From_To_And_EndpointBase_Accessors (log helpers: .NET uses ILogger directly)",
+    "TestDoProcessCancellationGates": "EndpointCoreTests.DoProcess_CancellationGates_And_NilContextFunc",
+    "TestDoProcessContextFuncNilResult": "EndpointCoreTests.DoProcess_CancellationGates_And_NilContextFunc"
+  },
+  "endpoint/impl/session_key_resolver_test.go": {
+    "TestResolveMsgField": "EndpointCoreTests.SessionKeyResolver_Expressions",
+    "TestResolveMsgNested": "EndpointCoreTests.SessionKeyResolver_Expressions",
+    "TestResolveMsgMissing": "EndpointCoreTests.SessionKeyResolver_Expressions",
+    "TestResolveMetadata": "EndpointCoreTests.SessionKeyResolver_Expressions",
+    "TestResolveDataSlice": "EndpointCoreTests.SessionKeyResolver_Expressions",
+    "TestResolveHex": "EndpointCoreTests.SessionKeyResolver_Expressions",
+    "TestResolveReFindGroup": "EndpointCoreTests.SessionKeyResolver_Expressions",
+    "TestResolveReFindNoGroup": "EndpointCoreTests.SessionKeyResolver_Expressions",
+    "TestResolveMultiCandidateFallback": "EndpointCoreTests.SessionKeyResolver_Candidates",
+    "TestResolveInvalidCandidateSkipped": "EndpointCoreTests.SessionKeyResolver_Candidates",
+    "TestResolveEmptyConfig": "EndpointCoreTests.SessionKeyResolver_Candidates",
+    "TestResolveReuseAcrossCalls": "EndpointCoreTests.SessionKeyResolver_Candidates",
+    "TestToStringSlice": "EndpointCoreTests.SessionKeyResolver_Candidates (string, string[], mixed list, unsupported type)",
+    "TestResolveReFindInvalidPattern": "EndpointCoreTests.SessionKeyResolver_Expressions (reFind(\"(\") -> empty)",
+    "TestResolveMsgFallsBackToRawData": "EndpointCoreTests.SessionKeyResolver_Candidates",
+    "TestResolveInterfaceSliceConfig": "EndpointCoreTests.SessionKeyResolver_Candidates"
+  },
+  "endpoint/impl/session_registry_test.go": {
+    "TestDefaultSessionRegistry_AddRemoveLookup": "EndpointCoreTests.SessionRegistry_ExactKeys_SetKey_SweepAges_ExtractionFlow",
+    "TestSessionSetKey": "EndpointCoreTests.SessionRegistry_ExactKeys_SetKey_SweepAges_ExtractionFlow",
+    "TestRekey": "EndpointCoreTests.SessionRegistry_All",
+    "TestRekeySameKey": "EndpointCoreTests.SessionRegistry_All (Rekey to the same key keeps the entry)",
+    "TestClear": "EndpointCoreTests.SessionRegistry_All",
+    "TestSweep_EvictsExpired": "EndpointCoreTests.SessionRegistry_All (evicted sender disposed)",
+    "TestSweep_KeepsActive": "EndpointCoreTests.SessionRegistry_ExactKeys_SetKey_SweepAges_ExtractionFlow",
+    "TestSweep_MixedAges": "EndpointCoreTests.SessionRegistry_ExactKeys_SetKey_SweepAges_ExtractionFlow",
+    "TestSweep_NonCloserSender": "EndpointCoreTests.SessionRegistry_ExactKeys_SetKey_SweepAges_ExtractionFlow",
+    "TestStartSweeping_StopsCleanly": "EndpointCoreTests.SessionRegistry_All",
+    "TestStartSweeping_Disabled": "EndpointCoreTests.SessionRegistry_All (zero ttl/interval is a no-op)",
+    "TestSession_TouchUpdatesLastSeen": "EndpointCoreTests.SessionRegistry_ExactKeys_SetKey_SweepAges_ExtractionFlow",
+    "TestSessionKeyExtractionFlow": "EndpointCoreTests.SessionRegistry_ExactKeys_SetKey_SweepAges_ExtractionFlow; NetEndpointTests.Sessions_ResolveKey_Push_Broadcast_Sweep (over real TCP)",
+    "TestSessionKeyExtractionMultiCandidateFlow": "EndpointCoreTests.SessionRegistry_ExactKeys_SetKey_SweepAges_ExtractionFlow"
+  },
+  "endpoint/mqtt/mqtt_test.go": {
+    "TestMqttMessage": "MqttTests.Endpoint_Subscribes_Responds_And_Detects_Type",
+    "TestRouterId": "MqttTests.Endpoint_RouterIds_StatusLifecycle_DestroyUnderLoad",
+    "TestMqttEndpoint": "MqttTests.Endpoint_Subscribes_Responds_And_Detects_Type",
+    "TestMqttEndpointGracefulShutdown": "MqttTests.Endpoint_RouterIds_StatusLifecycle_DestroyUnderLoad",
+    "TestMqttEndpointStatusLifecycle": "MqttTests.Endpoint_RouterIds_StatusLifecycle_DestroyUnderLoad; MqttTests.Endpoint_Subscribes_Responds_And_Detects_Type",
+    "TestRequestMessageDataType": "MqttTests.ResolvesDataType",
+    "TestMain": "n/a: Go test bootstrap (starts the shared test broker)"
+  },
+  "endpoint/net/client_test.go": {
+    "TestNetClientMessage": "NetClientEndpointTests.Receives_Sends_Heartbeats_Reconnects_Status (request data and reply write)",
+    "TestNetClientType": "NetClientEndpointTests.TypeDefaults_Config_Routers_Meta",
+    "TestNetClientRouter": "NetClientEndpointTests.TypeDefaults_Config_Routers_Meta",
+    "TestNetClientConfig": "NetClientEndpointTests.TypeDefaults_Config_Routers_Meta",
+    "TestNetClientTCP": "NetClientEndpointTests.Receives_Sends_Heartbeats_Reconnects_Status",
+    "TestNetClientTCPSend": "NetClientEndpointTests.Receives_Sends_Heartbeats_Reconnects_Status",
+    "TestNetClientConnectFail": "NetClientEndpointTests.ConnectFailure_Udp_HeartbeatCallbackAndDefaults",
+    "TestNetClientEncode": "NetEndpointTests.Encodes (encoding is shared by NetEndpointBase)",
+    "TestNetClientWithRuleChain": "NetClientEndpointTests.Receives_Sends_Heartbeats_Reconnects_Status",
+    "TestNetClientRouterMatchOptions": "NetEndpointTests.RouterMatchOptionsFilter (matching is shared by NetEndpointBase)",
+    "TestNetClientCloseDestroy": "NetClientEndpointTests.Receives_Sends_Heartbeats_Reconnects_Status (Destroy -> Disconnected)",
+    "TestNetClientWithRuleChainIntegration": "NetClientEndpointTests.Receives_Sends_Heartbeats_Reconnects_Status",
+    "TestNetClientReconnect": "NetClientEndpointTests.Receives_Sends_Heartbeats_Reconnects_Status",
+    "TestNetClientHeartbeat": "NetClientEndpointTests.Receives_Sends_Heartbeats_Reconnects_Status",
+    "TestNetClientResponseWriteBack": "NetClientEndpointTests.Receives_Sends_Heartbeats_Reconnects_Status (router reply written back to the server)",
+    "TestNetClientUDPIntegration": "NetClientEndpointTests.ConnectFailure_Udp_HeartbeatCallbackAndDefaults",
+    "TestNetClientRegistryCreateEndpoint": "NetClientEndpointTests.TypeDefaults_Config_Routers_Meta (created through EndpointRegistry)",
+    "TestNetClientHeartbeatCustomData": "NetClientEndpointTests.ConnectFailure_Udp_HeartbeatCallbackAndDefaults",
+    "TestNetClientHeartbeatHexData": "NetClientEndpointTests.Receives_Sends_Heartbeats_Reconnects_Status (0x4842 on the wire); NetClientEndpointTests.TypeDefaults_Config_Routers_Meta",
+    "TestNetClientHeartbeatCallback": "NetClientEndpointTests.ConnectFailure_Udp_HeartbeatCallbackAndDefaults",
+    "TestNetClientConnectionStatus": "NetClientEndpointTests.Receives_Sends_Heartbeats_Reconnects_Status; NetClientEndpointTests.ConnectFailure_Udp_HeartbeatCallbackAndDefaults",
+    "TestNetClientMetaAndHeartbeatData": "NetClientEndpointTests.TypeDefaults_Config_Routers_Meta; NetClientEndpointTests.ConnectFailure_Udp_HeartbeatCallbackAndDefaults",
+    "TestNetClientSendNotConnected": "NetClientEndpointTests.Receives_Sends_Heartbeats_Reconnects_Status (Send before Start throws)",
+    "TestNetClientMessageUnitBranches": "NetClientEndpointTests.Receives_Sends_Heartbeats_Reconnects_Status",
+    "TestNetClientResponseUnitBranches": "NetEndpointTests.RuleChainReply_JsonGetsNewline (JSON reply gets a newline; the response type is shared); Go's nil-conn branch has no .NET form",
+    "TestNetClientIsClosedConn": "n/a: Go net error classifier; .NET reconnects on IOException/SocketException in the read loop",
+    "TestNetClientRegistryCreate": "n/a: placeholder in Go (assert.Equal(true, true))"
+  },
+  "endpoint/net/net_test.go": {
+    "TestNetMessage": "NetEndpointTests.Config_Defaults_Meta_RouterIds (request accessors); NetEndpointTests.Tcp_LineMode_RoutesByRegex_IgnoresPing_RepliesAndDestroys (response write)",
+    "TestRouterId": "NetEndpointTests.Config_Defaults_Meta_RouterIds",
+    "TestNetEndpoint": "NetEndpointTests.Tcp_LineMode_RoutesByRegex_IgnoresPing_RepliesAndDestroys",
+    "TestNetEndpointConfig": "NetEndpointTests.Config_Defaults_Meta_RouterIds; NetEndpointTests.Routers_InvalidRegex_DuplicateAndMissing",
+    "TestFixedLengthEndpoint": "NetEndpointTests.FixedAndLengthPrefix_AcrossSegments",
+    "TestLengthPrefixEndpoint": "NetEndpointTests.FixedAndLengthPrefix_AcrossSegments; PacketSplitterTests.LengthPrefix_AllSizesAndByteOrders",
+    "TestDelimiterEndpoint": "NetEndpointTests.DelimiterMode_FramesAndReplies",
+    "TestConfigDefaults": "NetEndpointTests.Config_Defaults_Meta_RouterIds",
+    "TestPacketSplitterConcurrency": "NetEndpointTests.ManyClientsConcurrently (a splitter per connection, 2000 messages)",
+    "TestRouterMatchOptions": "NetEndpointTests.RouterMatchOptionsFilter",
+    "TestTcpHandlerRouteMatching": "NetEndpointTests.Tcp_LineMode_RoutesByRegex_IgnoresPing_RepliesAndDestroys; NetEndpointTests.RouterMatchOptionsFilter",
+    "TestUdpHandlerRouteMatching": "NetEndpointTests.Udp_EchoesAndDropsOversize",
+    "TestUDPEndpoint": "NetEndpointTests.Udp_EchoesAndDropsOversize",
+    "TestEncodeFeatures": "NetEndpointTests.Encodes",
+    "TestResponseMessageJSONHandling": "NetEndpointTests.RuleChainReply_JsonGetsNewline",
+    "TestConcurrentSafety": "NetEndpointTests.ManyClientsConcurrently",
+    "TestBoundaryConditions": "NetEndpointTests.Config_Defaults_Meta_RouterIds (server, maxPacketSize); PacketSplitterTests.Delimiter_Overlaps",
+    "TestConnectionManagement": "NetEndpointTests.ManyClientsConcurrently; NetEndpointTests.Tcp_LineMode_RoutesByRegex_IgnoresPing_RepliesAndDestroys (status and Destroy)",
+    "TestPacketModeRouting": "NetEndpointTests.FixedAndLengthPrefix_AcrossSegments; NetEndpointTests.DelimiterMode_FramesAndReplies",
+    "TestEncodedDataRouting": "NetEndpointTests.RouterMatchOptionsFilter (hex-encoded vs raw matching)",
+    "TestMultipleRouterMatching": "NetEndpointTests.Tcp_LineMode_RoutesByRegex_IgnoresPing_RepliesAndDestroys (every matching router receives the packet)",
+    "TestRouterErrorHandling": "NetEndpointTests.Routers_InvalidRegex_DuplicateAndMissing",
+    "TestSpecialMatching": "NetEndpointTests.Config_Defaults_Meta_RouterIds (\"\", \"*\" and \".*\" match all)",
+    "TestProcessorDataTypeConversion": "EndpointCoreTests.Processors_SetDataType; NetEndpointTests.Encodes",
+    "TestEndpointNetSessionExtraction": "NetEndpointTests.Sessions_ResolveKey_Push_Broadcast_Sweep",
+    "TestEndpointNetSessionDefaultKey": "NetEndpointTests.Sessions_ResolveKey_Push_Broadcast_Sweep",
+    "TestNetMetaMethods": "NetEndpointTests.Config_Defaults_Meta_RouterIds",
+    "TestNetSendToTarget": "NetEndpointTests.Sessions_ResolveKey_Push_Broadcast_Sweep",
+    "TestNetMessageUnitBranches": "NetEndpointTests.Config_Defaults_Meta_RouterIds (request side); the Go nil-conn response branch has no .NET form: a NetResponse always has its writer",
+    "TestNetResponseMessageUDP": "NetEndpointTests.Udp_EchoesAndDropsOversize (reply to the UDP sender); Go's TCP-conn-with-UDP-address error has no .NET form",
+    "TestEncodeDataModes": "NetEndpointTests.Encodes",
+    "TestPacketModeHelpers": "PacketSplitterTests.RejectsBadSettings; PacketSplitterTests.LengthPrefix_AllSizesAndByteOrders",
+    "TestNetStartUDPInvalidAddress": "NetEndpointTests.Udp_EchoesAndDropsOversize (unresolvable server address fails to start)",
+    "TestCreatePacketSplitter": "PacketSplitterTests.Splits; PacketSplitterTests.RejectsBadSettings",
+    "TestPacketSplitterErrorHandling": "PacketSplitterTests.EnforcesMaxSizeAndPrefix",
+    "TestLengthPrefixSplitterSizes": "PacketSplitterTests.LengthPrefix_AllSizesAndByteOrders",
+    "TestSplitterEdgeCases": "PacketSplitterTests.Delimiter_Overlaps; PacketSplitterTests.LengthPrefix_AllSizesAndByteOrders (a trailing partial packet is dropped at EOF instead of returned with an error)",
+    "TestNetSubmitTaskWithoutPool": "n/a: Go fallback when Config.Pool is nil; .NET always has a task scheduler",
+    "TestNetHandlerWrapper": "n/a: Go internal adapter type"
+  },
+  "endpoint/net/splitter_test.go": {
+    "TestDelimiterSplitterReadPacket": "PacketSplitterTests.Delimiter_Overlaps (also byte-at-a-time; Go returns a trailing partial packet together with EOF and both Go read loops discard data that comes with an error, .NET returns end of stream: same endpoint behaviour)",
+    "TestDelimiterSplitterHexDelimiter": "PacketSplitterTests.Delimiter_Overlaps; PacketSplitterTests.Splits",
+    "TestDelimiterFallback": "n/a: Go's internal KMP fallback table; .NET matches the delimiter by suffix, and the overlap cases of PacketSplitterTests.Delimiter_Overlaps check the resulting packets"
+  },
+  "endpoint/rest/rest_test.go": {
+    "TestRestMessage": "RestEndpointTests.RoutesParamsMethodsAndErrors; RestMoreTests.RouterIds_PathConversion_CorsOnRequests_MessageData",
+    "TestResponseMessageSetStatusCodeWritesHeaderOnce": "RestMoreTests.HandlerErrorsAre500_DisabledIs404_HeadersAndStatusOnce",
+    "TestResponseMessageHeaderModifierMethods": "RestMoreTests.ResponseHeaders_And_BrokenWriterBecomesError",
+    "TestResponseMessageSetBodyDoesNotPanicOnClosedWriter": "RestMoreTests.HandlerErrorsAre500_DisabledIs404_HeadersAndStatusOnce (late header/status writes are ignored, no exception)",
+    "TestRouterId": "RestMoreTests.RouterIds_PathConversion_CorsOnRequests_MessageData",
+    "TestRestEndpointConfig": "RestMoreTests.RouterIds_PathConversion_CorsOnRequests_MessageData; RestMoreTests.BadRoutersAreRejected_WithoutBreakingOthers (need to specify HTTP method)",
+    "TestRestEndpoint": "RestEndpointTests.RoutesParamsMethodsAndErrors",
+    "TestRestMetaMethods": "RestMoreTests.RouterIds_PathConversion_CorsOnRequests_MessageData; RestMoreTests.BadRoutersAreRejected_WithoutBreakingOthers (default :6333)",
+    "TestRestMessageUnitBranches": "RestMoreTests.RouterIds_PathConversion_CorsOnRequests_MessageData (GET query -> JSON, POST JSON/text by content type); Go's nil request/response branches have no .NET form",
+    "TestRestCors": "RestEndpointTests.Cors_And_StaticFiles_BlockTraversal (preflight); RestMoreTests.RouterIds_PathConversion_CorsOnRequests_MessageData (origin header on normal requests)",
+    "TestRestHandlerDisabledAndPanic": "RestMoreTests.HandlerErrorsAre500_DisabledIs404_HeadersAndStatusOnce; RestMoreTests.BadRoutersAreRejected_WithoutBreakingOthers",
+    "TestRestRegisterStaticFiles": "RestEndpointTests.Cors_And_StaticFiles_BlockTraversal; RestMoreTests.Restart_KeepsRoutesStaticFilesAndHandlers (survive a restart)",
+    "TestRebuildRouterLiveEffect": "RestEndpointTests.RoutesParamsMethodsAndErrors (add/remove while running); RestMoreTests.GlobalOptions_And_StaticFiles_SurviveRouteChanges_DisabledSkipped",
+    "TestRebuildSkipsDisabledRouters": "RestMoreTests.GlobalOptions_And_StaticFiles_SurviveRouteChanges_DisabledSkipped; RestMoreTests.HandlerErrorsAre500_DisabledIs404_HeadersAndStatusOnce",
+    "TestRebuildKeepsStaticFilesAndGlobalOPTIONS": "RestMoreTests.GlobalOptions_And_StaticFiles_SurviveRouteChanges_DisabledSkipped",
+    "TestRebuildBadRouterRecovered": "RestMoreTests.BadRoutersAreRejected_WithoutBreakingOthers",
+    "TestRegisterHandlerSurvivesRebuild": "RestMoreTests.RoutesChangeUnderTraffic (RegisterHandler /raw survives 100 route changes)",
+    "TestConcurrentTrafficWithRouterRebuild": "RestMoreTests.RoutesChangeUnderTraffic",
+    "TestRestStartTLSBranch": "RestMoreTests.Tls",
+    "TestRestServerLifecycle": "RestMoreTests.PortInUseFails_And_LifecycleEvents; RestMoreTests.Restart_KeepsRoutesStaticFilesAndHandlers",
+    "TestRestInitError": "RestMoreTests.PortInUseFails_And_LifecycleEvents",
+    "TestRestListenDefaultAddr": "RestMoreTests.BadRoutersAreRejected_WithoutBreakingOthers (default :6333)"
+  },
+  "endpoint/schedule/schedule_test.go": {
+    "TestMessage": "ScheduleTests.TickMessage_FromParams",
+    "TestRouterId": "ScheduleTests.RouterIds_TextParams_AndFailingTargetKeepsFiring",
+    "TestScheduleEndPoint": "ScheduleTests.Validation_Meta_LiveAdd_PanicRecovered; ScheduleTests.FiresWithParams_And_RemoveStops (Go counts fires over 15 s; .NET checks firing, removal and live adds)",
+    "TestScheduleEndPointWithParams": "ScheduleTests.FiresWithParams_And_RemoveStops",
+    "TestScheduleAddRouterInvalidCronWithLocker": "ScheduleTests.Validation_Meta_LiveAdd_PanicRecovered",
+    "TestScheduleMetaMethods": "ScheduleTests.Validation_Meta_LiveAdd_PanicRecovered",
+    "TestScheduleHandlerParams": "ScheduleTests.TickMessage_FromParams (all 13 Go cases)",
+    "TestScheduleHandlerPanicRecovered": "ScheduleTests.Validation_Meta_LiveAdd_PanicRecovered; ScheduleTests.RouterIds_TextParams_AndFailingTargetKeepsFiring",
+    "TestScheduleOnceJobRouterIdFallback": "ScheduleTests.Validation_Meta_LiveAdd_PanicRecovered (id-less routers keyed by cron text)",
+    "TestScheduleClusterOnce": "ScheduleTests.SharedLocker_FiresOncePerSlot",
+    "TestScheduleClusterOnceDifferentRouters": "ScheduleTests.SharedLocker_IsolatesDistinctSchedules",
+    "TestScheduleClusterOnceOwnerIsolation": "ScheduleTests.SharedLocker_IsolatesDistinctSchedules",
+    "TestScheduleClusterOnceChainIsolation": "ScheduleTests.SharedLocker_IsolatesDistinctSchedules",
+    "TestAdvanceSlot": "ScheduleTests.CronNext (next slot computed from the due time, not wall clock)"
+  },
+  "endpoint/websocket/client_test.go": {
+    "TestWsClientMessage": "WebSocketEndpointTests.Client_ReceivesFiltersSendsReconnects",
+    "TestWsClientType": "WebSocketEndpointTests.Client_TypeConfig_Routers_Headers_ReconnectUntilDestroy",
+    "TestWsClientRouter": "WebSocketEndpointTests.Client_TypeConfig_Routers_Headers_ReconnectUntilDestroy",
+    "TestWsClientConnect": "WebSocketEndpointTests.Client_ReceivesFiltersSendsReconnects",
+    "TestWsClientSendReceive": "WebSocketEndpointTests.Client_ReceivesFiltersSendsReconnects",
+    "TestWsClientBinaryMessage": "WebSocketEndpointTests.Client_ReceivesFiltersSendsReconnects; WebSocketEndpointTests.Client_HeartbeatCallback_TextFilter_Defaults",
+    "TestWsClientConnectFail": "WebSocketEndpointTests.Client_ReceivesFiltersSendsReconnects (bad server fails to start); WebSocketEndpointTests.Client_TypeConfig_Routers_Headers_ReconnectUntilDestroy",
+    "TestWsClientConfig": "WebSocketEndpointTests.Client_TypeConfig_Routers_Headers_ReconnectUntilDestroy",
+    "TestWsClientCloseDestroy": "WebSocketEndpointTests.Client_HeartbeatCallback_TextFilter_Defaults (Destroy -> Disconnected); WebSocketEndpointTests.Client_TypeConfig_Routers_Headers_ReconnectUntilDestroy",
+    "TestWsClientOnEvent": "WebSocketEndpointTests.Client_ReceivesFiltersSendsReconnects",
+    "TestWsClientMessageFilter": "WebSocketEndpointTests.Client_HeartbeatCallback_TextFilter_Defaults",
+    "TestWsClientWithRuleChainIntegration": "WebSocketEndpointTests.Client_ReceivesFiltersSendsReconnects; WebSocketEndpointTests.Client_TypeConfig_Routers_Headers_ReconnectUntilDestroy (server reply routed back)",
+    "TestWsClientReconnect": "WebSocketEndpointTests.Client_ReceivesFiltersSendsReconnects",
+    "TestWsClientHeartbeat": "WebSocketEndpointTests.Client_ReceivesFiltersSendsReconnects; WebSocketEndpointTests.Client_HeartbeatCallback_TextFilter_Defaults",
+    "TestWsClientRegistryCreateEndpoint": "WebSocketEndpointTests.Client_TypeConfig_Routers_Headers_ReconnectUntilDestroy (created through EndpointRegistry)",
+    "TestWsClientCustomHeaders": "WebSocketEndpointTests.Client_TypeConfig_Routers_Headers_ReconnectUntilDestroy",
+    "TestWsClientHeartbeatCustomData": "WebSocketEndpointTests.Client_ReceivesFiltersSendsReconnects (heartbeatData sent as a text message)",
+    "TestWsClientHeartbeatCallback": "WebSocketEndpointTests.Client_HeartbeatCallback_TextFilter_Defaults",
+    "TestWsClientConnectionStatus": "WebSocketEndpointTests.Client_HeartbeatCallback_TextFilter_Defaults; WebSocketEndpointTests.Client_TypeConfig_Routers_Headers_ReconnectUntilDestroy",
+    "TestWsClientMetaMethods": "WebSocketEndpointTests.Client_TypeConfig_Routers_Headers_ReconnectUntilDestroy",
+    "TestWsClientMessageUnitBranches": "WebSocketEndpointTests.Client_ReceivesFiltersSendsReconnects (Go's nil-conn write branch has no .NET form)",
+    "TestWsClientSendBinary": "WebSocketEndpointTests.Client_ReceivesFiltersSendsReconnects",
+    "TestWsClientOnDialError": "WebSocketEndpointTests.Client_ReceivesFiltersSendsReconnects (OnDial failure wraps the error)",
+    "TestWsClientMessageFilterBranches": "WebSocketEndpointTests.Client_HeartbeatCallback_TextFilter_Defaults (allowText=false drops text, binary passes)",
+    "TestWsClientReconnectFailUntilClose": "WebSocketEndpointTests.Client_TypeConfig_Routers_Headers_ReconnectUntilDestroy"
+  },
+  "endpoint/websocket/websocket_test.go": {
+    "TestWebSocketMessage": "WebSocketEndpointTests.TextBinaryParamsEventsAndChainReply",
+    "TestRouterId": "WebSocketEndpointTests.RouterIds_Meta_RestartKeepsUpgradeRoutes",
+    "TestWsEndpointConfig": "WebSocketEndpointTests.RouterIds_Meta_RestartKeepsUpgradeRoutes",
+    "TestWsEndpoint": "WebSocketEndpointTests.TextBinaryParamsEventsAndChainReply",
+    "TestWsMetaMethods": "WebSocketEndpointTests.RouterIds_Meta_RestartKeepsUpgradeRoutes",
+    "TestWsMessageUnitBranches": "WebSocketEndpointTests.TextBinaryParamsEventsAndChainReply (text frames JSON/text, binary frames BINARY; path params and query); Go's nil-request branches have no .NET form",
+    "TestWsSenderUnits": "WebSocketEndpointTests.Sessions_RemoveRouter_Restart (send to a closed session fails and is counted); Go's nil-conn guard has no .NET form",
+    "TestWsSenderLiveConnection": "WebSocketEndpointTests.Sessions_RemoveRouter_Restart; WebSocketEndpointTests.TextBinaryParamsEventsAndChainReply (text and binary frames over a live connection)",
+    "TestWsSendToTarget": "WebSocketEndpointTests.Sessions_RemoveRouter_Restart",
+    "TestWsRestartKeepsUpgradeHandler": "WebSocketEndpointTests.RouterIds_Meta_RestartKeepsUpgradeRoutes",
+    "TestCheckOrigin": "WebSocketEndpointTests.OriginRule; WebSocketEndpointTests.ChecksOrigin",
+    "TestMultiplexRestEndpoint": "RestEndpointTests.ChainEndpoint_Reload_And_SharedRef; ServerTests.DebugWebSocket"
+  },
+  "engine/business_log_test.go": {
+    "TestBusinessLogE2E": "BusinessLogTests.EndToEnd",
+    "TestBusinessLogLoopGuard": "BusinessLogTests.HandlerChainDoesNotLogItself",
+    "TestBusinessLogHandlerMissing": "BusinessLogTests.MissingHandlerIsHarmless",
+    "TestBusinessLogReload": "BusinessLogTests.ReloadPicksUpNewTemplate",
+    "TestBlogJsonField": "BusinessLogTests.JsonFieldsInTemplate",
+    "TestBusinessLogMultiBranch": "BusinessLogTests.ChainEndPerBranch_GatedByEndNode (no end node: one event per branch)",
+    "TestBusinessLogEndNodeGating": "BusinessLogTests.ChainEndPerBranch_GatedByEndNode (end node present: one event)",
+    "TestBlogSingleJsFilter": "BusinessLogTests.SingleJsFilter"
+  },
+  "engine/chain_test.go": {
+    "TestChainCtx": "RuleContextTests.ChainCtx_Basics",
+    "TestGetLCA": "RuleContextTests.Lca; UtilsTests.Lca_Of",
+    "TestReloadSelfRefreshTopologyState": "RuleContextTests.ReloadRefreshesTopology",
+    "TestGetNextNodesConcurrentReload": "RuleContextTests.NextNodesDuringReload"
+  },
+  "engine/engine_test.go": {
+    "TestRuleChainChangeMetadataAndMsg": "EngineTests.RuleChain_And_ChangeMetadataAndMsg",
+    "TestGetNodeId": "EngineTests.GetNodeId",
+    "TestSpecifyID": "EngineTests.SpecifyId",
+    "TestBatchOnMsgAndWaitMultipleOnEnd": "EngineTests.BatchOnMsgAndWaitMultipleOnEnd",
+    "TestAliasIntegration": "EngineTests.AliasIntegration",
+    "TestAspectOrder": "AspectTests.AspectOrder",
+    "TestBeforeInitErrAspect": "AspectTests.BeforeInitErrAspect",
+    "TestChainAspect": "AspectTests.ChainAspectStartEnd",
+    "TestGlobalRunLog_NoCallback": "LifecycleTests.GlobalRunLog_Level",
+    "TestGlobalRunLog_PerCallPriority": "LifecycleTests.GlobalRunLog_PerCallPriority_And_Concurrent",
+    "TestGlobalRunLog_InvalidGlobalMode": "LifecycleTests.GlobalRunLog_Level"
+  },
+  "engine/join_branch_semantics_test.go": {
+    "TestJoinHighVolumeWaitModeNoHang": "JoinBranchSemanticsTests.JoinHighVolumeWaitModeNoHang",
+    "TestJoinTimeoutDoesNotBlockDownstreamFallback": "JoinBranchSemanticsTests.JoinTimeoutDoesNotBlockDownstreamFallback",
+    "TestInclusiveMultiRelationNoEarlyCompletion": "JoinBranchSemanticsTests.InclusiveMultiRelationNoEarlyCompletion"
+  },
+  "engine/node_output_cache_test.go": {
+    "TestCrossNodeAccess": "IntegrationTests.CrossNodeAccess"
+  },
+  "engine/node_test.go": {
+    "TestNodeCtx": "RuleContextTests.NodeCtx_InitErrors_ReloadSelf_Variables; RuleContextTests.ChainCtx_Basics",
+    "TestNodeConcurrentAccess": "IntegrationTests.Parser_RoundTripAndErrors (node ctx accessors read concurrently during reload); IntegrationTests.DynamicNode"
+  },
+  "engine/parser_test.go": {
+    "TestParser": "IntegrationTests.Parser_RoundTripAndErrors"
+  },
+  "engine/pool_test.go": {
+    "TestRuleGo": "RuleContextTests.Pool_LoadGetDelReloadStop; RestMoreTests.RulesFacade",
+    "TestPoolAlias": "RuleContextTests.Pool_AliasAndConcurrentNew",
+    "TestPoolAlias_NoOverride": "RuleContextTests.Pool_AliasAndConcurrentNew",
+    "TestPoolAlias_Stop": "RuleContextTests.Pool_AliasAndConcurrentNew",
+    "TestPoolNewConcurrentSameId": "RuleContextTests.Pool_AliasAndConcurrentNew"
+  },
+  "engine/registry_custom_test.go": {
+    "TestPlugin": "IntegrationTests.Plugin"
+  },
+  "engine/registry_test.go": {
+    "TestGetComponentsFields": "RuleContextTests.Registry_FormsAndCustom; GoldenTests.ComponentForms",
+    "TestCustomComponentRegistry": "RuleContextTests.Registry_FormsAndCustom",
+    "TestRegisterAlias": "RuleContextTests.Registry_Alias"
+  },
+  "engine/rule_context_test.go": {
+    "TestCache": "RuleContextTests.Cache_GlobalAndChainAreIsolated",
+    "TestEndNodeBehavior": "RuleContextTests.EndNodeDecidesOnEndCount",
+    "TestOnEndWithFailure": "RuleContextTests.OnEndWithFailure",
+    "TestRuleContext": "RuleContextTests.StartNode_TellNext_DebugMode_SkipTellNext; RuleContextTests.ContextCancellationReachesNodes",
+    "TestTellFailureWritesErrorMsg": "RuleContextTests.ErrorMsgMetadata",
+    "TestTellSuccessNotWriteErrorMsg": "RuleContextTests.ErrorMsgMetadata",
+    "TestLinearChainTraversal": "RuleContextTests.LinearChainTraversal",
+    "TestRestoreFromMultipleBranches": "RuleContextTests.RestoreFromMultipleBranches",
+    "TestRestoreFromMultipleBranchesAutoParent": "RuleContextTests.RestoreFromMultipleBranches",
+    "TestStartNode": "RuleContextTests.StartNodeInTheMiddle",
+    "TestRestoreForkNoJoin": "RuleContextTests.RestoreForkNoJoin",
+    "TestRestoreWithOptions": "RuleContextTests.RestoreExecuteNext; RuleContextTests.PartialRestore_And_DifferentMessages",
+    "TestEndErrLocation": "RuleContextTests.EndErrorNamesChainAndNode_MetadataKeepsRawError",
+    "TestCrossChainDebugInherit": "RuleContextTests.CrossChainDebugInherit",
+    "TestLogNodeOutputTo": "RuleContextTests.LogNodeOutputTo",
+    "TestCreateRuleChainRunLog_LogsSortedByStartTs": "BranchJoinScenarioTests.RunSnapshot_LogsSortedByStartTs"
+  },
+  "node_pool/node_pool_test.go": {
+    "TestLoadFromRuleChain": "SharedResourceTests.Pool_LoadGetDelAndEngineUse",
+    "TestEndpointPool": "SharedResourceTests.Pool_LoadGetDelAndEngineUse (endpoint entries); RestEndpointTests.ChainEndpoint_Reload_And_SharedRef",
+    "TestRuleNodePool": "SharedResourceTests.Pool_LoadGetDelAndEngineUse",
+    "TestEngineFromNetPool": "SharedResourceTests.Pool_LoadGetDelAndEngineUse (two engines borrow one ref:// node)",
+    "TestSharedNodeLifecycleManagement": "SharedResourceTests.Pool_LoadGetDelAndEngineUse (ReloadSelf, Del, Stop)",
+    "TestMultipleReferenceIndependence": "SharedResourceTests.Pool_LoadGetDelAndEngineUse (stopping one borrower leaves the other working)",
+    "TestSharedResourceRestartImpact": "SharedResourceTests.Pool_LoadGetDelAndEngineUse (restart closes the old connection, borrowers reconnect)",
+    "TestSharedNodeGetSafelyAPI": "SharedResourceTests.SharedNode_LazyOnce_FailFast_Refresh_Close",
+    "TestSharedNodeResourceManagement": "SharedResourceTests.SharedNode_LazyOnce_FailFast_Refresh_Close; SharedResourceTests.Pool_LoadGetDelAndEngineUse",
+    "TestAddNodeWithAlias": "SharedResourceTests.Pool_AddNodeWithAlias_ConflictEmptyAndShadowGuard",
+    "TestAddAlias": "SharedResourceTests.Pool_Aliases",
+    "TestAliasIdempotent": "SharedResourceTests.Pool_Aliases",
+    "TestAliasConflict": "SharedResourceTests.Pool_Aliases; SharedResourceTests.Pool_AddNodeWithAlias_ConflictEmptyAndShadowGuard",
+    "TestAddNodeWithAliasConflictKeepsNode": "SharedResourceTests.Pool_AddNodeWithAlias_ConflictEmptyAndShadowGuard",
+    "TestAddNodeWithAliasEmpty": "SharedResourceTests.Pool_AddNodeWithAlias_ConflictEmptyAndShadowGuard",
+    "TestAliasShadowGuard": "SharedResourceTests.Pool_AddNodeWithAlias_ConflictEmptyAndShadowGuard (AddNode, NewFromEndpoint, NewFromRuleNode)",
+    "TestDelAlias": "SharedResourceTests.Pool_Aliases",
+    "TestStopAliasCleanup": "SharedResourceTests.Pool_Aliases; SharedResourceTests.Pool_AddNodeWithAlias_ConflictEmptyAndShadowGuard",
+    "TestRuleNodeAlias": "SharedResourceTests.Pool_AddNodeWithAlias_ConflictEmptyAndShadowGuard",
+    "TestAliasConcurrentAccess": "SharedResourceTests.Pool_Aliases",
+    "TestRestSharedNodeBasicOperations": "RestEndpointTests.ChainEndpoint_Reload_And_SharedRef",
+    "TestRestSharedNodeLifecycleManagement": "RestEndpointTests.ChainEndpoint_Reload_And_SharedRef",
+    "TestRestSharedNodeAdvancedFeatures": "RestEndpointTests.ChainEndpoint_Reload_And_SharedRef; RestEndpointTests.RoutesParamsMethodsAndErrors",
+    "TestRestSharedNodeWithRefProtocol": "RestEndpointTests.ChainEndpoint_Reload_And_SharedRef",
+    "TestRestSharedNodeDynamicRestart": "RestEndpointTests.ChainEndpoint_Reload_And_SharedRef (ReloadSelf with allowCors takes effect)",
+    "TestMain": "n/a: Go test bootstrap",
+    "TestPoolRefCycleRejected": "SharedResourceTests.Pool_RefCyclesRejected",
+    "TestPoolRefChainNoCycle": "SharedResourceTests.Pool_RefCyclesRejected",
+    "TestPoolSelfRefRejected": "SharedResourceTests.Pool_RefCyclesRejected",
+    "TestSharedNodeLockOptimization": "n/a: Go mutex-contention timing test",
+    "TestGracefulShutdownBehavior": "SharedResourceTests.Pool_LoadGetDelAndEngineUse; LifecycleTests.StopWaitsForActiveMessages",
+    "TestConcurrentSharedResourceAccess": "BaseUnitTests.FailFast_IsSharedByConcurrentCallers",
+    "TestRangeRuleNodeDefsSkipsEndpoints": "SharedResourceTests.Pool_LoadGetDelAndEngineUse"
+  },
+  "test/assert/assertions_test.go": {
+    "TestIsNil": "n/a: tests Go's in-repo assertion helpers; .NET uses xUnit asserts",
+    "TestMessageFromMsgAndArgs": "n/a: tests Go's in-repo assertion helpers; .NET uses xUnit asserts",
+    "TestCallerInfo": "n/a: tests Go's in-repo assertion helpers; .NET uses xUnit asserts",
+    "TestEqual": "n/a: tests Go's in-repo assertion helpers; .NET uses xUnit asserts",
+    "TestEqualCleanString": "n/a: tests Go's in-repo assertion helpers; .NET uses xUnit asserts",
+    "TestNotEqual": "n/a: tests Go's in-repo assertion helpers; .NET uses xUnit asserts",
+    "TestTrueFalse": "n/a: tests Go's in-repo assertion helpers; .NET uses xUnit asserts",
+    "TestNilNotNil": "n/a: tests Go's in-repo assertion helpers; .NET uses xUnit asserts",
+    "TestFailureReporting": "n/a: tests Go's in-repo assertion helpers; .NET uses xUnit asserts",
+    "TestConcurrentAssertions": "n/a: tests Go's in-repo assertion helpers; .NET uses xUnit asserts"
+  },
+  "test/mqtt_broker_test.go": {
+    "TestMqttBrokerAddrAndClose": "n/a: tests Go's in-repo test MQTT broker; .NET tests use the MQTTnet server",
+    "TestMqttBrokerConnectPublishSubscribe": "n/a: tests Go's in-repo test MQTT broker; .NET tests use the MQTTnet server",
+    "TestMqttBrokerUnsubscribe": "n/a: tests Go's in-repo test MQTT broker; .NET tests use the MQTTnet server",
+    "TestMqttBrokerDisconnectAll": "n/a: tests Go's in-repo test MQTT broker; .NET tests use the MQTTnet server",
+    "TestMqttBrokerSimulateOutage": "n/a: tests Go's in-repo test MQTT broker; .NET tests use the MQTTnet server",
+    "TestTopicMatch": "n/a: tests Go's in-repo test MQTT broker; .NET tests use the MQTTnet server",
+    "TestEncodeRemainingLength": "n/a: tests Go's in-repo test MQTT broker; .NET tests use the MQTTnet server",
+    "TestParsePublish": "n/a: tests Go's in-repo test MQTT broker; .NET tests use the MQTTnet server",
+    "TestReadPacketMalformedRemainingLength": "n/a: tests Go's in-repo test MQTT broker; .NET tests use the MQTTnet server",
+    "TestReadPacketTruncatedBody": "n/a: tests Go's in-repo test MQTT broker; .NET tests use the MQTTnet server"
+  },
+  "test/test_endpoint_test.go": {
+    "TestEndpointMessage": "n/a: tests a Go test-helper endpoint"
+  },
+  "test/test_utils_test.go": {
+    "TestNodeNew": "n/a: tests Go test helpers (node factory and mock context); .NET equivalents are Golden/MockRuleContext and T",
+    "TestNodeInit": "n/a: tests Go test helpers (node factory and mock context); .NET equivalents are Golden/MockRuleContext and T",
+    "TestCreateAndInitNode": "n/a: tests Go test helpers (node factory and mock context); .NET equivalents are Golden/MockRuleContext and T",
+    "TestInitNode": "n/a: tests Go test helpers (node factory and mock context); .NET equivalents are Golden/MockRuleContext and T",
+    "TestInitNodeByConfig": "n/a: tests Go test helpers (node factory and mock context); .NET equivalents are Golden/MockRuleContext and T",
+    "TestNodeOnMsg": "n/a: tests Go test helpers (node factory and mock context); .NET equivalents are Golden/MockRuleContext and T",
+    "TestNodeOnMsgWithChildren": "n/a: tests Go test helpers (node factory and mock context); .NET equivalents are Golden/MockRuleContext and T",
+    "TestNodeOnMsgWithChildrenAndConfigNilCallback": "n/a: tests Go test helpers (node factory and mock context); .NET equivalents are Golden/MockRuleContext and T",
+    "TestUpperTimeNodeContextShare": "n/a: tests Go test helpers (node factory and mock context); .NET equivalents are Golden/MockRuleContext and T"
+  },
+  "test/test_rule_context_test.go": {
+    "TestInclusiveBranchWithJoin": "BranchJoinScenarioTests.JoinWaitsOnlyForTakenBranches",
+    "TestSwitchBranchWithJoin": "BranchJoinScenarioTests.JoinWaitsOnlyForTakenBranches",
+    "TestSwitchNestedInclusiveWithJoin": "BranchJoinScenarioTests.JoinWaitsOnlyForTakenBranches",
+    "TestInclusiveNestedSwitchWithJoin": "BranchJoinScenarioTests.JoinWaitsOnlyForTakenBranches",
+    "TestSwitchWithInternalJoin": "BranchJoinScenarioTests.JoinWaitsOnlyForTakenBranches",
+    "TestInclusiveWithInternalJoin": "BranchJoinScenarioTests.JoinWaitsOnlyForTakenBranches",
+    "TestDoubleNestedJoin": "BranchJoinScenarioTests.JoinWaitsOnlyForTakenBranches",
+    "TestNodeTestRuleContextAccessors": "n/a: tests Go's mock rule context helper; .NET equivalent is Golden/MockRuleContext",
+    "TestNodeTestRuleContextTellMethods": "n/a: tests Go's mock rule context helper; .NET equivalent is Golden/MockRuleContext",
+    "TestNodeTestRuleContextTellSelf": "n/a: tests Go's mock rule context helper; .NET equivalent is Golden/MockRuleContext",
+    "TestNodeTestRuleContextTellFlow": "n/a: tests Go's mock rule context helper; .NET equivalent is Golden/MockRuleContext",
+    "TestNodeTestRuleContextTellNode": "n/a: tests Go's mock rule context helper; .NET equivalent is Golden/MockRuleContext",
+    "TestNodeTestRuleContextGetEnv": "n/a: tests Go's mock rule context helper; .NET equivalent is Golden/MockRuleContext",
+    "TestExtendedTestRuleContext": "n/a: tests Go's mock rule context helper; .NET equivalent is Golden/MockRuleContext"
+  },
+  "test/integration/chain_connection_ref_test.go": {
+    "TestChainConnectionReuse": "SharedResourceTests.Chain_BorrowRefreshCloseReload",
+    "TestChainConnectionCloseUnregister": "SharedResourceTests.Chain_BorrowRefreshCloseReload; BaseUnitTests.Chain_RegisterBackfillUnregisterAndForeignEntries",
+    "TestChainConnectionRefresh": "SharedResourceTests.Chain_BorrowRefreshCloseReload; BaseUnitTests.Borrow_FromHolderEndpointLazyNodeAndErrors",
+    "TestChainConnectionRegistrySurvivesReload": "SharedResourceTests.Chain_BorrowRefreshCloseReload"
+  },
+  "test/integration/chain_endpoint_borrow_test.go": {
+    "TestEndpointBorrowsLazyChainNode": "SharedResourceTests.Chain_EndpointBorrows_NodeEndpointCycleAndInjection",
+    "TestEndpointBorrowsEndpoint": "SharedResourceTests.Chain_EndpointBorrows_NodeEndpointCycleAndInjection",
+    "TestEndpointBorrowCycleRejected": "SharedResourceTests.Chain_EndpointBorrows_NodeEndpointCycleAndInjection; SharedResourceTests.Chain_CyclesAndMissingRefsFail",
+    "TestChainCtxInjectedIntoEndpointConfig": "SharedResourceTests.Chain_EndpointBorrows_NodeEndpointCycleAndInjection",
+    "TestReloadChainWithSharedRestEndpointDoesNotRestartSharedServer": "IntegrationTests.Chain_SharedRestServer_NotRestartedByReload"
+  },
+  "test/integration/chain_endpoint_ref_test.go": {
+    "TestChainEndpointRefPush": "SendNodeTests.RefAddressing_PushBroadcastNoMatch",
+    "TestChainEndpointRefReload": "RestEndpointTests.ChainEndpoints_ReloadDiff_KeepRecreateRemoveAdd; RestEndpointTests.ChainEndpoint_Reload_And_SharedRef",
+    "TestChainEndpointRefPushAfterReload": "IntegrationTests.Chain_ScheduledPush_SurvivesReload"
+  },
+  "test/integration/chain_status_aggregation_test.go": {
+    "TestChainEndpointStatusAggregation": "MqttTests.ChainStatuses_AggregateMqttEndpoint_AcrossOutage"
+  },
+  "test/integration/deploy_rollback_test.go": {
+    "TestFailedDeployDestroysCreatedEndpoints": "SharedResourceTests.FailedDeployDestroysCreatedEndpoints"
+  },
+  "test/integration/flow_sub_chain_test.go": {
+    "TestFlowMergeWholeChain": "EngineReplayTests.RunsEndLikeGo (golden replay of 1 recorded Go cases)",
+    "TestFlowExtendWholeChain": "EngineReplayTests.RunsEndLikeGo (golden replay of 1 recorded Go cases)",
+    "TestFlowStartNodeMergeAndExtend": "EngineReplayTests.RunsEndLikeGo (golden replay of 2 recorded Go cases)",
+    "TestFlowNotFoundFailures": "EngineReplayTests.RunsEndLikeGo (golden replay of 6 recorded Go cases)",
+    "TestFlowMergeSubChainFailure": "EngineReplayTests.RunsEndLikeGo (golden replay of 1 recorded Go cases)",
+    "TestFlowSourceMetadataLastHop": "EngineReplayTests.RunsEndLikeGo (golden replay of 2 recorded Go cases)",
+    "TestFlowMergeParallelBranches": "EngineReplayTests.RunsEndLikeGo (golden replay of 1 recorded Go cases)",
+    "TestFlowSelfRecursionCappedByHopBudget": "EngineReplayTests.RunsEndLikeGo (golden replay of 2 recorded Go cases)",
+    "TestFlowMergeSelfRecursionBudgetKill": "n/a: skipped in Go (t.Skip: known issue, merge-mode self recursion hangs after the hop budget kill)"
+  },
+  "test/integration/http_endpoint_test.go": {
+    "TestHttpAsyncDebugLog": "IntegrationTests.Chain_HttpEndpoint_WithDebugLog"
+  },
+  "test/integration/msg_hops_budget_test.go": {
+    "TestWhileTautologyNeverTerminatesWithoutBudget": "SharedResourceTests.HopBudget_NoBudget_Recursion_BoundedPool",
+    "TestWhileTautologyCircuitBreaksWithBudget": "SharedResourceTests.HopBudget",
+    "TestWhileFiniteLoopUnaffectedWhenBudgetDisabled": "SharedResourceTests.HopBudget_NoBudget_Recursion_BoundedPool (50-round finite loop, MsgMaxHops=0); SharedResourceTests.HopBudget",
+    "TestMsgHopsFanOutAccumulates": "SharedResourceTests.HopBudget",
+    "TestMsgHopsSubChainRecursion": "SharedResourceTests.HopBudget_NoBudget_Recursion_BoundedPool",
+    "TestBoundedPoolSynchronousFallback": "SharedResourceTests.HopBudget_NoBudget_Recursion_BoundedPool"
+  },
+  "test/integration/net_endpoint_integration_test.go": {
+    "TestNetEndpointIntegrationDSL": "IntegrationTests.Chain_NetEndpoint_VarsProcessed_HotReload",
+    "TestNetEndpointComplexScenarioDSL": "NetEndpointTests.ManyClientsConcurrently; NetEndpointTests.Udp_EchoesAndDropsOversize",
+    "TestSimpleNetEndpointIntegrationDSL": "IntegrationTests.Chain_NetEndpoint_VarsProcessed_HotReload",
+    "TestNetEndpointHotReloadDSL": "IntegrationTests.Chain_NetEndpoint_VarsProcessed_HotReload"
+  },
+  "test/integration/net_out_integration_test.go": {
+    "TestNetOut": "SendNodeTests.NetNode_SendsLines_RecoversAndReportsFailure"
+  },
+  "test/integration/scheduled_push_integration_test.go": {
+    "TestNetScheduledAutoPush": "IntegrationTests.Chain_ScheduledPush_SurvivesReload"
+  },
+  "test/integration/session_push_integration_test.go": {
+    "TestNetSessionPush": "SendNodeTests.NetNode_PushesThroughPooledEndpoint_ToDeviceAndBroadcast; NetEndpointTests.Sessions_ResolveKey_Push_Broadcast_Sweep",
+    "TestNetSessionPushBroadcast": "SendNodeTests.NetNode_PushesThroughPooledEndpoint_ToDeviceAndBroadcast"
+  },
+  "test/integration/ws_out_integration_test.go": {
+    "TestWsOut": "SendNodeTests.WsNode_DialSendHeadersSubprotocolReconnect"
+  },
+  "test/integration/ws_session_push_integration_test.go": {
+    "TestWsSessionPush": "WebSocketEndpointTests.Sessions_RemoveRouter_Restart"
+  },
+  "utils/aes/aes_test.go": {
+    "TestGenerateKey": "UtilsTests.Aes_RoundTripsAndRejectsTampering",
+    "TestAes": "UtilsTests.Aes_RoundTripsAndRejectsTampering",
+    "TestDecryptInvalidInput": "UtilsTests.Aes_RoundTripsAndRejectsTampering",
+    "TestDecryptPaddingTooLarge": "UtilsTests.Aes_RoundTripsAndRejectsTampering",
+    "TestDecryptPaddingBytesMismatch": "UtilsTests.Aes_RoundTripsAndRejectsTampering",
+    "TestEncryptRandReaderFailure": "n/a: injects a failing Go io.Reader into crypto/rand"
+  },
+  "utils/cache/memory_cache_test.go": {
+    "TestMemoryCache": "UtilsTests.Cache_TtlPrefixGcLruNamespace",
+    "TestMemoryCache_GC_Lifecycle": "UtilsTests.Cache_TtlPrefixGcLruNamespace",
+    "TestMemoryCache_GetByPrefix": "UtilsTests.Cache_TtlPrefixGcLruNamespace",
+    "TestNamespaceCache": "UtilsTests.Cache_TtlPrefixGcLruNamespace",
+    "TestMemoryCacheCapacityLRU": "UtilsTests.Cache_TtlPrefixGcLruNamespace",
+    "TestStartGCBranches": "UtilsTests.Cache_TtlPrefixGcLruNamespace",
+    "TestNamespaceCacheNilSafety": "UtilsTests.Cache_TtlPrefixGcLruNamespace"
+  },
+  "utils/cast/cast_test.go": {
+    "TestToInt": "UtilsTests.Cast_All",
+    "TestToInt64": "UtilsTests.Cast_All",
+    "TestToDurationE": "UtilsTests.Cast_All",
+    "TestToBool": "UtilsTests.Cast_All",
+    "TestToFloat64": "UtilsTests.Cast_All",
+    "TestToString": "UtilsTests.Cast_All",
+    "TestConvertIntToTime": "UtilsTests.Cast_ConvertIntToTime"
+  },
+  "utils/dsl/dsl_test.go": {
+    "TestIsFlowNode": "UtilsTests.Dsl_Helpers",
+    "TestExtractReferencedNodeIds": "UtilsTests.Dsl_ReferencedNodeIds_MatchGo (every Go case recorded and replayed); UtilsTests.Dsl_Helpers",
+    "TestParseCrossNodeDependencies": "UtilsTests.Dsl_Helpers",
+    "TestGetReferencedNodeIds": "UtilsTests.Dsl_Helpers",
+    "TestIsNodeIdDefined": "UtilsTests.Dsl_Helpers",
+    "TestGetInitNodeEnv": "UtilsTests.Dsl_Helpers",
+    "TestExtractNodeIdsFromValueTypes": "UtilsTests.Dsl_Helpers (nested maps, lists with non-strings, typed configuration)",
+    "TestProcessVariables": "IntegrationTests.ProcessVariables",
+    "TestParseVars": "IntegrationTests.ProcessVariables"
+  },
+  "utils/el/execute_test.go": {
+    "TestExecuteTemplate": "UtilsTests.El_ExecuteTemplate_PathsAndUnknown"
+  },
+  "utils/el/template_test.go": {
+    "TestExprTemplate": "UtilsTests.El_MatchGo (every template the Go test built was recorded with its result and replayed)",
+    "TestMixedTemplate": "UtilsTests.El_MatchGo (every template the Go test built was recorded with its result and replayed)",
+    "TestNotTemplate": "UtilsTests.El_TemplateKinds_ExecuteFn_EdgeBranches",
+    "TestExprTemplate_ExecuteFn": "UtilsTests.El_TemplateKinds_ExecuteFn_EdgeBranches",
+    "TestMixedTemplate_Execute_NoVars": "UtilsTests.El_TemplateKinds_ExecuteFn_EdgeBranches",
+    "TestAnyTemplate": "UtilsTests.El_TemplateKinds_ExecuteFn_EdgeBranches",
+    "TestNewTemplate": "UtilsTests.El_TemplateKinds_ExecuteFn_EdgeBranches",
+    "TestMixedTemplateExecution": "UtilsTests.El_MatchGo (every template the Go test built was recorded with its result and replayed); GoldenTests.Templates",
+    "TestExprTemplate2": "UtilsTests.El_MatchGo (every template the Go test built was recorded with its result and replayed)",
+    "TestNotTemplateMethods": "UtilsTests.El_TemplateKinds_ExecuteFn_EdgeBranches",
+    "TestAnyTemplateMethods": "UtilsTests.El_TemplateKinds_ExecuteFn_EdgeBranches",
+    "TestMixedTemplateExecuteFnBranches": "UtilsTests.El_TemplateKinds_ExecuteFn_EdgeBranches",
+    "TestExprTemplateEdgeBranches": "UtilsTests.El_TemplateKinds_ExecuteFn_EdgeBranches",
+    "TestIncludeFunction": "UtilsTests.El_IncludeFileExistsAndRemote",
+    "TestIncludeWithSubdirectory": "UtilsTests.El_IncludeFileExistsAndRemote",
+    "TestIncludeTemplate": "UtilsTests.El_IncludeFileExistsAndRemote",
+    "TestIncludeTemplateFileNotFound": "UtilsTests.El_IncludeFileExistsAndRemote",
+    "TestIncludeWithCustomFunc": "UtilsTests.El_IncludeFileExistsAndRemote",
+    "TestFetchRemoteContent": "UtilsTests.El_IncludeFileExistsAndRemote",
+    "TestIncludeRemoteUrl": "UtilsTests.El_IncludeFileExistsAndRemote",
+    "TestFileExistsFunc": "UtilsTests.El_IncludeFileExistsAndRemote",
+    "TestExprTemplateWithInclude": "UtilsTests.El_IncludeFileExistsAndRemote",
+    "TestMixedTemplateWithInclude": "UtilsTests.El_IncludeFileExistsAndRemote",
+    "TestNewTemplateWithOptions": "UtilsTests.El_IncludeFileExistsAndRemote",
+    "TestExprPerformanceComparison": "n/a: Go benchmark-style timing comparison"
+  },
+  "utils/fs/fs_test.go": {
+    "TestSaveAndLoadFile": "UtilsTests.Fs_SaveLoadAppendGlob",
+    "TestIsExist": "UtilsTests.Fs_SaveLoadAppendGlob",
+    "TestLocalFileStorageGetFilePaths": "UtilsTests.Fs_SaveLoadAppendGlob",
+    "TestPackageLevelDelegates": "UtilsTests.Fs_SaveLoadAppendGlob",
+    "TestLocalFileStorage": "UtilsTests.Fs_LocalFileStorage",
+    "TestSetGetStorage": "GlobalStateTests.Fs_SetGetStorage"
+  },
+  "utils/js/js_engine_test.go": {
+    "TestJsEngine": "UtilsTests.Js_UdfsGlobalsTimeoutAndIsolation",
+    "TestNewGojaJsEngineCompileError": "UtilsTests.Js_SyntaxErrorFailsAtConstruction",
+    "TestPreCompileJsErrors": "UtilsTests.Js_UdfErrors_NotAFunction_Vars_Ctx_TopLevelScript",
+    "TestExecuteNotAFunction": "UtilsTests.Js_UdfErrors_NotAFunction_Vars_Ctx_TopLevelScript",
+    "TestExecuteScriptTimeout": "UtilsTests.Js_UdfErrors_NotAFunction_Vars_Ctx_TopLevelScript; UtilsTests.Js_UdfsGlobalsTimeoutAndIsolation",
+    "TestNewVmUdfVariants": "UtilsTests.Js_UdfErrors_NotAFunction_Vars_Ctx_TopLevelScript (non-JS script types skipped, wrapped .NET function); Go's goja precompiled-program UDF has no Jint counterpart",
+    "TestNewVmFromVars": "UtilsTests.Js_UdfErrors_NotAFunction_Vars_Ctx_TopLevelScript",
+    "TestExecuteWithRuleContext": "UtilsTests.Js_UdfErrors_NotAFunction_Vars_Ctx_TopLevelScript",
+    "TestNewVmScriptRunError": "UtilsTests.Js_UdfErrors_NotAFunction_Vars_Ctx_TopLevelScript",
+    "TestShiftErrorLine": "UtilsTests.Js_ShiftErrorLine",
+    "TestExecuteClearsCtxAfterPut": "n/a: goja VM pooling detail; .NET engines do not keep per-call state between Execute calls"
+  },
+  "utils/json/json_test.go": {
+    "TestMarshalAndMarshal2": "UtilsTests.Json_Marshal_Unmarshal_Format (Go's stdlib-escaping variant is encoding/json behaviour, not RuleGo's)",
+    "TestOldMarshal": "UtilsTests.Json_Marshal_Unmarshal_Format",
+    "TestUnMarshal": "UtilsTests.Json_Marshal_Unmarshal_Format; UtilsTests.Json_DoesNotEscapeHtml_And_RejectsGarbage",
+    "TestFormat": "UtilsTests.Json_Marshal_Unmarshal_Format"
+  },
+  "utils/lca/lca_test.go": {
+    "TestLCACalculator_SingleParent": "UtilsTests.Lca_Of",
+    "TestLCACalculator_MultipleParents": "UtilsTests.Lca_Of",
+    "TestLCACalculator_ComplexJoinCase": "UtilsTests.Lca_Of (node7 -> node13)",
+    "TestLCACalculator_NoParents": "UtilsTests.Lca_Of",
+    "TestLCACalculator_Cache": "UtilsTests.Lca_Cache_IsAncestor_Concurrency_Cycles",
+    "TestLCACalculator_IsAncestor": "UtilsTests.Lca_Cache_IsAncestor_Concurrency_Cycles",
+    "TestLCACalculator_ComplexLCA": "UtilsTests.Lca_Of",
+    "TestLCACalculator_CrossLevelAncestors": "UtilsTests.Lca_Of",
+    "TestLCACalculator_Concurrency": "UtilsTests.Lca_Cache_IsAncestor_Concurrency_Cycles",
+    "TestLCACalculator_GetLCAOfNodes": "UtilsTests.Lca_OfNodes",
+    "TestGetLCAEmptyParentList": "UtilsTests.Lca_Of; UtilsTests.Lca_OfNodes (empty list)",
+    "TestGetLCAOfNodesBranches": "UtilsTests.Lca_OfNodes",
+    "TestGetLCADisjointParents": "UtilsTests.Lca_Of (a<-x;b<-y join has none)",
+    "TestGetLCASingleParentWithoutAncestors": "UtilsTests.Lca_Of (1<-3 -> 1)",
+    "TestGetLCAParentDominatesSibling": "UtilsTests.Lca_Of (mid dominates leaf)",
+    "TestGetLCACrossLevelCommonAncestor": "UtilsTests.Lca_Of",
+    "TestGetLCAOfNodesCycleFallsBack": "UtilsTests.Lca_Cache_IsAncestor_Concurrency_Cycles",
+    "*": "RuleContextTests.Lca"
+  },
+  "utils/maps/maps_test.go": {
+    "TestMap2Struct": "UtilsTests.Maps_Decode",
+    "TestGet": "UtilsTests.Maps_Get",
+    "TestGetWithFlatKey": "UtilsTests.Maps_Get",
+    "TestGetWithStruct": "UtilsTests.Maps_Get",
+    "TestMap2StructWithJsonTag": "UtilsTests.Maps_Decode",
+    "TestMap2StructWithoutJsonTag": "UtilsTests.Maps_Decode",
+    "TestMap2StructSquash": "UtilsTests.Maps_Decode"
+  },
+  "utils/mqtt/client_test.go": {
+    "TestNewClient": "MqttTests.Client_ExplicitId_QosLevels_LargePayload_Concurrency; MqttTests.Client_PubSub_Wildcard_Unsubscribe_Reconnect",
+    "TestClientPublishSubscribe": "MqttTests.Client_ExplicitId_QosLevels_LargePayload_Concurrency",
+    "TestClientReconnect": "MqttTests.Client_PubSub_Wildcard_Unsubscribe_Reconnect",
+    "TestClient_Publish_NotConnected": "MqttTests.Client_PubSub_Wildcard_Unsubscribe_Reconnect",
+    "TestClient_ConnectionStatus": "MqttTests.Endpoint_RouterIds_StatusLifecycle_DestroyUnderLoad (connected → reconnecting → connected via the real broker)",
+    "TestClient_ConcurrentAccess": "MqttTests.Client_ExplicitId_QosLevels_LargePayload_Concurrency",
+    "TestClient_RegisterHandlerNoLockStarvation": "MqttTests.Client_PubSub_Wildcard_Unsubscribe_Reconnect (handlers live in a ConcurrentDictionary)",
+    "TestMain": "n/a: Go test bootstrap (starts the test broker)",
+    "TestNewTLSConfig": "UtilsTests.Mqtt_TlsConfig",
+    "TestNormalizeConfigKeys": "UtilsTests.Mqtt_NormalizeConfigKeys"
+  },
+  "utils/pool/workerpool_test.go": {
+    "TestWorkerPool": "UtilsTests.WorkerPool_RunsAll_And_Limits",
+    "TestWorkerPoolSubmitWithoutQuota": "UtilsTests.WorkerPool_RunsAll_And_Limits",
+    "TestWorkerPoolWithMaxIdleWorkerD": "n/a: Go goroutine-recycling internals; .NET runs on the thread pool",
+    "TestWorkerPoolCleanIdleWorkers": "n/a: Go goroutine-recycling internals; .NET runs on the thread pool",
+    "TestWorkerPoolWithDoubleStart": "n/a: .NET WorkerPool has no Start/Stop lifecycle"
+  },
+  "utils/reflect/reflect_test.go": {
+    "TestGetComponentConfig": "FormsTests.GetComponentConfig_PrivateOrMissingConfig; GoldenTests.ComponentForms",
+    "TestGetComponentForm": "GoldenTests.ComponentForms; GoldenTests.EndpointForms (every real form compared with Go's)",
+    "TestGetFieldsWithJSONTag": "FormsTests.GetFields_JsonNames_Rules_Component",
+    "TestGetFieldsExcludePrivateFields": "FormsTests.GetFields_ExcludesNonPublic",
+    "TestGetFieldsWithJSONTags": "FormsTests.GetFields_JsonNames_Rules_Component",
+    "TestGetFieldsWithSquash": "FormsTests.GetFields_Squash_FlattensNestedConfig",
+    "TestGetFieldsWithJsonSquash": "FormsTests.GetFields_Squash_FlattensNestedConfig",
+    "TestGetFieldsWithRefTag": "FormsTests.GetFields_RefTag",
+    "TestRefTagEmptyWhenNotSet": "FormsTests.GetFields_RefTag",
+    "TestGetComponentConfigBranches": "FormsTests.GetComponentConfig_PrivateOrMissingConfig",
+    "TestGetComponentFormRelationTypes": "FormsTests.GetComponentForm_RelationTypes_Kind_DefOverride_CategoryDesc",
+    "TestGetComponentFormEndpointKind": "FormsTests.GetComponentForm_RelationTypes_Kind_DefOverride_CategoryDesc",
+    "TestGetComponentFormDefGetter": "FormsTests.GetComponentForm_RelationTypes_Kind_DefOverride_CategoryDesc",
+    "TestGetComponentFormCategoryAndDesc": "FormsTests.GetComponentForm_RelationTypes_Kind_DefOverride_CategoryDesc",
+    "TestGetFieldsKindNames": "FormsTests.GetFields_KindNames"
+  },
+  "utils/runtime/stack_test.go": {
+    "TestStack": "n/a: Go goroutine stack capture (runtime.Stack); .NET exceptions carry their own StackTrace"
+  },
+  "utils/schema/json_schema_test.go": {
+    "TestJSONSchema_CheckFieldIsRequired": "UtilsTests.Schema_Validate",
+    "TestValidateFieldType": "UtilsTests.Schema_Types",
+    "TestValidateData": "UtilsTests.Schema_Validate (nested required fields are not checked, as in Go)",
+    "TestDataStruct": "n/a: Go plain data struct with a Properties map; nothing to port"
+  },
+  "utils/str/str_test.go": {
+    "TestSprintfDict": "UtilsTests.Str_ToString",
+    "TestToString": "UtilsTests.Str_ToString",
+    "TestToStringMaybeErr": "UtilsTests.Str_ToString (NaN fails JSON encoding)",
+    "TestToStringMapString": "UtilsTests.Str_Misc",
+    "TestRandomStr": "UtilsTests.Str_Misc",
+    "TestCheckHasVar": "UtilsTests.Str_Misc",
+    "TestConvertDollarPlaceholder": "UtilsTests.Str_Misc",
+    "TestToLowerFirst": "UtilsTests.Str_Misc",
+    "TestRemoveBraces": "UtilsTests.Str_Misc",
+    "TestParseVarsWithBraces": "UtilsTests.Str_Misc",
+    "TestParseVars": "UtilsTests.Str_Misc",
+    "TestContains": "n/a: Go's slice Contains helper; .NET code uses the built-in Enumerable.Contains / List.Contains",
+    "TestSprintfDictMissingKeys": "UtilsTests.Str_ToString; UtilsTests.Str_Misc (null dictionary)"
+  },
+  "utils/str/unsafe_convert_test.go": {
+    "TestUnsafeStringFromBytes": "n/a: Go unsafe string/[]byte conversion; not applicable to .NET",
+    "TestUnsafeBytesFromString": "n/a: Go unsafe string/[]byte conversion; not applicable to .NET",
+    "TestRoundTripConversion": "n/a: Go unsafe string/[]byte conversion; not applicable to .NET",
+    "TestSafeConversions": "n/a: Go unsafe string/[]byte conversion; not applicable to .NET",
+    "TestZeroCopyProperty": "n/a: Go unsafe string/[]byte conversion; not applicable to .NET",
+    "TestGetConverterInfo": "n/a: Go unsafe string/[]byte conversion; not applicable to .NET",
+    "TestBuildTagSelection": "n/a: Go unsafe string/[]byte conversion; not applicable to .NET",
+    "TestSafeConversionsEmpty": "n/a: Go unsafe string/[]byte conversion; not applicable to .NET"
+  }
+}

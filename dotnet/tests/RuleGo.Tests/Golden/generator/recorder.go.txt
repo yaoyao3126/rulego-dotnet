@@ -1,0 +1,160 @@
+package test
+
+import (
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"os"
+	"runtime"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/rulego/rulego/api/types"
+	reflect2 "github.com/rulego/rulego/utils/reflect"
+)
+
+var recMu sync.Mutex
+var recSeq int64
+var recNodes sync.Map // types.Node -> id
+var recCtx sync.Map
+
+func recWrite(v map[string]interface{}) {
+	b, err := json.Marshal(v)
+	if err != nil {
+		v2 := map[string]interface{}{"k": "bad", "id": v["id"], "why": err.Error(), "of": v["k"]}
+		b, _ = json.Marshal(v2)
+	}
+	recMu.Lock()
+	defer recMu.Unlock()
+	f, err := os.OpenFile(os.Getenv("REC_FILE"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
+	if err != nil {
+		return
+	}
+	f.Write(append(b, '\n'))
+	f.Close()
+}
+func recID() int64 { return int64(os.Getpid())*1000000 + atomic.AddInt64(&recSeq, 1) }
+func recTest() string {
+	pc := make([]uintptr, 40)
+	n := runtime.Callers(2, pc)
+	fr := runtime.CallersFrames(pc[:n])
+	for {
+		f, more := fr.Next()
+		if i := strings.Index(f.Function, ".Test"); i >= 0 {
+			return f.Function[strings.LastIndex(f.Function, "/")+1:]
+		}
+		if !more {
+			return ""
+		}
+	}
+}
+func recErr(e error) interface{} {
+	if e == nil {
+		return nil
+	}
+	return e.Error()
+}
+func recCfg(c types.Config) map[string]interface{} {
+	udf := []string{}
+	for k := range c.Udf {
+		udf = append(udf, k)
+	}
+	var props map[string]string
+	if c.Properties != nil {
+		props = c.Properties.Values()
+	}
+	return map[string]interface{}{"scriptMaxMs": c.ScriptMaxExecutionTime.Milliseconds(), "udf": udf, "props": props, "initNow": c.NodeClientInitNow, "cache": c.Cache != nil}
+}
+func RecInit(node types.Node, cfg types.Config, conf types.Configuration) error {
+	form := func(n types.Node) map[string]interface{} {
+		d := map[string]interface{}{}
+		defer func() { recover() }()
+		for _, f := range reflect2.GetComponentForm(n).Fields {
+			d[f.Name] = f.DefaultValue
+		}
+		return d
+	}
+	// A zero-value literal skips New()'s defaults, so make its starting values explicit.
+	merged := map[string]interface{}{}
+	cur := form(node)
+	a, _ := json.Marshal(cur)
+	b, _ := json.Marshal(form(node.New()))
+	if string(a) != string(b) {
+		for k, v := range cur {
+			merged[k] = v
+		}
+	}
+	for k, v := range conf {
+		merged[k] = v
+	}
+	before, jerr := json.Marshal(merged)
+	err := node.Init(cfg, conf)
+	id := recID()
+	recNodes.Store(node, id)
+	m := map[string]interface{}{"k": "init", "id": id, "type": node.Type(), "cfg": recCfg(cfg), "err": recErr(err), "test": recTest()}
+	if jerr != nil {
+		m["unreplayable"] = jerr.Error()
+	} else {
+		m["conf"] = json.RawMessage(before)
+	}
+	d := map[string]interface{}{}
+	func() {
+		defer func() { recover() }()
+		for _, f := range reflect2.GetComponentForm(node).Fields {
+			d[f.Name] = f.DefaultValue
+		}
+	}()
+	if _, e := json.Marshal(d); e == nil {
+		m["after"] = d
+	}
+	recWrite(m)
+	return err
+}
+func recNode(n types.Node) interface{} {
+	if n == nil {
+		return nil
+	}
+	if v, ok := recNodes.Load(n); ok {
+		return v
+	}
+	return fmt.Sprintf("uninit:%s", n.Type())
+}
+func recMsg(m types.RuleMsg) map[string]interface{} {
+	var md map[string]string
+	if m.Metadata != nil {
+		md = m.Metadata.Values()
+	}
+	var data interface{}
+	if m.Data != nil {
+		data = m.GetData()
+	}
+	r := map[string]interface{}{"id": m.Id, "ts": m.Ts, "type": m.Type, "dataType": string(m.DataType), "data": data, "md": md}
+	if m.Data != nil && m.DataType == types.BINARY {
+		r["b64"] = base64.StdEncoding.EncodeToString(m.GetBytes())
+	}
+	return r
+}
+func recNewCtx(ctx *NodeTestRuleContext) {
+	id := recID()
+	recCtx.Store(ctx, id)
+	ch := map[string]interface{}{}
+	ctx.childrenNodes.Range(func(k, v interface{}) bool { ch[k.(string)] = recNode(v.(types.Node)); return true })
+	recWrite(map[string]interface{}{"k": "ctx", "id": id, "cfg": recCfg(ctx.config), "self": recNode(ctx.self), "children": ch, "test": recTest()})
+	old := ctx.callback
+	ctx.callback = func(msg types.RuleMsg, rel string, err error) {
+		recWrite(map[string]interface{}{"k": "ev", "ctx": id, "rel": rel, "msg": recMsg(msg), "err": recErr(err)})
+		if old != nil {
+			old(msg, rel, err)
+		}
+	}
+}
+func RecOnMsg(node types.Node, ctx types.RuleContext, msg types.RuleMsg) {
+	var cid interface{}
+	if c, ok := ctx.(*NodeTestRuleContext); ok {
+		cid, _ = recCtx.Load(c)
+	}
+	recWrite(map[string]interface{}{"k": "msg", "ctx": cid, "node": recNode(node), "msg": recMsg(msg), "at": time.Now().UnixMilli(), "test": recTest()})
+	node.OnMsg(ctx, msg)
+}

@@ -1,0 +1,126 @@
+# Porting status
+
+## Results
+| Suite | Result |
+|---|---|
+| `RuleGo.Tests` (Linux, Debian 13) | 485 tests: 482 pass, 3 skipped (MySQL ×2 need `RULEGO_TEST_MYSQL`, PostgreSQL needs `RULEGO_TEST_PG`) |
+| `RuleGo.Tests` MySQL cases (Linux) | both pass against a local MySQL 8 server with `RULEGO_TEST_MYSQL=root:…@tcp(127.0.1.1:3306)/test` |
+| `RuleGo.Server.Tests` (Linux) | 18 passed |
+| `RuleGo.Tests` (Windows 11) | 485 tests: 480 pass, 5 skipped (MySQL ×2, PostgreSQL: no DSN set; sshd and the `ls`/`sleep` exec test are Linux only and pass there) |
+| `RuleGo.Server.Tests` (Windows 11) | 18 passed |
+
+Go baseline on the same machine: root module 892 passed, 2 failed (TestDbClientNode needs MySQL/PostgreSQL;
+TestSkipFallbackAspect fails here), 2 skipped.
+
+### Traceability: every Go test function is accounted for
+`python dotnet/tests/coverage/trace.py` walks all 900 `Test*` functions of the Go module (excluding `server/` and
+`examples/`) and writes [`GO-TESTS.md`](GO-TESTS.md): **828 covered** (by replayed recordings and/or a named .NET
+test, mapped in `tests/coverage/coverage.json`), **72 not applicable** with a reason each (Go test helpers, `unsafe`,
+goroutine/stack internals, Go error classifiers, timing benchmarks, tests Go itself skips), **0 uncovered**.
+
+Every Go test now has its own entry: no file is mapped by a wildcard alone any more. For each Go test the assertions were
+compared with the .NET test it names; missing assertions were added (and, where they exposed a gap, the source was
+ported: router null guards, `RestEndpoint.GlobalOptions` and `RestartAsync`, `GracefulShutdown` timeout and
+`CheckShutdownContext`, `Template.ExecuteFn`, public `Lca.IsAncestor`, `Cast.TryToDuration` for `ulong`, `Fs`/`IFileStorage`,
+`Cast.ConvertIntToTime`).
+
+Two techniques cover them:
+
+### 1. Recorded from Go and replayed (`tests/RuleGo.Tests/Golden`)
+The Go suite was run in a scratch copy with a recorder added; its inputs and outputs are stored as JSON and replayed
+against .NET. The recorders are in `Golden/generator/*.txt`.
+
+| Data | Cases | Source |
+|---|---|---|
+| `components.json` inits | 353 replayed of 354 recorded node configurations: accept/reject, resulting values | Go `components/**` tests |
+| `components.json` runs | 373 replayed of 383 recorded node executions: relation, data, metadata, error or not | Go action, common, filter, flow, transform tests |
+| `engine.json` news | 117 chains: load or fail | Go engine, flow, integration, root tests |
+| `engine.json` runs | 185 replayed of 188 recorded chain runs: every end event and completion count | same |
+| `el.json` | 53 of 63 expressions and templates (file and include cases are not compared), 29 node-reference scans | Go utils/el, utils/dsl, components |
+| `golden.json` | expressions, templates, JSON, sample chains, 37 component forms, all endpoint forms | generator/main.go.txt |
+
+Comparisons mask what cannot be equal between runs: ids, clocks, random numbers, Go map order, JS engine positions in
+error text. Errors are compared as "failed or not", not word for word. Excluded: runs that use Go-only test components,
+network nodes, custom aspects, `ls`/`sleep`, and runs started inside another run. 715 recorded contexts of the group
+filter stress tests could not be recorded and are covered by `ComponentTests.GroupFilter_ConcurrencyAndTimeout`.
+
+### 2. Ported by hand
+| Go | .NET |
+|---|---|
+| engine: join_branch_semantics, engine, chain, rule_context, pool, registry, business_log, dynamic_node, parser, node, node_output_cache, plugin | `Engine/*Tests.cs` |
+| builtin/aspect, builtin/processor | `Engine/AspectTests`, `Engine/IntegrationTests`, `Endpoints/EndpointCoreTests` |
+| node_pool, components/base, test/integration | `Engine/SharedResourceTests`, `Engine/IntegrationTests` |
+| components/external | `Endpoints/NetworkTests`, `Engine/ComponentTests` |
+| endpoint/{rest,websocket,net,mqtt,schedule,impl} | `Endpoints/*Tests.cs` |
+| api/types | `Types/TypesTests.cs` |
+| utils/* | `Utils/UtilsTests.cs` |
+
+Network tests use real transports: sockets, Kestrel, an in-process MQTT broker, SQLite, an unprivileged local sshd
+(skipped when not installed) and a scripted SMTP server.
+
+## Verified beyond the default run
+- dbClient against live MySQL 8 (`RULEGO_TEST_MYSQL`) and PostgreSQL 16 (`RULEGO_TEST_PG`); SQLite always runs.
+- TLS: HTTPS endpoint, sendEmail implicit TLS and STARTTLS with certificate checks, MQTT TLS handshake with a CA file
+  (`Endpoints/TransportPathTests`, `RestMoreTests.Tls`); net endpoint and node over unix sockets; restApiCall through an
+  authenticating HTTP proxy.
+- The reused rulego-server UI (`ui/`, built with `vite build --base=/ui/`) served by the ASP.NET Core server and driven in
+  a browser: login with the generated admin password, chain list, create a chain, open the designer canvas, save it
+  ("保存成功"); `GET /api/v1/rules` then returns the saved chain. No console errors.
+
+## Not verified
+- macOS. Linux and Windows 11 are both verified.
+- Performance: no benchmark was ported.
+
+## Not ported
+- `utils/reflect`, `utils/runtime`, `utils/str` unsafe conversion, `test/*` helper tests: Go implementation details with no .NET counterpart (forms are covered by `golden.json`). Each is listed with its reason in `GO-TESTS.md`.
+- `server/` in this repository (361 tests): the server follows rulego-server instead, as requested. rulego-server has no tests of its own; `RuleGo.Server.Tests` covers the ASP.NET Core port.
+- `examples/` and the separate extension repositories (Redis, Kafka, NATS, AI, ...).
+
+## Bugs found by the replay and integration tests, now fixed
+- `TellNext` without relation types never completed.
+- groupAction's list form merged branch metadata; Go does not.
+- Hop budget error text order.
+- A ws or http endpoint published its inner connection under its own id, breaking `ref://` push to a ws endpoint.
+- Two chains sharing one HTTP server lost routes when their router ids were equal.
+- A response status set after the body overrode the first one.
+- dbClient sent metadata values to PostgreSQL as typed text, so integer columns rejected them.
+- restApiCall picked up the machine's proxy variables without being asked to.
+- Windows: `exec` with shell built-ins, server log file locked against readers, a race between DynamicEndpoint destroy and
+  its start retry, and HTTPS/MQTT client certificates loaded from PEM (SChannel needs them re-imported as PKCS#12).
+- The ws client had no custom heartbeat callback (Go's `OnHeartbeat`); added.
+- The ssh node never used `password` as the passphrase of an encrypted private key; it now does, as Go's parseSigner.
+- `GracefulShutdown` gained the two-phase `GracefulStopAsync` (block new work, wait, then cancel and stop).
+
+## Known difference found while porting
+- The net splitters drop a trailing partial packet at end of stream; Go returns it together with the EOF error, and its
+  read loop then disconnects without dispatching it, so the observable endpoint behaviour is the same.
+- Go's `TestSwitchWithInternalJoin` / `TestInclusiveWithInternalJoin` / `TestDoubleNestedJoin` wire fork outputs with
+  relation `default`, which no node emits, so in Go those chains end at the fork. .NET behaves the same; the port also
+  runs the intended `Success` wiring to check nested joins.
+
+## Deliberate differences from Go
+- `INode.OnMsgAsync` / async Around aspects replace blocking goroutines.
+- Chain id is stable across reload (Go adopts the new DSL's id mid-reload).
+- Builtin MetricsAspect is per engine (Go shares one instance across all engines).
+- `for` mode 3 (fire-and-forget) does not cancel its children when the node returns.
+- A node that emits an empty relation list ends its branch (Go leaves the message hanging for a non-nil empty slice).
+- `dataType == 'JSON'` in expressions is true for JSON messages (always false in Go).
+- Plugins are .NET assemblies instead of Go `.so`.
+- Line and delimiter packets respect `maxPacketSize` (unbounded in Go).
+- SQL placeholders inside quoted text are left alone; values are always bound parameters.
+- sendEmail upgrades to STARTTLS when offered and refuses to send a password over plain text except to this machine.
+- JS and Go-template errors differ in wording.
+
+## Server: security changes relative to rulego-server
+Unknown user with empty password no longer logs in; JWT secret and API keys are generated into `{data_dir}/secrets.json`
+instead of hard coded; management API is same-origin unless `cors_allow_origins` is set; ids are validated against path
+traversal; an empty chain id no longer deletes all run logs; the UI no longer points at a third-party address.
+
+Kept from upstream: `require_auth = false` by default, so an anonymous caller acts as `default_username`. The server
+warns at start when that is combined with a non-loopback address. Set `require_auth = true` before exposing it.
+
+## Build and test
+    export RULEGO_ARTIFACTS=$HOME/rulego-artifacts DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
+    dotnet build dotnet/RuleGo.slnx
+    dotnet $RULEGO_ARTIFACTS/bin/RuleGo.Tests/debug/RuleGo.Tests.dll
+    dotnet $RULEGO_ARTIFACTS/bin/RuleGo.Server.Tests/debug/RuleGo.Server.Tests.dll

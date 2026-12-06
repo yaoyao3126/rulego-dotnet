@@ -1,0 +1,154 @@
+package engine
+
+import (
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"os"
+	"runtime"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/rulego/rulego/api/types"
+)
+
+var recMu sync.Mutex
+var recSeq int64
+
+func recWrite(v map[string]interface{}) {
+	p := os.Getenv("REC_ENGINE")
+	if p == "" {
+		return
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		return
+	}
+	recMu.Lock()
+	defer recMu.Unlock()
+	f, err := os.OpenFile(p, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
+	if err != nil {
+		return
+	}
+	f.Write(append(b, '\n'))
+	f.Close()
+}
+func recTest() string {
+	pc := make([]uintptr, 50)
+	n := runtime.Callers(2, pc)
+	fr := runtime.CallersFrames(pc[:n])
+	for {
+		f, more := fr.Next()
+		if i := strings.Index(f.Function, ".Test"); i >= 0 {
+			return f.Function[strings.LastIndex(f.Function, "/")+1:]
+		}
+		if !more {
+			return ""
+		}
+	}
+}
+func recErr(e error) interface{} {
+	if e == nil {
+		return nil
+	}
+	return e.Error()
+}
+func recMsg(m types.RuleMsg) map[string]interface{} {
+	var md map[string]string
+	if m.Metadata != nil {
+		md = m.Metadata.Values()
+	}
+	r := map[string]interface{}{"id": m.Id, "ts": m.Ts, "type": m.Type, "dataType": string(m.DataType), "md": md}
+	if m.Data != nil {
+		r["data"] = m.GetData()
+		if m.DataType == types.BINARY {
+			r["b64"] = base64.StdEncoding.EncodeToString(m.GetBytes())
+		}
+	}
+	return r
+}
+func recCfg(c types.Config) map[string]interface{} {
+	udf := []string{}
+	for k := range c.Udf {
+		udf = append(udf, k)
+	}
+	var props map[string]string
+	if c.Properties != nil {
+		props = c.Properties.Values()
+	}
+	return map[string]interface{}{"scriptMaxMs": c.ScriptMaxExecutionTime.Milliseconds(), "udf": udf, "props": props, "allowCycle": c.AllowCycle, "maxHops": c.MsgMaxHops,
+		"onEndWithFailure": c.OnEndWithFailure, "runLog": string(c.RunLogMode), "pool": c.Pool != nil, "secret": c.SecretKey, "logger": fmt.Sprintf("%T", c.Logger)}
+}
+func recNew(id string, def []byte, e *RuleEngine, err error) {
+	asp := []string{}
+	for _, a := range e.initAspectsForRec() {
+		asp = append(asp, fmt.Sprintf("%T", a))
+	}
+	recWrite(map[string]interface{}{"k": "new", "id": id, "dsl": string(def), "err": recErr(err), "cfg": recCfg(e.Config), "aspects": asp, "test": recTest()})
+}
+func (e *RuleEngine) initAspectsForRec() []types.Aspect {
+	defer func() { recover() }()
+	return e.GetAspects()
+}
+
+// recRun records one message run and returns options that capture its outcome.
+func (e *RuleEngine) recRun(msg types.RuleMsg, opts []types.RuleContextOption) []types.RuleContextOption {
+	if os.Getenv("REC_ENGINE") == "" || e.rootRuleChainCtx == nil {
+		return opts
+	}
+	id := int64(os.Getpid())*1000000 + atomic.AddInt64(&recSeq, 1)
+	pool := map[string]string{}
+	func() {
+		defer func() { recover() }()
+		if e.ruleChainPool != nil {
+			e.ruleChainPool.Range(func(k, v any) bool {
+				if en, ok := v.(types.RuleEngine); ok && en.Initialized() {
+					pool[fmt.Sprint(k)] = string(en.DSL())
+				}
+				return true
+			})
+		}
+	}()
+	asp := []string{}
+	for _, a := range e.initAspectsForRec() {
+		asp = append(asp, fmt.Sprintf("%T", a))
+	}
+	rec := map[string]interface{}{"k": "run", "id": id, "engine": e.Id(), "dsl": string(e.DSL()), "pool": pool, "cfg": recCfg(e.Config), "aspects": asp, "test": recTest(), "msg": recMsg(msg), "nopts": len(opts), "at": time.Now().UnixMilli()}
+	out := append([]types.RuleContextOption{}, opts...)
+	return append(out, func(rc types.RuleContext) {
+		c, ok := rc.(*DefaultRuleContext)
+		if !ok {
+			return
+		}
+		start := []map[string]interface{}{}
+		for _, n := range c.executeNodesForRec() {
+			m := map[string]interface{}{"node": n.NodeId, "rel": n.RelationTypes}
+			if n.Msg != nil {
+				m["msg"] = recMsg(*n.Msg)
+			}
+			start = append(start, m)
+		}
+		rec["start"] = start
+		rec["skip"] = c.skipTellNext
+		rec["ctxErr"] = c.context != nil && c.context.Err() != nil
+		_, dl := c.context.Deadline()
+		rec["deadline"] = dl
+		recWrite(rec)
+		old := c.onEnd
+		c.onEnd = func(ctx types.RuleContext, m types.RuleMsg, err error, rel string) {
+			recWrite(map[string]interface{}{"k": "end", "run": id, "rel": rel, "msg": recMsg(m), "err": recErr(err)})
+			if old != nil {
+				old(ctx, m, err, rel)
+			}
+		}
+		oldAll := c.onAllNodeCompleted
+		c.onAllNodeCompleted = func() {
+			recWrite(map[string]interface{}{"k": "all", "run": id})
+			if oldAll != nil {
+				oldAll()
+			}
+		}
+	})
+}

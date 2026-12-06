@@ -1,0 +1,68 @@
+import json,sys,collections,re
+S=sys.argv[1]
+BUILTIN=set(json.load(open(S+'/types.json')))
+NET={'restApiCall','mqttClient','net','ws','dbClient','ssh','sendEmail','exec'}
+def types(dsl):
+    try: d=json.loads(dsl)
+    except Exception: return None
+    md=d.get('metadata') or {}
+    t={n.get('type') for n in (md.get('nodes') or [])}
+    if md.get('endpoints'): t.add('ENDPOINT')
+    return t
+runs={};news={};keep={};ends=collections.defaultdict(list);alls=collections.Counter()
+skip=collections.Counter()
+for l in open(S+'/rece.jsonl'):
+    try: json_ok=json.loads(l)
+    except Exception: skip['corrupt']+=1; continue
+    if '"k":"new"' in l[-4000:] or '"k":"new"' in l:
+        r=json_ok
+        if r['k']=='new':
+            key=(r['dsl'],r['err'] is None,json.dumps(r['cfg'],sort_keys=True))
+            news.setdefault(key,r); continue
+    else: r=json_ok
+    if r['k']=='run':
+        key=json.dumps([r['dsl'],{a:b for a,b in r['msg'].items() if a not in('id','ts')},r.get('start'),r['cfg'],r['aspects'],r['skip']],sort_keys=True)
+        key=re.sub(r'(msg|_|-)?\d{2,}','#',key) if 'oncurren' in r['test'] or 'tress' in r['test'] else key
+        if key in runs: continue
+        t=types(r['dsl'])
+        if t is None: skip['baddsl']+=1; continue
+        pool={}
+        if t&{'flow','ref','groupAction','for','while','fork','switch'}|({'flow'} if 'flow' in r['dsl'] or 'tellChain' in r['dsl'] else set()):
+            pool={k:v for k,v in r['pool'].items() if k in r['dsl'] or k in json.dumps(r['msg'])}
+            # nested references
+            for _ in range(3):
+                for k,v in r['pool'].items():
+                    if k not in pool and any('"'+k+'"' in p or k+':' in p for p in pool.values()): pool[k]=v
+        allt=set(t)
+        for v in pool.values(): allt|=types(v) or set()
+        bad=allt-BUILTIN
+        if bad: skip['custom:'+','.join(sorted(map(str,bad)))[:40]]+=1; runs[key]=None; continue
+        if allt&NET: skip['net']+=1; runs[key]=None; continue
+        if r['cfg']['udf']: skip['udf']+=1; runs[key]=None; continue
+        if r['ctxErr'] or r['deadline']: skip['ctx']+=1; runs[key]=None; continue
+        if 'TestWithContext' in r['test']: skip['ctxvalue']+=1; runs[key]=None; continue
+        # a nested run starts with hops already spent
+        if 'self_loop' in r['engine'] and not r['test']: skip['nested']+=1; runs[key]=None; continue
+        r['pool']=pool; runs[key]=r; keep[r['id']]=r
+    elif r['k']=='end':
+        if r['run'] in keep: ends[r['run']].append(r)
+    elif r['k']=='all':
+        if r['run'] in keep: alls[r['run']]+=1
+out={'news':[],'runs':[]}
+for r in news.values():
+    t=types(r['dsl'])
+    if t and (t-BUILTIN or 'ENDPOINT' in t) : skip['new-custom']+=1; continue
+    if any('rulego' not in a and 'aspect.' not in a and 'engine.' not in a for a in r['aspects']): skip['new-aspect']+=1; continue
+    out['news'].append({k:r[k] for k in('dsl','err','cfg','test')})
+perdsl=collections.Counter()
+for i,r in keep.items():
+    perdsl[r['dsl']]+=1
+    if perdsl[r['dsl']]>8: continue
+    if any(a not in('*aspect.Debug','*aspect.Validator','*aspect.MetricsAspect','*aspect.BusinessLog','*aspect.EndpointAspect') for a in r['aspects']): skip['aspect']+=1; continue
+    if any(x in str(e['err']) for e in ends[i] for x in('shutting down','reload','canceled','deadline')): skip['lifecycle']+=1; continue
+    out['runs'].append({'test':r['test'],'engine':r['engine'],'dsl':r['dsl'],'pool':r['pool'],'cfg':r['cfg'],'aspects':r['aspects'],'msg':r['msg'],'start':r['start'],'skip':r['skip'],'all':alls[i],
+      'ends':[{'rel':e['rel'],'err':e['err'],**{k:e['msg'][k] for k in('type','dataType','data','md','b64') if k in e['msg']}} for e in ends[i]]})
+print(skip.most_common(40)); print(len(out['news']),len(out['runs']))
+asp=collections.Counter(a for r in out['runs'] for a in r['aspects']); print(asp)
+print(collections.Counter((r['test'].split('.')+['?','?'])[1] for r in out['runs']).most_common(80))
+json.dump(out,open(S+'/engine.json','w'),ensure_ascii=False,separators=(',',':'))
