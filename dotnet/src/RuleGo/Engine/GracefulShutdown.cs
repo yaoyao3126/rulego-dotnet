@@ -52,10 +52,11 @@ public sealed class GracefulShutdown(TimeSpan timeout = default)
 
     private static async Task<bool> Poll(Func<bool> done, TimeSpan timeout)
     {
-        var end = Environment.TickCount64 + (long)timeout.TotalMilliseconds;
+        // Stopwatch, not Environment.TickCount64: the coarse tick count can end the wait a few ms before the timeout.
+        var start = System.Diagnostics.Stopwatch.GetTimestamp();
         while (!done())
         {
-            if (Environment.TickCount64 >= end) return false;
+            if (System.Diagnostics.Stopwatch.GetElapsedTime(start) >= timeout) return false;
             await Task.Delay(10).ConfigureAwait(false);
         }
         return true;
