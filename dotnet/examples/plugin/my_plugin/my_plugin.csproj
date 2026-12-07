@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Build with: dotnet build my_plugin -o plugin   (from examples/plugin) -->
+  <ItemGroup>
+    <!-- The host already has RuleGo loaded; the plugin shares it, so don't copy it next to the plugin. -->
+    <ProjectReference Include="../../../src/RuleGo/RuleGo.csproj" Private="false" />
+  </ItemGroup>
+</Project>

@@ -74,7 +74,8 @@ Network tests use real transports: sockets, Kestrel, an in-process MQTT broker, 
 ## Not ported
 - `utils/reflect`, `utils/runtime`, `utils/str` unsafe conversion, `test/*` helper tests: Go implementation details with no .NET counterpart (forms are covered by `golden.json`). Each is listed with its reason in `GO-TESTS.md`.
 - `server/` in this repository (361 tests): the server follows rulego-server instead, as requested. rulego-server has no tests of its own; `RuleGo.Server.Tests` covers the ASP.NET Core port.
-- `examples/` and the separate extension repositories (Redis, Kafka, NATS, AI, ...).
+- The separate extension repositories (Redis, Kafka, NATS, AI, ...). The Go `examples/` are ported to `examples/`
+  (see its README).
 
 ## Bugs found by the replay and integration tests, now fixed
 - `TellNext` without relation types never completed.

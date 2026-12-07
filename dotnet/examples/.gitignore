@@ -1,0 +1,2 @@
+# output of: dotnet build my_plugin -o plugin
+plugin/plugin/

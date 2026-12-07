@@ -1,0 +1,15 @@
+<Project>
+  <Import Project="../Directory.Build.props" />
+
+  <!-- File-based apps default to native AOT, which makes the first restore download the AOT compiler. The library
+       (Jint, reflection-based forms) is not AOT-compatible, so the examples run on the regular JIT runtime. -->
+  <PropertyGroup>
+    <PublishAot>false</PublishAot>
+  </PropertyGroup>
+
+  <!-- File-based apps leave the project name out of artifact paths, so with RULEGO_ARTIFACTS set every example would
+       share one bin/obj folder (and the two server.cs apps would overwrite each other). Give each example its own. -->
+  <PropertyGroup Condition="'$(RULEGO_ARTIFACTS)' != ''">
+    <ArtifactsPath>$(RULEGO_ARTIFACTS)/examples/$([MSBuild]::MakeRelative($(MSBuildThisFileDirectory), $(MSBuildProjectDirectory)))</ArtifactsPath>
+  </PropertyGroup>
+</Project>

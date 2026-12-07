@@ -8,6 +8,7 @@ A .NET 10 / C# 14 rewrite of [RuleGo](https://github.com/rulego/rulego), with an
 | `src/RuleGo` | engine, components, endpoints |
 | `src/RuleGo.Server` | management API, MCP, UI hosting |
 | `ui` | rulego-server's Vue UI |
+| `examples` | the Go `examples/` as .NET 10 file-based apps (`dotnet run x.cs`) |
 | `docs/FEATURES.zh.md` | feature inventory, Go to .NET |
 | `docs/PROGRESS.md` | test results, what is not verified, differences from Go |
 
