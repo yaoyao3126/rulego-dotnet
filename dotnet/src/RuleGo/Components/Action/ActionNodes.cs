@@ -27,7 +27,6 @@ public sealed class DelayNode : NodeBase, IDesc
     public override string Type => "delay";
     public override INode New() => new DelayNode();
     public string Desc => "Delay message delivery. delayMs supports static values or ${metadata.key} expressions. overwrite=true keeps only one pending message. Routes to Success/Failure";
-    internal int PendingCount { get { lock (_lock) return _pending.Count; } }
 
     public override void Init(Config ruleConfig, Configuration configuration)
     {

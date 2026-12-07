@@ -136,8 +136,6 @@ public sealed class MqttClientWrapper : IDisposable
         if (_client.IsConnected) await SubscribeAsync(topic, qos).ConfigureAwait(false);
     }
 
-    public bool HasHandler(string topic) => _handlers.ContainsKey(topic);
-
     public async Task UnregisterHandlerAsync(string topic)
     {
         if (!_handlers.TryRemove(topic, out _) || !_client.IsConnected) return;

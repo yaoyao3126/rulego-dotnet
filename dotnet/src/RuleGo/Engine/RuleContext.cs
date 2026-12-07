@@ -505,7 +505,6 @@ public sealed class DefaultRuleContext : IRuleContext
 
     private async Task Deliver(RuleMsg msg, INodeCtx node, string relationType)
     {
-        DefaultRuleContext? next = null;
         try
         {
             if (Context.Err is { } cancelled) { await DoOnEnd(msg, Errors.Wrap("processing cancelled", cancelled), RelationTypes.Failure).ConfigureAwait(false); return; }
@@ -517,7 +516,7 @@ public sealed class DefaultRuleContext : IRuleContext
                 return;
             }
             OutputCache.StoreNodeOutput(GetSelfId(), msg);
-            next = Next(node);
+            var next = Next(node);
             if (!await next.ExecuteAroundAop(msg, relationType).ConfigureAwait(false)) { ChildDone(); return; }
             next.RelationTypeList = [relationType];
             // Deep synchronous chains would otherwise grow the stack without bound.

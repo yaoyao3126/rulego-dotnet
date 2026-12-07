@@ -1,6 +1,5 @@
 global using System.Collections.Concurrent;
 global using System.Text;
-global using RuleGo.Components;
 global using RuleGo.Endpoints;
 global using RuleGo.Endpoints.Rest;
 global using RuleGo.Engine;
@@ -10,4 +9,3 @@ global using Dict = System.Collections.Generic.Dictionary<string, object?>;
 global using RuleConfig = RuleGo.Types.Config;
 global using ILogger = RuleGo.Types.ILogger;
 global using LogLevel = RuleGo.Types.LogLevel;
-global using Router = RuleGo.Endpoints.Router;

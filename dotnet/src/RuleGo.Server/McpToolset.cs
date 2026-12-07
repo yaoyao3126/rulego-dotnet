@@ -11,8 +11,6 @@ public sealed class McpToolset(McpConfig config, Workspace workspace)
     private readonly ConcurrentDictionary<string, McpTool> _tools = new();
     private readonly ConcurrentDictionary<string, Channel<string>> _sessions = new();
 
-    public IReadOnlyCollection<string> ToolNames => [.. _tools.Keys.Order(StringComparer.Ordinal)];
-
     public Callbacks Callbacks() => new()
     {
         OnNew = (id, dsl) => AddChain(id, dsl),

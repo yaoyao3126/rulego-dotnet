@@ -3,7 +3,6 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.WebSockets;
 using System.Text;
-using RuleGo.Server;
 using RuleGo.Types;
 using RuleGo.Utils;
 using Xunit;

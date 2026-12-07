@@ -112,8 +112,6 @@ public sealed class ServerConfig
 
     public string? GetUsernameByApiKey(string apiKey) =>
         apiKey.Length == 0 ? null : Users.Where(u => u.Value.ApiKey.Length > 0 && FixedEquals(u.Value.ApiKey, apiKey)).Select(u => u.Key).FirstOrDefault();
-
-    public string GetApiKey(string username) => Users.TryGetValue(username, out var u) ? u.ApiKey : "";
 }
 
 /// <summary>Identifiers become file names, so they must not be able to leave their directory.</summary>

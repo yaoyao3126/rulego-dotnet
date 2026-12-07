@@ -1,4 +1,3 @@
-using RuleGo.Components;
 using RuleGo.Components.Action;
 using RuleGo.Endpoints;
 namespace RuleGo.Tests.Engine;
@@ -262,7 +261,6 @@ public class SharedResourceTests
     public async Task Pool_Aliases()
     {
         var (pool, _) = Pool();
-        ConnNode New(string server) { var n = new ConnNode(); n.Init(Cfg(), new() { ["server"] = server }); return n; }
         pool.NewFromRuleNode(Def("a"));
         pool.AddAlias("a", "alias_a", "alias_b");
         pool.AddAlias("alias_a", "alias_c");

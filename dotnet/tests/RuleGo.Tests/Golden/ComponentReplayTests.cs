@@ -1,4 +1,3 @@
-using RuleGo.Components;
 namespace RuleGo.Tests.Golden;
 
 /// <summary>

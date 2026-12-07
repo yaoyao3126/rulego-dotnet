@@ -42,7 +42,6 @@ internal sealed class NetResponse(Action<byte[]> write, string from, RuleMsg? sc
 /// <summary>Regex routing and payload encoding shared by the net server and client.</summary>
 public abstract class NetEndpointBase : EndpointBase
 {
-    internal const string PingData = "ping";
     private sealed record Entry(Router Router, Regex? Pattern, RouterMatchOptions? Options);
     private readonly ConcurrentDictionary<string, Entry> _routes = new();
     private StatusInfo _status;

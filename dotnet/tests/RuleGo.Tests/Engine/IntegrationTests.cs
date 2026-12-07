@@ -1,6 +1,5 @@
 using System.Net.Sockets;
 using System.Net.WebSockets;
-using RuleGo.Aspects;
 using RuleGo.Components.Action;
 using RuleGo.Endpoints;
 using RuleGo.Endpoints.Net;

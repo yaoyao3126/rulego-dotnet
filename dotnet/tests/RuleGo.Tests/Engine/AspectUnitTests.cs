@@ -1,4 +1,3 @@
-using RuleGo.Aspects;
 using RuleGo.Components.Action;
 using RuleGo.Tests.Golden;
 namespace RuleGo.Tests.Engine;

@@ -1,4 +1,3 @@
-using System.Collections.Frozen;
 namespace RuleGo.Types;
 
 /// <summary>Copy-on-write string map carried by every message. Thread safe.</summary>
