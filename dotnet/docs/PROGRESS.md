@@ -125,3 +125,14 @@ warns at start when that is combined with a non-loopback address. Set `require_a
     dotnet build dotnet/RuleGo.slnx
     dotnet $RULEGO_ARTIFACTS/bin/RuleGo.Tests/debug/RuleGo.Tests.dll
     dotnet $RULEGO_ARTIFACTS/bin/RuleGo.Server.Tests/debug/RuleGo.Server.Tests.dll
+
+The test projects use the Microsoft.Testing.Platform runner, so `dotnet test` also works and the test executables take
+its options (`--filter-method`, `--coverage`, ...; `--help` lists them).
+
+## Code quality gates
+    bash dotnet/tools/metrics.sh            # tests with coverage, then every function at CRAP >= 10
+    bash dotnet/tools/metrics.sh --all      # every function
+
+`tools/crap.cs` is the C# counterpart of unclebob/crapper (which has no C# support): cyclomatic complexity from the
+source (Roslyn), line coverage merged from both suites' Cobertura reports, CRAP = CC² × (1 − cov)³ + CC. The goal is no
+function at CRAP ≥ 10; `--gate` exits non-zero while any remains. Progress is in [REFACTOR-LOG.md](REFACTOR-LOG.md).

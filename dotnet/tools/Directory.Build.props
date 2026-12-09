@@ -1,0 +1,12 @@
+<Project>
+  <Import Project="../Directory.Build.props" />
+
+  <!-- Same reasons as examples/Directory.Build.props: file-based apps default to native AOT, and with
+       RULEGO_ARTIFACTS set they would otherwise share one bin/obj folder. -->
+  <PropertyGroup>
+    <PublishAot>false</PublishAot>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RULEGO_ARTIFACTS)' != ''">
+    <ArtifactsPath>$(RULEGO_ARTIFACTS)/tools/$([MSBuild]::MakeRelative($(MSBuildThisFileDirectory), $(MSBuildProjectDirectory)))</ArtifactsPath>
+  </PropertyGroup>
+</Project>

@@ -5,6 +5,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Nothing here is localized; skipping package satellite resources also avoids NETSDK1188 under invariant globalization. -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <!-- Keep bin/obj off slow or shared drives: set RULEGO_ARTIFACTS=/some/local/dir -->
     <ArtifactsPath Condition="'$(RULEGO_ARTIFACTS)' != ''">$(RULEGO_ARTIFACTS)</ArtifactsPath>
     <UseArtifactsOutput>true</UseArtifactsOutput>
