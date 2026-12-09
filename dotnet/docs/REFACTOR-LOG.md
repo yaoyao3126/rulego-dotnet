@@ -86,3 +86,14 @@ mutants, behaviour pinned by tests before structure changes. One entry per commi
   where Go wraps, and TimeSpan's 100ns resolution.
 - **Proof:** 390 of 390 (8 asserting the deliberate overflow error); RuleGo.Tests 1147 (0 failed, 3 skipped),
   Server 18. No function in `Maps.cs` at CRAP ≥ 7; 115 at ≥ 10 in all.
+
+### 9. Expressions pinned by expr-lang
+- **What:** `Golden/expr.json` from `generator/expr.go.txt`: 265 expressions run by expr-lang v1.17.8 the way RuleGo's
+  el package runs them (literals and lexing, arithmetic, comparison, strings, membership, ranges, slices, members,
+  nil handling, let, if, predicates, built-ins, time). Fixed what it found: `-n`, `3 - - 2` and `abs(-2)` returned
+  floats (a C# conditional of long and double is double); strings index to a byte and slice by bytes; indexing a
+  string literal and members of `nil` are compile errors; `min([])`/`max([])` are nil instead of an unhandled .NET
+  exception; `1 < 2 < 3` chains.
+- **Why:** Expr.cs holds 19 functions at CRAP ≥ 10; the structure changes next, so the behaviour is pinned first.
+- **Proof:** 265 of 265, stable over repeated runs (`keys` is sorted in the case, as Go's map order is random);
+  RuleGo.Tests 1412 (0 failed, 3 skipped), Server 18.

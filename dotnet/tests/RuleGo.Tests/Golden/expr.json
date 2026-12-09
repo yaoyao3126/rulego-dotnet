@@ -1,0 +1,1411 @@
+[
+ {
+  "x": "1",
+  "t": "int",
+  "v": 1
+ },
+ {
+  "x": "1.5",
+  "t": "float64",
+  "v": 1.5
+ },
+ {
+  "x": ".5",
+  "t": "float64",
+  "v": 0.5
+ },
+ {
+  "x": "1e3",
+  "t": "float64",
+  "v": 1000
+ },
+ {
+  "x": "1_000",
+  "t": "int",
+  "v": 1000
+ },
+ {
+  "x": "0x1F",
+  "t": "int",
+  "v": 31
+ },
+ {
+  "x": "0o17",
+  "t": "int",
+  "v": 15
+ },
+ {
+  "x": "0b101",
+  "t": "int",
+  "v": 5
+ },
+ {
+  "x": "1.5e-3",
+  "t": "float64",
+  "v": 0.0015
+ },
+ {
+  "x": "\"a\\tb\"",
+  "t": "string",
+  "v": "a\tb"
+ },
+ {
+  "x": "'single'",
+  "t": "string",
+  "v": "single"
+ },
+ {
+  "x": "`raw\\n`",
+  "t": "string",
+  "v": "raw\\n"
+ },
+ {
+  "x": "\"é\"",
+  "t": "string",
+  "v": "é"
+ },
+ {
+  "x": "\"\\x41\"",
+  "t": "string",
+  "v": "A"
+ },
+ {
+  "x": "true",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "nil",
+  "t": "<nil>",
+  "v": null
+ },
+ {
+  "x": "1 /* c */ + 2",
+  "t": "int",
+  "v": 3
+ },
+ {
+  "x": "1 // c\n+ 2",
+  "t": "int",
+  "v": 3
+ },
+ {
+  "x": "[1, 2, 3]",
+  "t": "[]interface {}",
+  "v": [
+   1,
+   2,
+   3
+  ]
+ },
+ {
+  "x": "[]",
+  "t": "[]interface {}",
+  "v": []
+ },
+ {
+  "x": "{a: 1, \"b\": 2}",
+  "t": "map[string]interface {}",
+  "v": {
+   "a": 1,
+   "b": 2
+  }
+ },
+ {
+  "x": "{}",
+  "t": "map[string]interface {}",
+  "v": {}
+ },
+ {
+  "x": "[1, \"a\", nil, true]",
+  "t": "[]interface {}",
+  "v": [
+   1,
+   "a",
+   null,
+   true
+  ]
+ },
+ {
+  "x": "1 +",
+  "err": true
+ },
+ {
+  "x": "\"unterminated",
+  "err": true
+ },
+ {
+  "x": "(1",
+  "err": true
+ },
+ {
+  "x": ")",
+  "err": true
+ },
+ {
+  "x": "1 2",
+  "err": true
+ },
+ {
+  "x": "@",
+  "err": true
+ },
+ {
+  "x": "1 + 2",
+  "t": "int",
+  "v": 3
+ },
+ {
+  "x": "1 + 2.5",
+  "t": "float64",
+  "v": 3.5
+ },
+ {
+  "x": "7 / 2",
+  "t": "float64",
+  "v": 3.5
+ },
+ {
+  "x": "7 % 3",
+  "t": "int",
+  "v": 1
+ },
+ {
+  "x": "-7 % 3",
+  "t": "int",
+  "v": -1
+ },
+ {
+  "x": "7.5 % 2",
+  "err": true
+ },
+ {
+  "x": "2 ** 10",
+  "t": "float64",
+  "v": 1024
+ },
+ {
+  "x": "2 ^ 3",
+  "t": "float64",
+  "v": 8
+ },
+ {
+  "x": "2 ** -1",
+  "t": "float64",
+  "v": 0.5
+ },
+ {
+  "x": "1 / 0",
+  "t": "float64",
+  "s": "+Inf"
+ },
+ {
+  "x": "1 % 0",
+  "err": true
+ },
+ {
+  "x": "1.0 / 0",
+  "t": "float64",
+  "s": "+Inf"
+ },
+ {
+  "x": "n * f",
+  "t": "float64",
+  "v": 4.5
+ },
+ {
+  "x": "-n",
+  "t": "int",
+  "v": -3
+ },
+ {
+  "x": "-f",
+  "t": "float64",
+  "v": -1.5
+ },
+ {
+  "x": "+n",
+  "t": "int",
+  "v": 3
+ },
+ {
+  "x": "neg / 2",
+  "t": "float64",
+  "v": -3.5
+ },
+ {
+  "x": "big + 1",
+  "t": "int",
+  "v": 9007199254740994
+ },
+ {
+  "x": "\"a\" + \"b\"",
+  "t": "string",
+  "v": "ab"
+ },
+ {
+  "x": "\"a\" + 1",
+  "err": true
+ },
+ {
+  "x": "1 + \"a\"",
+  "err": true
+ },
+ {
+  "x": "nil + 1",
+  "err": true
+ },
+ {
+  "x": "l + l",
+  "err": true
+ },
+ {
+  "x": "[1] + [2]",
+  "err": true
+ },
+ {
+  "x": "n - 1.5",
+  "t": "float64",
+  "v": 1.5
+ },
+ {
+  "x": "3 - - 2",
+  "t": "int",
+  "v": 5
+ },
+ {
+  "x": "2 * 3 + 4 * 5",
+  "t": "int",
+  "v": 26
+ },
+ {
+  "x": "(2 + 3) * 4",
+  "t": "int",
+  "v": 20
+ },
+ {
+  "x": "10 / 4 * 2",
+  "t": "float64",
+  "v": 5
+ },
+ {
+  "x": "1 < 2",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "1 < 1.5",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "\"a\" < \"b\"",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "\"a\" < 1",
+  "err": true
+ },
+ {
+  "x": "1 == 1.0",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "1 == \"1\"",
+  "err": true
+ },
+ {
+  "x": "nil == nil",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "nil == 0",
+  "t": "bool",
+  "v": false
+ },
+ {
+  "x": "l == [1, 2, 3]",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "m == {k: \"v\", n: 2}",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "\"a\" != \"b\"",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "n >= 3 && f <= 1.5",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "t || 1/0 > 0",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "!t",
+  "t": "bool",
+  "v": false
+ },
+ {
+  "x": "not t",
+  "t": "bool",
+  "v": false
+ },
+ {
+  "x": "t and false",
+  "t": "bool",
+  "v": false
+ },
+ {
+  "x": "t or false",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "1 < 2 < 3",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "nil < 1",
+  "err": true
+ },
+ {
+  "x": "[1] < [2]",
+  "err": true
+ },
+ {
+  "x": "\"abc\" contains \"b\"",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "\"abc\" startsWith \"ab\"",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "\"abc\" endsWith \"bc\"",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "\"abc\" matches \"^a.c$\"",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "\"abc\" matches \"(\"",
+  "err": true
+ },
+ {
+  "x": "s contains \"<\"",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "\"b\" in \"abc\"",
+  "err": true
+ },
+ {
+  "x": "\"abc\"[1]",
+  "err": true
+ },
+ {
+  "x": "\"abc\"[-1]",
+  "err": true
+ },
+ {
+  "x": "s[1]",
+  "t": "uint8",
+  "v": 60
+ },
+ {
+  "x": "s[-1]",
+  "t": "uint8",
+  "v": 61
+ },
+ {
+  "x": "u[1:]",
+  "t": "string",
+  "v": "�"
+ },
+ {
+  "x": "\"abc\"[1:]",
+  "t": "string",
+  "v": "bc"
+ },
+ {
+  "x": "\"abc\"[:2]",
+  "t": "string",
+  "v": "ab"
+ },
+ {
+  "x": "u[0:1]",
+  "t": "string",
+  "v": "�"
+ },
+ {
+  "x": "len(u)",
+  "t": "int",
+  "v": 1
+ },
+ {
+  "x": "\"abc\"[5]",
+  "err": true
+ },
+ {
+  "x": "upper(\"aé\")",
+  "t": "string",
+  "v": "AÉ"
+ },
+ {
+  "x": "lower(\"AB\")",
+  "t": "string",
+  "v": "ab"
+ },
+ {
+  "x": "trim(\"  a \")",
+  "t": "string",
+  "v": "a"
+ },
+ {
+  "x": "trim(\"xax\", \"x\")",
+  "t": "string",
+  "v": "a"
+ },
+ {
+  "x": "trimPrefix(\"ab\", \"a\")",
+  "t": "string",
+  "v": "b"
+ },
+ {
+  "x": "trimSuffix(\"ab\", \"b\")",
+  "t": "string",
+  "v": "a"
+ },
+ {
+  "x": "split(\"a,b,c\", \",\")",
+  "t": "[]string",
+  "v": [
+   "a",
+   "b",
+   "c"
+  ]
+ },
+ {
+  "x": "split(\"a,b,c\", \",\", 2)",
+  "t": "[]string",
+  "v": [
+   "a",
+   "b,c"
+  ]
+ },
+ {
+  "x": "splitAfter(\"a,b\", \",\")",
+  "t": "[]string",
+  "v": [
+   "a,",
+   "b"
+  ]
+ },
+ {
+  "x": "replace(\"aaa\", \"a\", \"b\")",
+  "t": "string",
+  "v": "bbb"
+ },
+ {
+  "x": "repeat(\"ab\", 3)",
+  "t": "string",
+  "v": "ababab"
+ },
+ {
+  "x": "indexOf(\"abc\", \"c\")",
+  "t": "int",
+  "v": 2
+ },
+ {
+  "x": "lastIndexOf(\"abca\", \"a\")",
+  "t": "int",
+  "v": 3
+ },
+ {
+  "x": "hasPrefix(\"ab\", \"a\")",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "hasSuffix(\"ab\", \"b\")",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "string(1.5)",
+  "t": "string",
+  "v": "1.5"
+ },
+ {
+  "x": "string(n)",
+  "t": "string",
+  "v": "3"
+ },
+ {
+  "x": "string(l)",
+  "t": "string",
+  "v": "[1 2 3]"
+ },
+ {
+  "x": "string(nil)",
+  "t": "string",
+  "v": "\u003cnil\u003e"
+ },
+ {
+  "x": "string(1e6)",
+  "t": "string",
+  "v": "1e+06"
+ },
+ {
+  "x": "int(\"12\")",
+  "t": "int",
+  "v": 12
+ },
+ {
+  "x": "int(\"x\")",
+  "err": true
+ },
+ {
+  "x": "int(2.9)",
+  "t": "int",
+  "v": 2
+ },
+ {
+  "x": "float(\"1.5\")",
+  "t": "float64",
+  "v": 1.5
+ },
+ {
+  "x": "float(n)",
+  "t": "float64",
+  "v": 3
+ },
+ {
+  "x": "toJSON(m)",
+  "t": "string",
+  "v": "{\n  \"k\": \"v\",\n  \"n\": 2\n}"
+ },
+ {
+  "x": "toJSON(l)",
+  "t": "string",
+  "v": "[\n  1,\n  2,\n  3\n]"
+ },
+ {
+  "x": "fromJSON(\"{\\\"a\\\":1}\")",
+  "t": "map[string]interface {}",
+  "v": {
+   "a": 1
+  }
+ },
+ {
+  "x": "fromJSON(\"x\")",
+  "err": true
+ },
+ {
+  "x": "toBase64(\"hi\")",
+  "t": "string",
+  "v": "aGk="
+ },
+ {
+  "x": "fromBase64(\"aGk=\")",
+  "t": "string",
+  "v": "hi"
+ },
+ {
+  "x": "join(ls, \"-\")",
+  "t": "string",
+  "v": "b-a-c"
+ },
+ {
+  "x": "join(ls)",
+  "t": "string",
+  "v": "bac"
+ },
+ {
+  "x": "2 in l",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "5 in l",
+  "t": "bool",
+  "v": false
+ },
+ {
+  "x": "\"k\" in m",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "\"x\" in m",
+  "t": "bool",
+  "v": false
+ },
+ {
+  "x": "2 not in l",
+  "t": "bool",
+  "v": false
+ },
+ {
+  "x": "1..3",
+  "t": "[]int",
+  "v": [
+   1,
+   2,
+   3
+  ]
+ },
+ {
+  "x": "3..1",
+  "t": "[]int",
+  "v": []
+ },
+ {
+  "x": "l[0]",
+  "t": "int",
+  "v": 1
+ },
+ {
+  "x": "l[-1]",
+  "t": "int",
+  "v": 3
+ },
+ {
+  "x": "l[5]",
+  "err": true
+ },
+ {
+  "x": "l[1:]",
+  "t": "[]interface {}",
+  "v": [
+   2,
+   3
+  ]
+ },
+ {
+  "x": "l[:-1]",
+  "t": "[]interface {}",
+  "v": [
+   1,
+   2
+  ]
+ },
+ {
+  "x": "l[1:2]",
+  "t": "[]interface {}",
+  "v": [
+   2
+  ]
+ },
+ {
+  "x": "l[2:1]",
+  "t": "[]interface {}",
+  "v": []
+ },
+ {
+  "x": "m.k",
+  "t": "string",
+  "v": "v"
+ },
+ {
+  "x": "m[\"k\"]",
+  "t": "string",
+  "v": "v"
+ },
+ {
+  "x": "m.x",
+  "t": "<nil>",
+  "v": null
+ },
+ {
+  "x": "m?.x",
+  "t": "<nil>",
+  "v": null
+ },
+ {
+  "x": "nil?.x",
+  "err": true
+ },
+ {
+  "x": "nil.x",
+  "err": true
+ },
+ {
+  "x": "msg.name",
+  "t": "string",
+  "v": "dev1"
+ },
+ {
+  "x": "msg.tags[0]",
+  "t": "string",
+  "v": "x"
+ },
+ {
+  "x": "lm[1].b",
+  "t": "string",
+  "v": "y"
+ },
+ {
+  "x": "m.k.x",
+  "err": true
+ },
+ {
+  "x": "n.x",
+  "err": true
+ },
+ {
+  "x": "undefinedVar",
+  "t": "<nil>",
+  "v": null
+ },
+ {
+  "x": "undefinedVar.x",
+  "err": true
+ },
+ {
+  "x": "undefinedVar ?? \"d\"",
+  "t": "string",
+  "v": "d"
+ },
+ {
+  "x": "nil ?? 1",
+  "t": "int",
+  "v": 1
+ },
+ {
+  "x": "z ?? 1",
+  "t": "int",
+  "v": 0
+ },
+ {
+  "x": "e ?? \"x\"",
+  "t": "string",
+  "v": ""
+ },
+ {
+  "x": "l[n - 2]",
+  "t": "int",
+  "v": 2
+ },
+ {
+  "x": "t ? 1 : 2",
+  "t": "int",
+  "v": 1
+ },
+ {
+  "x": "z ? 1 : 2",
+  "err": true
+ },
+ {
+  "x": "nil ? 1 : 2",
+  "err": true
+ },
+ {
+  "x": "\"\" ? 1 : 2",
+  "err": true
+ },
+ {
+  "x": "let x = 2; x * n",
+  "t": "int",
+  "v": 6
+ },
+ {
+  "x": "let x = 1; let y = x + 1; y",
+  "t": "int",
+  "v": 2
+ },
+ {
+  "x": "l | map(# * 2)",
+  "t": "[]interface {}",
+  "v": [
+   2,
+   4,
+   6
+  ]
+ },
+ {
+  "x": "ls | sort()",
+  "t": "[]interface {}",
+  "v": [
+   "a",
+   "b",
+   "c"
+  ]
+ },
+ {
+  "x": "t ? \"a\" : nil ?? \"b\"",
+  "t": "string",
+  "v": "a"
+ },
+ {
+  "x": "if t { 1 } else { 2 }",
+  "t": "int",
+  "v": 1
+ },
+ {
+  "x": "if z { 1 } else if t { 2 } else { 3 }",
+  "err": true
+ },
+ {
+  "x": "all(l, # > 0)",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "any(l, # > 2)",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "none(l, # > 3)",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "one(l, # == 2)",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "filter(l, # % 2 == 1)",
+  "t": "[]interface {}",
+  "v": [
+   1,
+   3
+  ]
+ },
+ {
+  "x": "map(l, # + 1)",
+  "t": "[]interface {}",
+  "v": [
+   2,
+   3,
+   4
+  ]
+ },
+ {
+  "x": "count(l, # > 1)",
+  "t": "int",
+  "v": 2
+ },
+ {
+  "x": "count([true, false])",
+  "t": "int",
+  "v": 1
+ },
+ {
+  "x": "find(l, # > 1)",
+  "t": "int",
+  "v": 2
+ },
+ {
+  "x": "find(l, # > 5)",
+  "t": "<nil>",
+  "v": null
+ },
+ {
+  "x": "findIndex(l, # == 3)",
+  "t": "int",
+  "v": 2
+ },
+ {
+  "x": "findLast(l, # < 3)",
+  "t": "int",
+  "v": 2
+ },
+ {
+  "x": "findLastIndex(l, # < 3)",
+  "t": "int",
+  "v": 1
+ },
+ {
+  "x": "sum(l)",
+  "t": "int",
+  "v": 6
+ },
+ {
+  "x": "sum(fl)",
+  "t": "float64",
+  "v": 4
+ },
+ {
+  "x": "sum(l, # * 2)",
+  "t": "int",
+  "v": 12
+ },
+ {
+  "x": "groupBy(lm, .b)",
+  "t": "map[interface {}][]interface {}",
+  "v": {
+   "x": [
+    {
+     "a": 1,
+     "b": "x"
+    }
+   ],
+   "y": [
+    {
+     "a": 2,
+     "b": "y"
+    }
+   ]
+  }
+ },
+ {
+  "x": "sortBy(lm, .a, \"desc\")",
+  "t": "[]interface {}",
+  "v": [
+   {
+    "a": 2,
+    "b": "y"
+   },
+   {
+    "a": 1,
+    "b": "x"
+   }
+  ]
+ },
+ {
+  "x": "reduce(l, #acc + #)",
+  "t": "int",
+  "v": 6
+ },
+ {
+  "x": "reduce(l, #acc + #, 10)",
+  "t": "int",
+  "v": 16
+ },
+ {
+  "x": "map(lm, .a)",
+  "t": "[]interface {}",
+  "v": [
+   1,
+   2
+  ]
+ },
+ {
+  "x": "filter(lm, .a > 1)",
+  "t": "[]interface {}",
+  "v": [
+   {
+    "a": 2,
+    "b": "y"
+   }
+  ]
+ },
+ {
+  "x": "map(l, #index)",
+  "t": "[]interface {}",
+  "v": [
+   0,
+   1,
+   2
+  ]
+ },
+ {
+  "x": "all([], false)",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "any([], true)",
+  "t": "bool",
+  "v": false
+ },
+ {
+  "x": "map(m, #)",
+  "err": true
+ },
+ {
+  "x": "filter(1, true)",
+  "err": true
+ },
+ {
+  "x": "map(l, {x: #})",
+  "err": true
+ },
+ {
+  "x": "map(ls, # + \"!\")",
+  "t": "[]interface {}",
+  "v": [
+   "b!",
+   "a!",
+   "c!"
+  ]
+ },
+ {
+  "x": "len(l)",
+  "t": "int",
+  "v": 3
+ },
+ {
+  "x": "len(m)",
+  "t": "int",
+  "v": 2
+ },
+ {
+  "x": "len(s)",
+  "t": "int",
+  "v": 8
+ },
+ {
+  "x": "len(1)",
+  "err": true
+ },
+ {
+  "x": "abs(-2)",
+  "t": "int",
+  "v": 2
+ },
+ {
+  "x": "abs(-2.5)",
+  "t": "float64",
+  "v": 2.5
+ },
+ {
+  "x": "ceil(1.2)",
+  "t": "float64",
+  "v": 2
+ },
+ {
+  "x": "floor(1.8)",
+  "t": "float64",
+  "v": 1
+ },
+ {
+  "x": "round(2.5)",
+  "t": "float64",
+  "v": 3
+ },
+ {
+  "x": "round(-2.5)",
+  "t": "float64",
+  "v": -3
+ },
+ {
+  "x": "max(1, 3, 2)",
+  "t": "int",
+  "v": 3
+ },
+ {
+  "x": "min(1.5, 1)",
+  "t": "int",
+  "v": 1
+ },
+ {
+  "x": "max(l)",
+  "t": "int",
+  "v": 3
+ },
+ {
+  "x": "min([])",
+  "t": "<nil>",
+  "v": null
+ },
+ {
+  "x": "mean(l)",
+  "t": "float64",
+  "v": 2
+ },
+ {
+  "x": "median([3, 1, 2, 4])",
+  "t": "float64",
+  "v": 2.5
+ },
+ {
+  "x": "first(l)",
+  "t": "int",
+  "v": 1
+ },
+ {
+  "x": "last(l)",
+  "t": "int",
+  "v": 3
+ },
+ {
+  "x": "first([])",
+  "t": "<nil>",
+  "v": null
+ },
+ {
+  "x": "take(l, 2)",
+  "t": "[]interface {}",
+  "v": [
+   1,
+   2
+  ]
+ },
+ {
+  "x": "sort(keys(m))",
+  "t": "[]interface {}",
+  "v": [
+   "k",
+   "n"
+  ]
+ },
+ {
+  "x": "values({a: 1})",
+  "t": "[]interface {}",
+  "v": [
+   1
+  ]
+ },
+ {
+  "x": "reverse(l)",
+  "t": "[]interface {}",
+  "v": [
+   3,
+   2,
+   1
+  ]
+ },
+ {
+  "x": "sort([3, 1, 2])",
+  "t": "[]interface {}",
+  "v": [
+   1,
+   2,
+   3
+  ]
+ },
+ {
+  "x": "sort(ls, \"desc\")",
+  "t": "[]interface {}",
+  "v": [
+   "c",
+   "b",
+   "a"
+  ]
+ },
+ {
+  "x": "uniq([1, 1, 2])",
+  "t": "[]interface {}",
+  "v": [
+   1,
+   2
+  ]
+ },
+ {
+  "x": "concat([1], [2, 3])",
+  "t": "[]interface {}",
+  "v": [
+   1,
+   2,
+   3
+  ]
+ },
+ {
+  "x": "flatten([1, [2, [3]]])",
+  "t": "[]interface {}",
+  "v": [
+   1,
+   2,
+   3
+  ]
+ },
+ {
+  "x": "toPairs({a: 1})",
+  "t": "[][2]interface {}",
+  "v": [
+   [
+    "a",
+    1
+   ]
+  ]
+ },
+ {
+  "x": "fromPairs([[\"a\", 1]])",
+  "t": "map[interface {}]interface {}",
+  "v": {
+   "a": 1
+  }
+ },
+ {
+  "x": "bitand(6, 3)",
+  "t": "int",
+  "v": 2
+ },
+ {
+  "x": "bitor(6, 3)",
+  "t": "int",
+  "v": 7
+ },
+ {
+  "x": "bitxor(6, 3)",
+  "t": "int",
+  "v": 5
+ },
+ {
+  "x": "bitnand(6, 3)",
+  "t": "int",
+  "v": 4
+ },
+ {
+  "x": "bitnot(0)",
+  "t": "int",
+  "v": -1
+ },
+ {
+  "x": "bitshl(1, 4)",
+  "t": "int",
+  "v": 16
+ },
+ {
+  "x": "bitshr(16, 2)",
+  "t": "int",
+  "v": 4
+ },
+ {
+  "x": "bitushr(-16, 60)",
+  "t": "int",
+  "v": 15
+ },
+ {
+  "x": "nosuch(1)",
+  "err": true
+ },
+ {
+  "x": "len()",
+  "err": true
+ },
+ {
+  "x": "len(1, 2)",
+  "err": true
+ },
+ {
+  "x": "type(1)",
+  "t": "string",
+  "v": "int"
+ },
+ {
+  "x": "type(1.5)",
+  "t": "string",
+  "v": "float"
+ },
+ {
+  "x": "type(\"a\")",
+  "t": "string",
+  "v": "string"
+ },
+ {
+  "x": "type(l)",
+  "t": "string",
+  "v": "array"
+ },
+ {
+  "x": "type(m)",
+  "t": "string",
+  "v": "map"
+ },
+ {
+  "x": "type(nil)",
+  "t": "string",
+  "v": "nil"
+ },
+ {
+  "x": "type(t)",
+  "t": "string",
+  "v": "bool"
+ },
+ {
+  "x": "duration(\"1h30m\")",
+  "t": "time.Duration",
+  "s": "1h30m0s"
+ },
+ {
+  "x": "duration(\"x\")",
+  "err": true
+ },
+ {
+  "x": "duration(\"1h\") + duration(\"30m\")",
+  "t": "time.Duration",
+  "s": "1h30m0s"
+ },
+ {
+  "x": "date(\"2024-01-02\").Year()",
+  "t": "int",
+  "v": 2024
+ },
+ {
+  "x": "date(\"2024-01-02T03:04:05Z\").Hour()",
+  "t": "int",
+  "v": 3
+ },
+ {
+  "x": "date(\"2024-01-02\") < date(\"2024-01-03\")",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "date(\"2024-01-02\").Format(\"2006/01/02\")",
+  "t": "string",
+  "v": "2024/01/02"
+ },
+ {
+  "x": "date(\"2024-01-02 03:04:05\", \"2006-01-02 15:04:05\").Minute()",
+  "t": "int",
+  "v": 4
+ },
+ {
+  "x": "date(\"x\")",
+  "err": true
+ },
+ {
+  "x": "(date(\"2024-01-02\") - date(\"2024-01-01\")).Hours()",
+  "t": "float64",
+  "v": 24
+ },
+ {
+  "x": "date(\"2024-01-02\").Add(duration(\"24h\")).Day()",
+  "t": "int",
+  "v": 3
+ },
+ {
+  "x": "duration(\"90s\").Seconds()",
+  "t": "float64",
+  "v": 90
+ },
+ {
+  "x": "date(\"2024-01-02\").Unix()",
+  "t": "int64",
+  "v": 1704153600
+ },
+ {
+  "x": "date(\"2024-03-10\").Weekday()",
+  "t": "time.Weekday",
+  "v": 0
+ },
+ {
+  "x": "date(\"2024-01-02\").Month()",
+  "t": "time.Month",
+  "v": 1
+ },
+ {
+  "x": "duration(\"1.5s\").String()",
+  "t": "string",
+  "v": "1.5s"
+ },
+ {
+  "x": "date(\"2024-01-02\").Before(date(\"2024-01-03\"))",
+  "t": "bool",
+  "v": true
+ }
+]

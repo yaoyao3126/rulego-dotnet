@@ -232,6 +232,7 @@ internal sealed class ExprParser
             if (prec == 0 && Is("let")) return Let();
             if (prec == 0 && Is("if")) return Conditional();
             var left = Unary();
+            Node? lastCompared = null;
             while (true)
             {
                 var negate = false;
@@ -242,7 +243,8 @@ internal sealed class ExprParser
                 _i++;
                 if (t.Text == "|") { left = Pipe(left); continue; }
                 var right = Expression(op.Right ? op.Prec : op.Prec + 1);
-                left = MakeBinary(t, left, right);
+                left = lastCompared is { } middle && IsComparison(t.Text) ? Chain(left, MakeBinary(t, middle, right)) : MakeBinary(t, left, right);
+                lastCompared = IsComparison(t.Text) ? right : null;
                 if (negate) { var inner = left; left = new(s => !(bool)inner.Eval(s)!, "bool"); }
             }
             if (prec == 0) left = Ternary(left);
@@ -250,6 +252,11 @@ internal sealed class ExprParser
         }
         finally { _depth--; }
     }
+
+    private static bool IsComparison(string op) => op is "<" or ">" or "<=" or ">=";
+
+    /// <summary>"a &lt; b &lt; c" means "a &lt; b &amp;&amp; b &lt; c".</summary>
+    private static Node Chain(Node first, Node second) => new(s => (bool)first.Eval(s)! && (bool)second.Eval(s)!, "bool");
 
     private Node Let()
     {
@@ -421,6 +428,7 @@ internal sealed class ExprParser
             if (Is(".") || Is("?."))
             {
                 var optional = Cur.Text == "?.";
+                if (n.IsNil) throw Err("type nil has no fields", Cur.Pos);
                 _i++;
                 var target = n;
                 if (optional && Accept("[")) { n = Index(target, true); continue; }
@@ -467,6 +475,7 @@ internal sealed class ExprParser
             Expect("]");
             return new(s => ExprRuntime.Slice(target.Eval(s), from.Eval(s), to?.Eval(s)));
         }
+        if (target.Kind == "string") throw Err($"type string[{(from.Kind.Length == 0 ? "interface {}" : from.Kind)}] is undefined", Cur.Pos);
         Expect("]");
         return new(s =>
         {
@@ -546,7 +555,7 @@ internal static class ExprRuntime
     public static double ToFloat(object? v) => IsNumber(v) ? Convert.ToDouble(v, CultureInfo.InvariantCulture) : throw new RuleGoException($"invalid operation: float({GoNil(v)})");
     public static long ToInt(object? v) => IsInt(v) ? L(v) : IsNumber(v) ? (long)Convert.ToDouble(v, CultureInfo.InvariantCulture) : throw new RuleGoException($"invalid operation: int({GoNil(v)})");
 
-    public static object Negate(object? v) => IsInt(v) ? -L(v) : IsNumber(v) ? -ToFloat(v) : throw new RuleGoException($"invalid operation: - {GoNil(v)}");
+    public static object Negate(object? v) => IsInt(v) ? (object)-L(v) : IsNumber(v) ? -ToFloat(v) : throw new RuleGoException($"invalid operation: - {GoNil(v)}");
 
     public static object? Arith(object? a, object? b, string op)
     {
@@ -636,9 +645,10 @@ internal static class ExprRuntime
                 return i >= 0 && i < l.Count ? l[(int)i] : throw new RuleGoException($"index out of range: {Str.ToString(key)} (array length is {l.Count})");
             case string s:
                 if (!IsNumber(key)) throw Bad(from, key);
+                var bytes = Encoding.UTF8.GetBytes(s);
                 var j = ToInt(key);
-                if (j < 0) j += s.Length;
-                return j >= 0 && j < s.Length ? s[(int)j].ToString() : throw new RuleGoException($"index out of range: {Str.ToString(key)} (array length is {s.Length})");
+                if (j < 0) j += bytes.Length;
+                return j >= 0 && j < bytes.Length ? (long)bytes[(int)j] : throw new RuleGoException($"index out of range: {Str.ToString(key)} (array length is {bytes.Length})");
             default:
                 if (key is string name && !IsNumber(from) && from is not bool)
                 {
@@ -653,7 +663,7 @@ internal static class ExprRuntime
 
     public static object? Slice(object? v, object? from, object? to)
     {
-        var len = v switch { string s => s.Length, IList l => l.Count, _ => throw new RuleGoException($"cannot slice {GoNil(v)}") };
+        var len = v switch { string s => Encoding.UTF8.GetByteCount(s), IList l => l.Count, _ => throw new RuleGoException($"cannot slice {GoNil(v)}") };
         int Norm(object? x, int dflt)
         {
             if (x is null) return dflt;
@@ -665,7 +675,7 @@ internal static class ExprRuntime
         if (a > b) a = b;
         return v switch
         {
-            string s => s[a..b],
+            string s => Encoding.UTF8.GetString(Encoding.UTF8.GetBytes(s)[a..b]),
             long[] arr => arr[a..b],
             IList l => l.Cast<object?>().Skip(a).Take(b - a).ToList(),
             _ => null,
@@ -720,7 +730,7 @@ internal static class ExprBuiltins
             null => "nil", bool => "bool", string => "string", double or float => "float", IDictionary or IReadOnlyDictionary<string, string> => "map",
             IList => "array", Delegate => "func", _ when ExprRuntime.IsInt(a[0]) => "int", _ => a[0]!.GetType().Name,
         }, "string");
-        Add("abs", 1, 1, a => ExprRuntime.IsInt(a[0]) ? Math.Abs(ExprRuntime.ToInt(a[0])) : Math.Abs(Num(a[0], "abs")));
+        Add("abs", 1, 1, a => ExprRuntime.IsInt(a[0]) ? (object)Math.Abs(ExprRuntime.ToInt(a[0])) : Math.Abs(Num(a[0], "abs")));
         Add("ceil", 1, 1, a => Math.Ceiling(Num(a[0], "ceil")), "float64");
         Add("floor", 1, 1, a => Math.Floor(Num(a[0], "floor")), "float64");
         Add("round", 1, 1, a => Math.Round(Num(a[0], "round"), MidpointRounding.AwayFromZero), "float64");
@@ -755,8 +765,8 @@ internal static class ExprBuiltins
         Add("lastIndexOf", 2, 2, a => (long)S(a[0], "lastIndexOf").LastIndexOf(S(a[1], "lastIndexOf"), StringComparison.Ordinal), "int");
         Add("hasPrefix", 2, 2, a => S(a[0], "hasPrefix").StartsWith(S(a[1], "hasPrefix"), StringComparison.Ordinal), "bool");
         Add("hasSuffix", 2, 2, a => S(a[0], "hasSuffix").EndsWith(S(a[1], "hasSuffix"), StringComparison.Ordinal), "bool");
-        Add("max", 1, int.MaxValue, a => Flat(a).Aggregate((x, y) => ExprRuntime.Compare(x, y, ">") >= 0 ? x : y));
-        Add("min", 1, int.MaxValue, a => Flat(a).Aggregate((x, y) => ExprRuntime.Compare(x, y, "<") <= 0 ? x : y));
+        Add("max", 1, int.MaxValue, a => Flat(a).DefaultIfEmpty().Aggregate((x, y) => ExprRuntime.Compare(x, y, ">") >= 0 ? x : y));
+        Add("min", 1, int.MaxValue, a => Flat(a).DefaultIfEmpty().Aggregate((x, y) => ExprRuntime.Compare(x, y, "<") <= 0 ? x : y));
         Add("mean", 1, int.MaxValue, a => Flat(a).DefaultIfEmpty(0.0).Average(ExprRuntime.ToFloat), "float64");
         Add("median", 1, int.MaxValue, a =>
         {

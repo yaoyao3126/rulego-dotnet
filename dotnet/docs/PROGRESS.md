@@ -38,6 +38,7 @@ against .NET. The recorders are in `Golden/generator/*.txt`.
 | `engine.json` runs | 185 replayed of 188 recorded chain runs: every end event and completion count | same |
 | `el.json` | 53 of 63 expressions and templates (file and include cases are not compared), 29 node-reference scans | Go utils/el, utils/dsl, components |
 | `golden.json` | expressions, templates, JSON, sample chains, 37 component forms, all endpoint forms | generator/main.go.txt |
+| `expr.json` | 265 expressions: result type and value, or "failed" | generator/expr.go.txt |
 | `maps.json` | 390 configuration decodes: 15 field types × 26 values, the result or "failed" | generator/maps.go.txt |
 | `gotemplate.json` | 237 text/template cases (control flow, variables, constants, parse errors, built-ins, value printing), 32 fmt.Sprintf cases | generator/gotemplate.go.txt |
 
