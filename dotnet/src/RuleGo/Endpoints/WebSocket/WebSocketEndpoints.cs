@@ -45,16 +45,29 @@ internal static class WsReader
     public static string TypeNumber(WebSocketMessageType t) => t == WebSocketMessageType.Binary ? "2" : "1";
 }
 
-internal sealed class WsRequest(byte[] body, WebSocketMessageType type, string from, HttpContext? http, IReadOnlyDictionary<string, string> args, Metadata md) : MessageBase
+/// <summary>A frame as a message: binary frames carry BINARY data, text frames JSON.</summary>
+internal abstract class WsFrameMessage(byte[] body, WebSocketMessageType type, string from, Metadata md) : MessageBase
 {
     private byte[] _body = body;
     public override byte[] Body() => _body;
     public override void SetBody(byte[] body) => _body = body;
     public override string From() => from;
-    public override string GetHeader(string key) => http?.Request.Headers[key].ToString() ?? base.GetHeader(key);
-    public override IEnumerable<KeyValuePair<string, string>> Headers() => http?.Request.Headers.Select(h => KeyValuePair.Create(h.Key, h.Value.ToString())) ?? base.Headers();
-    public override string GetParam(string key) => args.TryGetValue(key, out var v) && v.Length > 0 ? v : http?.Request.Query[key].ToString() is { Length: > 0 } q ? q : http is null ? GetMsg()!.Metadata.GetValue(key) : "";
     protected override RuleMsg CreateMsg() => RuleMsg.FromBytes(0, from, type == WebSocketMessageType.Binary ? DataTypes.Binary : DataTypes.Json, md, _body);
+}
+
+/// <summary>A frame received by the server endpoint, with the upgrade request's headers, route arguments and query.</summary>
+internal sealed class WsRequest(byte[] body, WebSocketMessageType type, string from, HttpContext http, IReadOnlyDictionary<string, string> args, Metadata md)
+    : WsFrameMessage(body, type, from, md)
+{
+    public override string GetHeader(string key) => http.Request.Headers[key].ToString();
+    public override IEnumerable<KeyValuePair<string, string>> Headers() => http.Request.Headers.Select(h => KeyValuePair.Create(h.Key, h.Value.ToString()));
+    public override string GetParam(string key) => RequestParams.Get(args, key, null, http.Request.Query);
+}
+
+/// <summary>A frame received by the client endpoint: no request, so parameters come from the message metadata.</summary>
+internal sealed class WsClientRequest(byte[] body, WebSocketMessageType type, string from, Metadata md) : WsFrameMessage(body, type, from, md)
+{
+    public override string GetParam(string key) => GetMsg()!.Metadata.GetValue(key);
 }
 
 internal sealed class WsResponse(WsSender sender, WebSocketMessageType type, string from) : MessageBase
@@ -291,7 +304,7 @@ public sealed class WebSocketClientEndpoint : EndpointBase, IComponentDef, ICate
                 if (f.Type == WebSocketMessageType.Binary ? !Config.AllowBinary : !Config.AllowText) continue;
                 foreach (var r in RouterStorage.Values)
                 {
-                    var ex = new Exchange(new WsRequest(f.Data, f.Type, Config.Server, null, new Dictionary<string, string>(), new Metadata { ["messageType"] = WsReader.TypeNumber(f.Type) }), new WsResponse(sender, f.Type, Config.Server));
+                    var ex = new Exchange(new WsClientRequest(f.Data, f.Type, Config.Server, new Metadata { ["messageType"] = WsReader.TypeNumber(f.Type) }), new WsResponse(sender, f.Type, Config.Server));
                     try { await DoProcessAsync(Context.Background, r, ex).ConfigureAwait(false); }
                     catch (Exception e) { Logger?.Error($"ws client handler err :{e}"); }
                 }

@@ -128,3 +128,12 @@ mutants, behaviour pinned by tests before structure changes. One entry per commi
   `null` into a struct gave null, not a zero struct. All fixed. The duration error text now reaches config decoding
   and `@every` schedules unchanged. Enum binding (.NET only) pinned by a unit test. RuleGo.Tests 1605, Server 18,
   0 failed; no GoJson/GoTime function at CRAP ≥ 10; 85 at ≥ 10 in all, max 34.1.
+
+### 12. Request parameters: one lookup for REST and WebSocket
+- **What:** `RequestParams.Get` is Go's rule (path argument when non-empty, else `Request.FormValue`: url-encoded
+  body, then query, first value), used by `RestRequestMessage` and `WsRequest`. `WsRequest` had a nullable
+  `HttpContext` meaning "client frame"; it is now two types over a shared `WsFrameMessage`: `WsRequest` (server,
+  request required) and `WsClientRequest` (parameters from metadata, like Go's `WsClientRequestMessage`).
+- **Why:** the same decision was written twice, differently; a null request was a hidden mode.
+- **Proof:** `RequestParamTests` (11 cases) pinned first; it found the WebSocket server joining repeated query
+  values ("a,b") where Go takes the first. Fixed. Both suites green.

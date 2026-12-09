@@ -37,15 +37,13 @@ public sealed class RestRequestMessage(HttpContext http, IReadOnlyDictionary<str
     public override void AddHeader(string key, string value) => http.Request.Headers.Append(key, value);
     public override void DelHeader(string key) => http.Request.Headers.Remove(key);
 
-    public override string GetParam(string key)
+    public override string GetParam(string key) => RequestParams.Get(routeArgs, key, Form(), http.Request.Query);
+
+    /// <summary>The url-encoded body's fields, parsed once; null for any other content type.</summary>
+    private Dictionary<string, string>? Form()
     {
-        if (routeArgs.TryGetValue(key, out var v) && v.Length > 0) return v;
-        if (http.Request.ContentType?.StartsWith("application/x-www-form-urlencoded", StringComparison.OrdinalIgnoreCase) == true)
-        {
-            _form ??= Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(Encoding.UTF8.GetString(_body)).ToDictionary(p => p.Key, p => p.Value.FirstOrDefault() ?? "");
-            if (_form.TryGetValue(key, out v)) return v;
-        }
-        return http.Request.Query[key].FirstOrDefault() ?? "";
+        if (http.Request.ContentType?.StartsWith("application/x-www-form-urlencoded", StringComparison.OrdinalIgnoreCase) != true) return null;
+        return _form ??= Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(Encoding.UTF8.GetString(_body)).ToDictionary(p => p.Key, p => p.Value.FirstOrDefault() ?? "");
     }
 
     protected override RuleMsg CreateMsg()
@@ -54,6 +52,17 @@ public sealed class RestRequestMessage(HttpContext http, IReadOnlyDictionary<str
             return RuleMsg.New(0, From(), DataTypes.Json, metadata, GoJson.Serialize(http.Request.Query.ToDictionary(q => q.Key, q => (object?)q.Value.ToList())));
         var json = http.Request.ContentType?.StartsWith("application/json", StringComparison.Ordinal) == true;
         return RuleMsg.FromBytes(0, From(), json ? DataTypes.Json : DataTypes.Text, metadata, _body);
+    }
+}
+
+/// <summary>Go's lookup after a router match: the path argument when non-empty, else Request.FormValue (url-encoded body, then query; first value).</summary>
+internal static class RequestParams
+{
+    public static string Get(IReadOnlyDictionary<string, string> routeArgs, string key, IReadOnlyDictionary<string, string>? form, IQueryCollection query)
+    {
+        if (routeArgs.TryGetValue(key, out var v) && v.Length > 0) return v;
+        if (form is not null && form.TryGetValue(key, out v)) return v;
+        return query[key].FirstOrDefault() ?? "";
     }
 }
 
