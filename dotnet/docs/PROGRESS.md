@@ -110,6 +110,8 @@ Network tests use real transports: sockets, Kestrel, an in-process MQTT broker, 
 - Line and delimiter packets respect `maxPacketSize` (unbounded in Go).
 - SQL placeholders inside quoted text are left alone; values are always bound parameters.
 - sendEmail upgrades to STARTTLS when offered and refuses to send a password over plain text except to this machine.
+  With `enableTls` it verifies the server certificate (Go skips that check) unless the extra `insecureSkipVerify`
+  option is set; certificate checks are turned off in one place only, `Tls.ServerCertificateCheck`.
 - JS and Go-template errors differ in wording.
 
 ## Server: security changes relative to rulego-server

@@ -160,24 +160,38 @@ public class TransportPathTests
     });
 
     [Fact]
-    public async Task SendEmail_ImplicitTls_And_StartTlsVerifiesCertificate()
+    public async Task SendEmail_VerifiesCertificate_UnlessInsecureSkipVerify()
     {
         using var cert = SelfSigned(out _, out _);
-        Configuration Conf(int port, bool tls) => new()
+        Configuration Conf(int port, bool tls, bool skipVerify = false) => new()
         {
             ["smtpHost"] = "127.0.0.1", ["smtpPort"] = port, ["username"] = "u", ["password"] = "p", ["enableTls"] = tls,
+            ["insecureSkipVerify"] = skipVerify,
             ["email"] = new Dict { ["from"] = "a@x.com", ["to"] = "b@x.com", ["subject"] = "S", ["body"] = "secret body" },
         };
 
-        // enableTls: TLS from the first byte; like Go, the server certificate is not verified.
+        // enableTls: TLS from the first byte, and the certificate is verified (Go skips the check here). A self-signed
+        // certificate is refused before credentials or the body are sent.
         var port = Net.Port();
         var l = new TcpListener(IPAddress.Loopback, port);
         l.Start();
         var log = new ConcurrentQueue<string>();
         var server = Smtp(l, cert, implicitTls: true, log);
         var r = await Net.RunNode(new SendEmailNode(), Conf(port, true), T.Msg("M", "{}"));
+        Assert.Equal("Failure", r.Relation);
+        await server.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        l.Stop();
+        Assert.DoesNotContain(log, s => s.StartsWith("AUTH", StringComparison.Ordinal) || s == "secret body");
+
+        // insecureSkipVerify: the user accepts any certificate, as for restApiCall and the WebSocket node.
+        port = Net.Port();
+        l = new TcpListener(IPAddress.Loopback, port);
+        l.Start();
+        log = new ConcurrentQueue<string>();
+        server = Smtp(l, cert, implicitTls: true, log);
+        r = await Net.RunNode(new SendEmailNode(), Conf(port, true, skipVerify: true), T.Msg("M", "{}"));
         Assert.True(r.Relation == "Success", r.Err?.ToString());
-        await server.WaitAsync(TimeSpan.FromSeconds(10));
+        await server.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         l.Stop();
         Assert.Equal("<tls>", log.First());
         Assert.Contains(log, s => s.StartsWith("AUTH", StringComparison.Ordinal));
@@ -192,7 +206,7 @@ public class TransportPathTests
         server = Smtp(l, cert, implicitTls: false, log);
         r = await Net.RunNode(new SendEmailNode(), Conf(port, false), T.Msg("M", "{}"));
         Assert.Equal("Failure", r.Relation);
-        await server.WaitAsync(TimeSpan.FromSeconds(10));
+        await server.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         l.Stop();
         Assert.Contains("STARTTLS", log);
         Assert.DoesNotContain(log, s => s.StartsWith("AUTH", StringComparison.Ordinal) || s == "secret body");

@@ -22,6 +22,7 @@ public sealed class SendEmailConfiguration
     [Field("Username", "SMTP authentication username")] public string Username { get; set; } = "";
     [Field("Password", "SMTP authentication password")] public string Password { get; set; } = "";
     [Field("Enable TLS", "Enable TLS encryption")] public bool EnableTls { get; set; }
+    [Field("Skip TLS Verify", "Set to true to skip TLS certificate verification")] public bool InsecureSkipVerify { get; set; }
     [Field("Email", "Email content configuration")] public Email Email { get; set; } = new();
     [Field("Connect Timeout (s)", "SMTP connection timeout in seconds")] public int ConnectTimeout { get; set; }
 }
@@ -57,7 +58,7 @@ public sealed class SendEmailNode : NodeBase, IDesc
             Add(mail.Cc, _cc);
             Add(mail.Bcc, _bcc);
             using var client = new SmtpClient { Timeout = Config.ConnectTimeout * 1000 };
-            if (Config.EnableTls) client.ServerCertificateValidationCallback = static (_, _, _, _) => true;
+            client.ServerCertificateValidationCallback = Tls.ServerCertificateCheck(Config.InsecureSkipVerify);
             await client.ConnectAsync(Config.SmtpHost, Config.SmtpPort > 0 ? Config.SmtpPort : 25, Config.EnableTls ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTlsWhenAvailable, ctx.Context.Token).ConfigureAwait(false);
             if (Config.Username.Length > 0 && client.Capabilities.Contains(SmtpCapability.Authentication))
             {

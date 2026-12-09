@@ -74,7 +74,7 @@ public sealed class RestApiCallNode : NodeBase, IDesc
             AutomaticDecompression = DecompressionMethods.GZip,
             UseProxy = false, // only an explicitly configured proxy applies
         };
-        if (c.InsecureSkipVerify) handler.SslOptions.RemoteCertificateValidationCallback = static (_, _, _, _) => true;
+        handler.SslOptions.RemoteCertificateValidationCallback = Tls.ServerCertificateCheck(c.InsecureSkipVerify);
         if (c.EnableProxy && (c.UseSystemProxyProperties ? GetSystemProxy() : BuildProxyUri(c.ProxyScheme, c.ProxyHost, c.ProxyPort, c.ProxyUser, c.ProxyPassword)) is { } uri)
         {
             handler.UseProxy = true;

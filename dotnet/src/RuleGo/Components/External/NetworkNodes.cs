@@ -203,7 +203,7 @@ public sealed class WsNode : NodeBase, ISharedNode, IDesc, ICategory, IConnectio
         var ws = new ClientWebSocket();
         foreach (var (k, v) in Config.Headers ?? []) ws.Options.SetRequestHeader(k, v);
         if (Config.Subprotocol.Length > 0) ws.Options.AddSubProtocol(Config.Subprotocol);
-        if (Config.InsecureSkipVerify) ws.Options.RemoteCertificateValidationCallback = static (_, _, _, _) => true;
+        ws.Options.RemoteCertificateValidationCallback = Tls.ServerCertificateCheck(Config.InsecureSkipVerify);
         ws.Options.KeepAliveInterval = TimeSpan.FromSeconds(Config.HeartbeatInterval);
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(Config.ConnectTimeout > 0 ? Config.ConnectTimeout : 45));
         try { await ws.ConnectAsync(new Uri(Config.Server), cts.Token).ConfigureAwait(false); }

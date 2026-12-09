@@ -105,10 +105,19 @@ public class GoldenTests
         Assert.True(diffs.Count == 0, $"{diffs.Count} differences:\n{string.Join('\n', diffs)}");
     }
 
+    /// <summary>Fields the port adds on purpose (docs/PROGRESS.md, deliberate differences); compared without them.</summary>
+    private static readonly (string Type, string Field)[] DeliberateExtraFields = [("sendEmail", "insecureSkipVerify")];
+
     private static void CompareForms(string section, ComponentFormList forms)
     {
         var diffs = new List<string>();
         var mine = forms.Values.ToDictionary(f => f.Type, f => (Dict)GoJson.Parse(GoJson.Serialize(f))!);
+        foreach (var (type, field) in DeliberateExtraFields)
+        {
+            if (!mine.TryGetValue(type, out var form)) continue;
+            var fields = (List<object?>)form["fields"]!;
+            Assert.Equal(1, fields.RemoveAll(f => f is Dict d && Equals(d["name"], field)));
+        }
         foreach (var g in Items(section))
         {
             var type = (string)g["type"]!;
