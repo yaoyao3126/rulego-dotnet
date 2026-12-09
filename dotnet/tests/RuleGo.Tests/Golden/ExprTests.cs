@@ -18,7 +18,7 @@ public class ExprTests
         ["z"] = 0L, ["t"] = true, ["nil"] = null, ["u"] = "é", ["ls"] = new List<object?> { "b", "a", "c" },
         ["lm"] = new List<object?> { new Dict { ["a"] = 1L, ["b"] = "x" }, new Dict { ["a"] = 2L, ["b"] = "y" } },
         ["msg"] = new Dict { ["temperature"] = 41.5, ["name"] = "dev1", ["tags"] = new List<object?> { "x", "y" } }, ["neg"] = -7L, ["big"] = 9007199254740993L,
-        ["fl"] = new List<object?> { 1.5, 2.5 },
+        ["fl"] = new List<object?> { 1.5, 2.5 }, ["ss"] = new Dictionary<string, string> { ["a"] = "b" },
     };
 
     public static TheoryData<int> Cases()

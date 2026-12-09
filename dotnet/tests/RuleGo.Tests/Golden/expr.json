@@ -1287,6 +1287,173 @@
   "err": true
  },
  {
+  "x": "get(m, \"k\")",
+  "t": "string",
+  "v": "v"
+ },
+ {
+  "x": "get(l, 1)",
+  "t": "int",
+  "v": 2
+ },
+ {
+  "x": "get(l, 9)",
+  "t": "<nil>",
+  "v": null
+ },
+ {
+  "x": "get(nil, \"a\")",
+  "err": true
+ },
+ {
+  "x": "get(m, 1)",
+  "err": true
+ },
+ {
+  "x": "replace(\"aaa\", \"a\", \"b\", 2)",
+  "t": "string",
+  "v": "bba"
+ },
+ {
+  "x": "replace(\"abc\", \"\", \"x\")",
+  "t": "string",
+  "v": "xaxbxcx"
+ },
+ {
+  "x": "{a: 1} == {a: 1}",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "{a: 1} == {a: 2}",
+  "t": "bool",
+  "v": false
+ },
+ {
+  "x": "{a: 1} == {b: 1}",
+  "t": "bool",
+  "v": false
+ },
+ {
+  "x": "[1, [2]] == [1, [2]]",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "[1] == [1, 2]",
+  "t": "bool",
+  "v": false
+ },
+ {
+  "x": "\"1\" == 1",
+  "err": true
+ },
+ {
+  "x": "true == true",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "t == 1",
+  "t": "bool",
+  "v": false
+ },
+ {
+  "x": "m[1]",
+  "err": true
+ },
+ {
+  "x": "l[\"x\"]",
+  "err": true
+ },
+ {
+  "x": "msg[\"name\"]",
+  "t": "string",
+  "v": "dev1"
+ },
+ {
+  "x": "lm[0][\"a\"]",
+  "t": "int",
+  "v": 1
+ },
+ {
+  "x": "0x1g",
+  "err": true
+ },
+ {
+  "x": "1e",
+  "err": true
+ },
+ {
+  "x": "1..",
+  "err": true
+ },
+ {
+  "x": "1.5.5",
+  "err": true
+ },
+ {
+  "x": "type(t)",
+  "t": "string",
+  "v": "bool"
+ },
+ {
+  "x": "type(fl)",
+  "t": "string",
+  "v": "array"
+ },
+ {
+  "x": "type(now())",
+  "t": "string",
+  "v": "time.Time"
+ },
+ {
+  "x": "type(get)",
+  "t": "string",
+  "v": "nil"
+ },
+ {
+  "x": "ss.a",
+  "t": "string",
+  "v": "b"
+ },
+ {
+  "x": "ss.x",
+  "t": "string",
+  "v": ""
+ },
+ {
+  "x": "ss[\"a\"]",
+  "t": "string",
+  "v": "b"
+ },
+ {
+  "x": "ss[1]",
+  "err": true
+ },
+ {
+  "x": "\"a\" in ss",
+  "t": "bool",
+  "v": true
+ },
+ {
+  "x": "len(ss)",
+  "t": "int",
+  "v": 1
+ },
+ {
+  "x": "keys(ss)",
+  "t": "[]interface {}",
+  "v": [
+   "a"
+  ]
+ },
+ {
+  "x": "ss.a + \"!\"",
+  "t": "string",
+  "v": "b!"
+ },
+ {
   "x": "len(1, 2)",
   "err": true
  },

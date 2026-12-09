@@ -97,3 +97,19 @@ mutants, behaviour pinned by tests before structure changes. One entry per commi
 - **Why:** Expr.cs holds 19 functions at CRAP ≥ 10; the structure changes next, so the behaviour is pinned first.
 - **Proof:** 265 of 265, stable over repeated runs (`keys` is sorted in the case, as Go's map order is random);
   RuleGo.Tests 1412 (0 failed, 3 skipped), Server 18.
+
+### 10. Expressions split by responsibility
+- **What:** Expr.cs (932 lines, 19 functions at CRAP ≥ 10, worst `MakeBinary` CC 90) became `ExprLexer` (tokens;
+  escapes and numbers in small readers), `ExprParser` in Expr.cs (grammar only; `BinaryChain`/`NextOperator`,
+  `Primary` split into literals, pointers, identifiers; `Postfix` into member, field, method), `ExprOperators`
+  (each binary operator with its static type check and evaluator, in a table), `ExprRuntime` (arithmetic,
+  comparison, equality, membership and member access as small functions) and `ExprBuiltins` (built-ins grouped by
+  theme with branching bodies named; predicates and time methods as tables over a `PredicateRun`).
+- **Why:** one decision in one place: adding an operator or built-in is a table entry, and its type rule sits next
+  to its evaluator.
+- **Proof:** oracle grown to 300 cases for the uncovered paths, which found four more differences, now fixed:
+  `get` only forgives positions out of range (a nil source or wrong key type fails), `replace` with an empty
+  pattern inserts between runes, `type(now())` is `time.Time`. A unit test pins maps of other CLR types.
+  RuleGo.Tests 1448 (0 failed, 3 skipped), Server 18. No function in the Expr files at CRAP ≥ 10; 96 at ≥ 10 in
+  all, max 59.6 (was 756 at the start). `ActiveGuard_ElectsOneLeader…` failed once under full-suite load and
+  passed alone three times: a timing flake, logged to investigate.

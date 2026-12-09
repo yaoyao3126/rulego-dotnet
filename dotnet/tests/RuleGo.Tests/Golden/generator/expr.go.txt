@@ -16,7 +16,8 @@ import (
 func env() map[string]any {
 	return map[string]any{"s": "a<b>&'\"=", "n": 3, "f": 1.5, "l": []any{1, 2, 3}, "m": map[string]any{"k": "v", "n": 2}, "e": "", "z": 0,
 		"t": true, "nil": nil, "u": "é", "ls": []any{"b", "a", "c"}, "lm": []any{map[string]any{"a": 1, "b": "x"}, map[string]any{"a": 2, "b": "y"}},
-		"msg": map[string]any{"temperature": 41.5, "name": "dev1", "tags": []any{"x", "y"}}, "neg": -7, "big": 9007199254740993, "fl": []any{1.5, 2.5}}
+		"msg": map[string]any{"temperature": 41.5, "name": "dev1", "tags": []any{"x", "y"}}, "neg": -7, "big": 9007199254740993, "fl": []any{1.5, 2.5},
+		"ss": map[string]string{"a": "b"}}
 }
 
 type R struct {
@@ -92,6 +93,10 @@ func main() {
 		`max(l)`, `min([])`, `mean(l)`, `median([3, 1, 2, 4])`, `first(l)`, `last(l)`, `first([])`, `take(l, 2)`, `sort(keys(m))`, `values({a: 1})`, `reverse(l)`,
 		`sort([3, 1, 2])`, `sort(ls, "desc")`, `uniq([1, 1, 2])`, `concat([1], [2, 3])`, `flatten([1, [2, [3]]])`, `toPairs({a: 1})`, `fromPairs([["a", 1]])`,
 		`bitand(6, 3)`, `bitor(6, 3)`, `bitxor(6, 3)`, `bitnand(6, 3)`, `bitnot(0)`, `bitshl(1, 4)`, `bitshr(16, 2)`, `bitushr(-16, 60)`, `nosuch(1)`, `len()`,
+		`get(m, "k")`, `get(l, 1)`, `get(l, 9)`, `get(nil, "a")`, `get(m, 1)`, `replace("aaa", "a", "b", 2)`, `replace("abc", "", "x")`,
+		`{a: 1} == {a: 1}`, `{a: 1} == {a: 2}`, `{a: 1} == {b: 1}`, `[1, [2]] == [1, [2]]`, `[1] == [1, 2]`, `"1" == 1`, `true == true`, `t == 1`,
+		`m[1]`, `l["x"]`, `msg["name"]`, `lm[0]["a"]`, `0x1g`, `1e`, `1..`, `1.5.5`, `type(t)`, `type(fl)`, `type(now())`, `type(get)`,
+		`ss.a`, `ss.x`, `ss["a"]`, `ss[1]`, `"a" in ss`, `len(ss)`, `keys(ss)`, `ss.a + "!"`,
 		`len(1, 2)`, `type(1)`, `type(1.5)`, `type("a")`, `type(l)`, `type(m)`, `type(nil)`, `type(t)`,
 		// time
 		`duration("1h30m")`, `duration("x")`, `duration("1h") + duration("30m")`, `date("2024-01-02").Year()`, `date("2024-01-02T03:04:05Z").Hour()`,
