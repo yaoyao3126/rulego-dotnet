@@ -52,101 +52,146 @@ public static class Maps
         catch (DecodeException e) { throw new RuleGoException(e.Message); }
     }
 
+    /// <summary>One value on its way to a target type; <see cref="Name"/> is its path for error messages.</summary>
+    private readonly record struct Conversion(object Raw, Type Type, string Name, List<string> Errors)
+    {
+        public DecodeException Bad() =>
+            new($"'{Name}' expected type '{GoTypes.Name(Type)}', got unconvertible type '{GoName(Raw)}', value: '{Str.ToString(Raw)}'");
+
+        public DecodeException NotAMap() => new($"'{Name}' expected a map, got '{GoName(Raw)}'");
+    }
+
+    private static readonly Dictionary<Type, Func<Conversion, object?>> ScalarConverters = new()
+    {
+        [typeof(object)] = c => c.Raw,
+        [typeof(string)] = ToText,
+        [typeof(bool)] = c => ToBool(c),
+        [typeof(TimeSpan)] = c => ToDuration(c),
+    };
+
+    private static readonly HashSet<Type> NumberTypes =
+        [typeof(int), typeof(long), typeof(double), typeof(float), typeof(uint), typeof(ulong), typeof(short), typeof(ushort), typeof(byte), typeof(sbyte)];
+
+    private static bool IsNumber(object raw) => NumberTypes.Contains(raw.GetType());
+
+    /// <summary>mapstructure's weak decoding: the target type picks the converter.</summary>
     private static object? Convert(object raw, Type type, string name, List<string> errors)
     {
         var t = Nullable.GetUnderlyingType(type) ?? type;
-        if (t == typeof(object)) return raw;
-        DecodeException Bad() => new($"'{name}' expected type '{GoTypes.Name(t)}', got unconvertible type '{GoName(raw)}', value: '{Str.ToString(raw)}'");
-        if (t == typeof(string))
-            return raw switch
-            {
-                string s => s,
-                bool b => b ? "1" : "0",
-                int or long or double or float or uint or ulong or short or byte => Str.ToString(raw),
-                byte[] bytes => Encoding.UTF8.GetString(bytes),
-                ICollection { Count: 0 } and not IDictionary => "",
-                _ => throw Bad(),
-            };
-        if (t == typeof(bool))
-            return raw switch
-            {
-                bool b => b,
-                "" => false,
-                string s => Cast.TryParseBool(s, out var pb) ? pb : throw new DecodeException($"cannot parse '{name}' as bool: strconv.ParseBool: parsing \"{s}\": invalid syntax"),
-                int or long or double or float or short or byte or uint or ulong => System.Convert.ToDouble(raw, CultureInfo.InvariantCulture) != 0,
-                _ => throw Bad(),
-            };
-        if (t == typeof(TimeSpan))
-            return raw switch
-            {
-                TimeSpan ts => ts,
-                string s => GoTime.TryParseDuration(s, out var d) ? d : throw new DecodeException($"error decoding '{name}': time: invalid duration \"{s}\""),
-                int or long or double => TimeSpan.FromTicks((long)(System.Convert.ToDouble(raw, CultureInfo.InvariantCulture) / 100)),
-                _ => throw Bad(),
-            };
-        if (t.IsPrimitive)
-        {
-            try
-            {
-                var integral = t != typeof(double) && t != typeof(float);
-                return raw switch
-                {
-                    bool b => System.Convert.ChangeType(b ? 1 : 0, t, CultureInfo.InvariantCulture),
-                    "" => System.Convert.ChangeType(0, t, CultureInfo.InvariantCulture),
-                    string s when integral => System.Convert.ChangeType(ParseInt(s), t, CultureInfo.InvariantCulture),
-                    string s => System.Convert.ChangeType(double.Parse(s, NumberStyles.Float, CultureInfo.InvariantCulture), t, CultureInfo.InvariantCulture),
-                    double or float when integral => System.Convert.ChangeType(Math.Truncate(System.Convert.ToDouble(raw)), t, CultureInfo.InvariantCulture),
-                    IConvertible => System.Convert.ChangeType(raw, t, CultureInfo.InvariantCulture),
-                    _ => throw Bad(),
-                };
-            }
-            catch (FormatException)
-            {
-                throw new DecodeException($"cannot parse '{name}' as {(t == typeof(double) || t == typeof(float) ? "float" : "int")}: strconv.ParseInt: parsing \"{raw}\": invalid syntax");
-            }
-            catch (OverflowException) { throw Bad(); }
-        }
+        var c = new Conversion(raw, t, name, errors);
+        if (ScalarConverters.TryGetValue(t, out var scalar)) return scalar(c);
+        if (t.IsPrimitive) return ToNumber(c);
         if (t.IsEnum) return raw is string es ? Enum.Parse(t, es, true) : Enum.ToObject(t, System.Convert.ToInt32(raw, CultureInfo.InvariantCulture));
-        if (t.IsAssignableTo(typeof(IDictionary)))
+        if (t.IsAssignableTo(typeof(IDictionary))) return ToMap(c);
+        if (t.IsArray || t.IsAssignableTo(typeof(IList))) return ToList(c);
+        return ToObject(c);
+    }
+
+    private static string ToText(Conversion c) => c.Raw switch
+    {
+        string s => s,
+        bool b => b ? "1" : "0",
+        byte[] bytes => Encoding.UTF8.GetString(bytes),
+        _ when IsNumber(c.Raw) => Str.ToString(c.Raw),
+        _ => throw c.Bad(),
+    };
+
+    private static bool ToBool(Conversion c) => c.Raw switch
+    {
+        bool b => b,
+        "" => false,
+        string s => Cast.TryParseBool(s, out var pb) ? pb : throw new DecodeException($"cannot parse '{c.Name}' as bool: strconv.ParseBool: parsing \"{s}\": invalid syntax"),
+        _ when IsNumber(c.Raw) => System.Convert.ToDouble(c.Raw, CultureInfo.InvariantCulture) != 0,
+        _ => throw c.Bad(),
+    };
+
+    /// <summary>Strings are Go durations; numbers are nanoseconds, cut to TimeSpan's 100ns ticks (so a bool's 0 or 1ns is zero).</summary>
+    private static TimeSpan ToDuration(Conversion c) => c.Raw switch
+    {
+        TimeSpan ts => ts,
+        string s => GoTime.TryParseDuration(s, out var d) ? d : throw new DecodeException($"error decoding '{c.Name}': time: invalid duration \"{s}\""),
+        bool => TimeSpan.Zero,
+        _ when IsNumber(c.Raw) => TimeSpan.FromTicks((long)(System.Convert.ToDouble(c.Raw, CultureInfo.InvariantCulture) / 100)),
+        _ => throw c.Bad(),
+    };
+
+    /// <summary>Integers and floats; out of range is an error (Go would wrap).</summary>
+    private static object ToNumber(Conversion c)
+    {
+        var integral = c.Type != typeof(double) && c.Type != typeof(float);
+        try { return System.Convert.ChangeType(NumericValue(c, integral), c.Type, CultureInfo.InvariantCulture); }
+        catch (FormatException)
         {
-            if (raw is string or not IEnumerable || (raw is IList { Count: > 0 })) throw new DecodeException($"'{name}' expected a map, got '{GoName(raw)}'");
-            var vt = GoJson.GetGeneric(t, typeof(IDictionary<,>))![1];
-            var dict = (IDictionary)Activator.CreateInstance(t)!;
-            if (raw is IDictionary src)
-                foreach (DictionaryEntry e in src) dict[Str.ToString(e.Key)] = e.Value is null ? (vt == typeof(string) ? "" : null) : Convert(e.Value, vt, $"{name}[{e.Key}]", errors);
-            else if (raw is IEnumerable<KeyValuePair<string, string>> ro)
-                foreach (var e in ro) dict[e.Key] = Convert(e.Value, vt, name, errors);
-            return dict;
+            throw new DecodeException($"cannot parse '{c.Name}' as {(integral ? "int" : "float")}: strconv.ParseInt: parsing \"{c.Raw}\": invalid syntax");
         }
-        if (t.IsArray || t.IsAssignableTo(typeof(IList)))
-        {
-            var et = t.IsArray ? t.GetElementType()! : GoJson.GetGeneric(t, typeof(IList<>))![0];
-            if (et == typeof(byte) && raw is string bs) return Encoding.UTF8.GetBytes(bs);
-            // Weak typing: a single value becomes a one-element list; an empty string becomes an empty list.
-            var items = raw switch
-            {
-                "" => [],
-                string => [raw],
-                IDictionary { Count: 0 } => [],
-                IDictionary => [raw],
-                IEnumerable e => e.Cast<object?>().ToList(),
-                _ => new List<object?> { raw },
-            };
-            var arr = Array.CreateInstance(et, items.Count);
-            for (var i = 0; i < items.Count; i++) arr.SetValue(items[i] is { } item ? Convert(item, et, $"{name}[{i}]", errors) : et == typeof(string) ? "" : null, i);
-            if (t.IsArray) return arr;
-            var list = (IList)Activator.CreateInstance(t)!;
-            foreach (var v in arr) list.Add(v);
-            return list;
-        }
-        if (t.IsInstanceOfType(raw)) return raw;
-        if (raw is IDictionary<string, object?> m)
-        {
-            var obj = Activator.CreateInstance(t)!;
-            DecodeInto(m, obj, name, errors);
-            return obj;
-        }
-        throw new DecodeException($"'{name}' expected a map, got '{GoName(raw)}'");
+        catch (Exception e) when (e is OverflowException or InvalidCastException) { throw c.Bad(); }
+    }
+
+    private static object NumericValue(Conversion c, bool integral) => c.Raw switch
+    {
+        bool b => System.Convert.ToInt32(b),
+        "" => 0,
+        string s => ParseNumber(s, integral),
+        double or float when integral => Math.Truncate(System.Convert.ToDouble(c.Raw, CultureInfo.InvariantCulture)),
+        IConvertible => c.Raw,
+        _ => throw c.Bad(),
+    };
+
+    private static object ParseNumber(string s, bool integral) =>
+        integral ? ParseInt(s) : double.Parse(s, NumberStyles.Float, CultureInfo.InvariantCulture);
+
+    private static IDictionary ToMap(Conversion c)
+    {
+        if (c.Raw is string or not IEnumerable || c.Raw is IList { Count: > 0 }) throw c.NotAMap();
+        var vt = GoJson.GetGeneric(c.Type, typeof(IDictionary<,>))![1];
+        var dict = (IDictionary)Activator.CreateInstance(c.Type)!;
+        foreach (var (key, value) in Entries(c.Raw))
+            dict[key] = value is null ? NullElement(vt) : Convert(value, vt, $"{c.Name}[{key}]", c.Errors);
+        return dict;
+    }
+
+    /// <summary>The entries of a map; an empty list counts as an empty map.</summary>
+    private static IEnumerable<(string Key, object? Value)> Entries(object raw) => raw switch
+    {
+        IDictionary d => d.Keys.Cast<object>().Select(k => (Str.ToString(k), d[k])),
+        IEnumerable<KeyValuePair<string, string>> ro => ro.Select(e => (e.Key, (object?)e.Value)),
+        _ => [],
+    };
+
+    /// <summary>A nil element: "" in a string collection, otherwise null.</summary>
+    private static string? NullElement(Type elementType) => elementType == typeof(string) ? "" : null;
+
+    private static object ToList(Conversion c)
+    {
+        var et = c.Type.IsArray ? c.Type.GetElementType()! : GoJson.GetGeneric(c.Type, typeof(IList<>))![0];
+        if (et == typeof(byte) && c.Raw is string bs) return Encoding.UTF8.GetBytes(bs);
+        var items = ListItems(c.Raw);
+        var arr = Array.CreateInstance(et, items.Count);
+        for (var i = 0; i < items.Count; i++)
+            arr.SetValue(items[i] is { } item ? Convert(item, et, $"{c.Name}[{i}]", c.Errors) : NullElement(et), i);
+        if (c.Type.IsArray) return arr;
+        var list = (IList)Activator.CreateInstance(c.Type)!;
+        foreach (var v in arr) list.Add(v);
+        return list;
+    }
+
+    /// <summary>Weak typing: a single value (a string, a non-empty map) becomes a one-element list; an empty map an empty list.</summary>
+    private static List<object?> ListItems(object raw) => raw switch
+    {
+        string => [raw],
+        IDictionary { Count: 0 } => [],
+        IDictionary => [raw],
+        IEnumerable e => e.Cast<object?>().ToList(),
+        _ => [raw],
+    };
+
+    private static object ToObject(Conversion c)
+    {
+        if (c.Type.IsInstanceOfType(c.Raw)) return c.Raw;
+        if (c.Raw is not IDictionary<string, object?> m) throw c.NotAMap();
+        var obj = Activator.CreateInstance(c.Type)!;
+        DecodeInto(m, obj, c.Name, c.Errors);
+        return obj;
     }
 
     internal static string GoName(object v) => v switch

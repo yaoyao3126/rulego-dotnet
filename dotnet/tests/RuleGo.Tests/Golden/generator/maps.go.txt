@@ -1,0 +1,89 @@
+// Oracle for tests/RuleGo.Tests/Golden/maps.json: RuleGo's maps.Map2Struct (mapstructure weak decoding with the
+// duration hook, json tags, ZeroFields) decoding {field: value} for every target field and named value below.
+// Regenerate: copy to main.go in a module requiring github.com/mitchellh/mapstructure v1.5.0, go run . > maps.json
+package main
+
+import (
+	"encoding/json"
+	"os"
+	"time"
+
+	"github.com/mitchellh/mapstructure"
+)
+
+type Inner struct {
+	X int    `json:"x"`
+	Y string `json:"y"`
+}
+
+type T struct {
+	S  string            `json:"s"`
+	B  bool              `json:"b"`
+	I  int               `json:"i"`
+	I8 int8              `json:"i8"`
+	U  uint              `json:"u"`
+	F  float64           `json:"f"`
+	F4 float32           `json:"f4"`
+	D  time.Duration     `json:"d"`
+	MS map[string]string `json:"ms"`
+	MA map[string]any    `json:"ma"`
+	LS []string          `json:"ls"`
+	LI []int             `json:"li"`
+	BY []byte            `json:"by"`
+	N  Inner             `json:"n"`
+	A  any               `json:"a"`
+}
+
+func map2Struct(input any, output any) error {
+	cfg := &mapstructure.DecoderConfig{
+		DecodeHook: mapstructure.ComposeDecodeHookFunc(mapstructure.StringToTimeDurationHookFunc()),
+		WeaklyTypedInput: true, Result: output, ZeroFields: true, TagName: "json",
+	}
+	d, err := mapstructure.NewDecoder(cfg)
+	if err != nil {
+		return err
+	}
+	return d.Decode(input)
+}
+
+// values: the named inputs; MapsTests.Values mirrors them.
+func values() map[string]any {
+	return map[string]any{
+		"s_empty": "", "s_1": "1", "s_0": "0", "s_true": "true", "s_T": "T", "s_abc": "abc", "s_hex": "0x10", "s_f": "1.5", "s_neg": "-3", "s_dur": "1m30s",
+		"i3": 3, "i0": 0, "ineg": -2, "i300": 300, "ibig": int64(1) << 40, "f27": 2.7, "f0": 0.0, "fneg": -1.5, "bt": true, "bf": false,
+		"l0": []any{}, "l1": []any{1}, "l2": []any{"a", "b"}, "m0": map[string]any{}, "m1": map[string]any{"x": "7", "y": 8}, "m2": map[string]any{"k": 1},
+	}
+}
+
+type R struct {
+	F   string          `json:"f"`
+	V   string          `json:"v"`
+	Out json.RawMessage `json:"out,omitempty"`
+	Err bool            `json:"err,omitempty"`
+}
+
+func main() {
+	fields := []string{"s", "b", "i", "i8", "u", "f", "f4", "d", "ms", "ma", "ls", "li", "by", "n", "a"}
+	names := []string{"s_empty", "s_1", "s_0", "s_true", "s_T", "s_abc", "s_hex", "s_f", "s_neg", "s_dur", "i3", "i0", "ineg", "i300", "ibig",
+		"f27", "f0", "fneg", "bt", "bf", "l0", "l1", "l2", "m0", "m1", "m2"}
+	var out []R
+	for _, f := range fields {
+		for _, n := range names {
+			var t T
+			r := R{F: f, V: n}
+			if err := map2Struct(map[string]any{f: values()[n]}, &t); err != nil {
+				r.Err = true
+			} else {
+				all, _ := json.Marshal(t)
+				var m map[string]json.RawMessage
+				_ = json.Unmarshal(all, &m)
+				r.Out = m[f]
+			}
+			out = append(out, r)
+		}
+	}
+	e := json.NewEncoder(os.Stdout)
+	e.SetEscapeHTML(false)
+	e.SetIndent("", " ")
+	_ = e.Encode(out)
+}

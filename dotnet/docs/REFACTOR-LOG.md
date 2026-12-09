@@ -75,3 +75,14 @@ mutants, behaviour pinned by tests before structure changes. One entry per commi
   else without `{{end}}`, a second `{{else}}`.
 - **Proof:** 269 of 269 oracle cases; RuleGo.Tests 757 (0 failed, 3 skipped), Server 18; no function in the
   template files at CRAP ≥ 10 (was 10, worst `ReadOperand` 47); 118 at ≥ 10 in all.
+
+### 8. Configuration decoding pinned by mapstructure, split per target kind
+- **What:** `Maps.Convert` (CC 81, CRAP 334) became a dispatch on the target type over one converter per kind
+  (text, bool, duration, number, enum, map, list, object), sharing a `Conversion` value and a number-type set.
+- **Why:** pinned first with a Go oracle, `Golden/maps.json` from `generator/maps.go.txt`: RuleGo's `Map2Struct`
+  decoding 26 typed values into 15 field types. 22 of 390 differed. Five were the mirror's mistakes (Go's int is
+  64-bit; float32 compares by its shortest form). Fixed to Go: an empty list is not a string, `""` into a list is
+  `[""]`/`[0]` rather than empty, a bool decodes into a duration. Kept, now documented: integer overflow is an error
+  where Go wraps, and TimeSpan's 100ns resolution.
+- **Proof:** 390 of 390 (8 asserting the deliberate overflow error); RuleGo.Tests 1147 (0 failed, 3 skipped),
+  Server 18. No function in `Maps.cs` at CRAP ≥ 7; 115 at ≥ 10 in all.

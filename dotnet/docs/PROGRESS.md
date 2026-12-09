@@ -38,6 +38,7 @@ against .NET. The recorders are in `Golden/generator/*.txt`.
 | `engine.json` runs | 185 replayed of 188 recorded chain runs: every end event and completion count | same |
 | `el.json` | 53 of 63 expressions and templates (file and include cases are not compared), 29 node-reference scans | Go utils/el, utils/dsl, components |
 | `golden.json` | expressions, templates, JSON, sample chains, 37 component forms, all endpoint forms | generator/main.go.txt |
+| `maps.json` | 390 configuration decodes: 15 field types × 26 values, the result or "failed" | generator/maps.go.txt |
 | `gotemplate.json` | 237 text/template cases (control flow, variables, constants, parse errors, built-ins, value printing), 32 fmt.Sprintf cases | generator/gotemplate.go.txt |
 
 Comparisons mask what cannot be equal between runs: ids, clocks, random numbers, Go map order, JS engine positions in
@@ -114,6 +115,9 @@ Network tests use real transports: sockets, Kestrel, an in-process MQTT broker, 
   With `enableTls` it verifies the server certificate (Go skips that check) unless the extra `insecureSkipVerify`
   option is set; certificate checks are turned off in one place only, `Tls.ServerCertificateCheck`.
 - JS and Go-template errors differ in wording.
+- Configuration decoding reports an integer that does not fit its field (300 into a byte, -1 into an unsigned) as an
+  error; Go's mapstructure wraps it silently. Durations decoded from numbers keep TimeSpan's 100ns resolution.
+- Go `fmt` hex and binary float forms (`%x`, `%b` of a float) and Go-syntax `%#v` are not supported in templates.
 
 ## Server: security changes relative to rulego-server
 Unknown user with empty password no longer logs in; JWT secret and API keys are generated into `{data_dir}/secrets.json`
