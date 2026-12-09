@@ -1,0 +1,703 @@
+{
+ "bind": [
+  {
+   "in": "{}",
+   "out": "{\"a\":0,\"s\":\"\",\"b\":false,\"f\":0,\"l\":null,\"m\":null,\"i\":{\"n\":0},\"p\":null,\"u8\":0}"
+  },
+  {
+   "in": "{\"a\":1,\"s\":\"x\",\"b\":true,\"f\":1.5,\"l\":[1,2],\"m\":{\"k\":3},\"i\":{\"n\":4},\"p\":{\"n\":5},\"u8\":255}",
+   "out": "{\"a\":1,\"s\":\"x\",\"b\":true,\"f\":1.5,\"l\":[1,2],\"m\":{\"k\":3},\"i\":{\"n\":4},\"p\":{\"n\":5},\"u8\":255}"
+  },
+  {
+   "in": "{\"A\":7,\"S\":\"y\"}",
+   "out": "{\"a\":7,\"s\":\"y\",\"b\":false,\"f\":0,\"l\":null,\"m\":null,\"i\":{\"n\":0},\"p\":null,\"u8\":0}"
+  },
+  {
+   "in": "{\"a\":null,\"s\":null,\"l\":null,\"p\":null}",
+   "out": "{\"a\":0,\"s\":\"\",\"b\":false,\"f\":0,\"l\":null,\"m\":null,\"i\":{\"n\":0},\"p\":null,\"u8\":0}"
+  },
+  {
+   "in": "{\"extra\":1}",
+   "out": "{\"a\":0,\"s\":\"\",\"b\":false,\"f\":0,\"l\":null,\"m\":null,\"i\":{\"n\":0},\"p\":null,\"u8\":0}"
+  },
+  {
+   "err": "json: cannot unmarshal string into Go struct field T.a of type int",
+   "in": "{\"a\":\"1\"}"
+  },
+  {
+   "err": "json: cannot unmarshal number 1.5 into Go struct field T.a of type int",
+   "in": "{\"a\":1.5}"
+  },
+  {
+   "err": "json: cannot unmarshal number into Go struct field T.s of type string",
+   "in": "{\"s\":1}"
+  },
+  {
+   "err": "json: cannot unmarshal string into Go struct field T.b of type bool",
+   "in": "{\"b\":\"true\"}"
+  },
+  {
+   "err": "json: cannot unmarshal string into Go struct field T.f of type float64",
+   "in": "{\"f\":\"1\"}"
+  },
+  {
+   "err": "json: cannot unmarshal object into Go struct field T.l of type []int",
+   "in": "{\"l\":{}}"
+  },
+  {
+   "err": "json: cannot unmarshal string into T.l.0 of type int",
+   "in": "{\"l\":[\"x\"]}"
+  },
+  {
+   "err": "json: cannot unmarshal array into Go struct field T.m of type map[string]int",
+   "in": "{\"m\":[]}"
+  },
+  {
+   "err": "json: cannot unmarshal string into Go struct field T.m.k of type int",
+   "in": "{\"m\":{\"k\":\"v\"}}"
+  },
+  {
+   "err": "json: cannot unmarshal number into Go struct field T.i of type main.Inner",
+   "in": "{\"i\":1}"
+  },
+  {
+   "err": "json: cannot unmarshal string into Go struct field T.i.n of type int",
+   "in": "{\"i\":{\"n\":\"x\"}}"
+  },
+  {
+   "err": "json: cannot unmarshal bool into Go struct field T.p.n of type int",
+   "in": "{\"p\":{\"n\":true}}"
+  },
+  {
+   "err": "json: cannot unmarshal number 256 into Go struct field T.u8 of type uint8",
+   "in": "{\"u8\":256}"
+  },
+  {
+   "err": "json: cannot unmarshal number -1 into Go struct field T.u8 of type uint8",
+   "in": "{\"u8\":-1}"
+  },
+  {
+   "err": "json: cannot unmarshal number 1e30 into Go struct field T.a of type int",
+   "in": "{\"a\":1e30}"
+  },
+  {
+   "err": "json: cannot unmarshal array into Go value of type main.T",
+   "in": "[]"
+  },
+  {
+   "err": "json: cannot unmarshal number into Go value of type main.T",
+   "in": "1"
+  },
+  {
+   "err": "json: cannot unmarshal string into Go value of type main.T",
+   "in": "\"x\""
+  },
+  {
+   "in": "null",
+   "out": "{\"a\":0,\"s\":\"\",\"b\":false,\"f\":0,\"l\":null,\"m\":null,\"i\":{\"n\":0},\"p\":null,\"u8\":0}"
+  }
+ ],
+ "bindList": [
+  {
+   "in": "[1,2]",
+   "out": "[1,2]"
+  },
+  {
+   "err": "json: cannot unmarshal string into .0 of type int",
+   "in": "[\"x\"]"
+  },
+  {
+   "err": "json: cannot unmarshal number 1.5 into .0 of type int",
+   "in": "[1.5]"
+  },
+  {
+   "err": "json: cannot unmarshal object into Go value of type []int",
+   "in": "{}"
+  },
+  {
+   "in": "null",
+   "out": "null"
+  }
+ ],
+ "bindMap": [
+  {
+   "in": "{\"a\":[1]}",
+   "out": "{\"a\":[1]}"
+  },
+  {
+   "err": "json: cannot unmarshal string into .a.0 of type int",
+   "in": "{\"a\":[\"x\"]}"
+  },
+  {
+   "err": "json: cannot unmarshal number into Go struct field .a of type []int",
+   "in": "{\"a\":1}"
+  },
+  {
+   "err": "json: cannot unmarshal array into Go value of type map[string][]int",
+   "in": "[]"
+  }
+ ],
+ "duration": [
+  {
+   "in": "0",
+   "ns": 0
+  },
+  {
+   "in": "-0",
+   "ns": 0
+  },
+  {
+   "in": "+0",
+   "ns": 0
+  },
+  {
+   "err": "time: invalid duration \"\"",
+   "in": ""
+  },
+  {
+   "in": "1s",
+   "ns": 1000000000
+  },
+  {
+   "in": "-1s",
+   "ns": -1000000000
+  },
+  {
+   "in": "+1s",
+   "ns": 1000000000
+  },
+  {
+   "in": "1.5h",
+   "ns": 5400000000000
+  },
+  {
+   "in": "1h2m3s",
+   "ns": 3723000000000
+  },
+  {
+   "in": "1h2m3.5s",
+   "ns": 3723500000000
+  },
+  {
+   "in": "300ms",
+   "ns": 300000000
+  },
+  {
+   "in": "1us",
+   "ns": 1000
+  },
+  {
+   "in": "1µs",
+   "ns": 1000
+  },
+  {
+   "in": "1μs",
+   "ns": 1000
+  },
+  {
+   "in": "1ns",
+   "ns": 1
+  },
+  {
+   "in": "100ns",
+   "ns": 100
+  },
+  {
+   "in": ".5s",
+   "ns": 500000000
+  },
+  {
+   "in": "5.s",
+   "ns": 5000000000
+  },
+  {
+   "err": "time: missing unit in duration \"1\"",
+   "in": "1"
+  },
+  {
+   "err": "time: invalid duration \"s\"",
+   "in": "s"
+  },
+  {
+   "err": "time: unknown unit \"x\" in duration \"1x\"",
+   "in": "1x"
+  },
+  {
+   "err": "time: unknown unit \"h-\" in duration \"1h-1m\"",
+   "in": "1h-1m"
+  },
+  {
+   "err": "time: invalid duration \"--1s\"",
+   "in": "--1s"
+  },
+  {
+   "err": "time: missing unit in duration \"1.2.3s\"",
+   "in": "1.2.3s"
+  },
+  {
+   "in": "0s",
+   "ns": 0
+  },
+  {
+   "in": "0.0000001s",
+   "ns": 100
+  },
+  {
+   "in": "2562047h",
+   "ns": 9223369200000000000
+  },
+  {
+   "err": "time: invalid duration \"2562048h\"",
+   "in": "2562048h"
+  },
+  {
+   "err": "time: unknown unit \"e\" in duration \"1e3s\"",
+   "in": "1e3s"
+  },
+  {
+   "in": "1m1m",
+   "ns": 120000000000
+  },
+  {
+   "err": "time: unknown unit \" s\" in duration \"1 s\"",
+   "in": "1 s"
+  },
+  {
+   "err": "time: invalid duration \"h\"",
+   "in": "h"
+  },
+  {
+   "err": "time: unknown unit \"h \" in duration \"1h \"",
+   "in": "1h "
+  }
+ ],
+ "float": [
+  {
+   "f32": "0",
+   "f64": "0",
+   "in": "0"
+  },
+  {
+   "f32": "-0",
+   "f64": "-0",
+   "in": "-0"
+  },
+  {
+   "f32": "1",
+   "f64": "1",
+   "in": "1"
+  },
+  {
+   "f32": "0.1",
+   "f64": "0.1",
+   "in": "0.1"
+  },
+  {
+   "f32": "0.3",
+   "f64": "0.3",
+   "in": "0.3"
+  },
+  {
+   "f32": "1.5",
+   "f64": "1.5",
+   "in": "1.5"
+  },
+  {
+   "f32": "100",
+   "f64": "100",
+   "in": "100"
+  },
+  {
+   "f32": "1000000",
+   "f64": "1000000",
+   "in": "1e6"
+  },
+  {
+   "f32": "100000000000000000000",
+   "f64": "100000000000000000000",
+   "in": "1e20"
+  },
+  {
+   "f32": "1e+21",
+   "f64": "1e+21",
+   "in": "1e21"
+  },
+  {
+   "f32": "1.5e+21",
+   "f64": "1.5e+21",
+   "in": "1.5e21"
+  },
+  {
+   "f32": "-1e+21",
+   "f64": "-1e+21",
+   "in": "-1e21"
+  },
+  {
+   "f32": "0.000001",
+   "f64": "0.000001",
+   "in": "1e-6"
+  },
+  {
+   "f32": "9.99e-7",
+   "f64": "9.99e-7",
+   "in": "9.99e-7"
+  },
+  {
+   "f32": "1e-7",
+   "f64": "1e-7",
+   "in": "1e-7"
+  },
+  {
+   "f32": "-1.25e-9",
+   "f64": "-1.25e-9",
+   "in": "-1.25e-9"
+  },
+  {
+   "f32": "123456790",
+   "f64": "123456789",
+   "in": "123456789"
+  },
+  {
+   "f64": "1.7976931348623157e+308",
+   "in": "1.7976931348623157e308"
+  },
+  {
+   "f32": "0",
+   "f64": "5e-324",
+   "in": "5e-324"
+  },
+  {
+   "f32": "0",
+   "f64": "2.2250738585072014e-308",
+   "in": "2.2250738585072014e-308"
+  },
+  {
+   "f32": "33554432",
+   "f64": "33554432",
+   "in": "33554432"
+  },
+  {
+   "f32": "16777216",
+   "f64": "16777217",
+   "in": "16777217"
+  },
+  {
+   "f32": "1",
+   "f64": "1",
+   "in": "0.1e1"
+  },
+  {
+   "f64": "1e+100",
+   "in": "1e100"
+  },
+  {
+   "err32": "json: unsupported value: NaN",
+   "err64": "json: unsupported value: NaN",
+   "in": "NaN"
+  },
+  {
+   "err32": "json: unsupported value: +Inf",
+   "err64": "json: unsupported value: +Inf",
+   "in": "+Inf"
+  },
+  {
+   "err32": "json: unsupported value: -Inf",
+   "err64": "json: unsupported value: -Inf",
+   "in": "-Inf"
+  }
+ ],
+ "roundtrip": [
+  {
+   "compact": "null",
+   "in": "null",
+   "indent": "null"
+  },
+  {
+   "compact": "true",
+   "in": "true",
+   "indent": "true"
+  },
+  {
+   "compact": "false",
+   "in": "false",
+   "indent": "false"
+  },
+  {
+   "compact": "0",
+   "in": "0",
+   "indent": "0"
+  },
+  {
+   "compact": "-0",
+   "in": "-0",
+   "indent": "-0"
+  },
+  {
+   "compact": "1",
+   "in": "1",
+   "indent": "1"
+  },
+  {
+   "compact": "-1.5",
+   "in": "-1.5",
+   "indent": "-1.5"
+  },
+  {
+   "compact": "1e+21",
+   "in": "1e21",
+   "indent": "1e+21"
+  },
+  {
+   "compact": "100000000000000000000",
+   "in": "1e20",
+   "indent": "100000000000000000000"
+  },
+  {
+   "compact": "123456789012345680000",
+   "in": "123456789012345678901",
+   "indent": "123456789012345680000"
+  },
+  {
+   "compact": "1e-7",
+   "in": "1e-7",
+   "indent": "1e-7"
+  },
+  {
+   "compact": "0.000001",
+   "in": "0.000001",
+   "indent": "0.000001"
+  },
+  {
+   "compact": "1",
+   "in": "1.0",
+   "indent": "1"
+  },
+  {
+   "compact": "3.14159",
+   "in": "3.14159",
+   "indent": "3.14159"
+  },
+  {
+   "compact": "\"\"",
+   "in": "\"\"",
+   "indent": "\"\""
+  },
+  {
+   "compact": "\"a\\\"b\\\\c\"",
+   "in": "\"a\\\"b\\\\c\"",
+   "indent": "\"a\\\"b\\\\c\""
+  },
+  {
+   "compact": "\"\\n\\r\\t\\b\\f\"",
+   "in": "\"\\n\\r\\t\\b\\f\"",
+   "indent": "\"\\n\\r\\t\\b\\f\""
+  },
+  {
+   "compact": "\"\\u0001\\u001f\"",
+   "in": "\"\\u0001\\u001f\"",
+   "indent": "\"\\u0001\\u001f\""
+  },
+  {
+   "compact": "\"\\u2028\\u2029\"",
+   "in": "\"\u2028\u2029\"",
+   "indent": "\"\\u2028\\u2029\""
+  },
+  {
+   "compact": "\"\u003ca\u0026b\u003e\"",
+   "in": "\"\u003ca\u0026b\u003e\"",
+   "indent": "\"\u003ca\u0026b\u003e\""
+  },
+  {
+   "compact": "\"é漢字\"",
+   "in": "\"é漢字\"",
+   "indent": "\"é漢字\""
+  },
+  {
+   "compact": "\"😀\"",
+   "in": "\"😀\"",
+   "indent": "\"😀\""
+  },
+  {
+   "compact": "\"�\"",
+   "in": "\"\\ud800\"",
+   "indent": "\"�\""
+  },
+  {
+   "compact": "\"�x\"",
+   "in": "\"\\udc00x\"",
+   "indent": "\"�x\""
+  },
+  {
+   "compact": "\"��\"",
+   "in": "\"\\ud800\\ud800\"",
+   "indent": "\"��\""
+  },
+  {
+   "compact": "\"/\"",
+   "in": "\"\\/\"",
+   "indent": "\"/\""
+  },
+  {
+   "compact": "\"é\"",
+   "in": "\"é\"",
+   "indent": "\"é\""
+  },
+  {
+   "compact": "[]",
+   "in": "[]",
+   "indent": "[]"
+  },
+  {
+   "compact": "{}",
+   "in": "{}",
+   "indent": "{}"
+  },
+  {
+   "compact": "[1,\"a\",null,true]",
+   "in": "[1,\"a\",null,true]",
+   "indent": "[\n  1,\n  \"a\",\n  null,\n  true\n]"
+  },
+  {
+   "compact": "[[],[{}]]",
+   "in": "[[],[{}]]",
+   "indent": "[\n  [],\n  [\n    {}\n  ]\n]"
+  },
+  {
+   "compact": "{\"A\":3,\"_\":4,\"a\":2,\"b\":1}",
+   "in": "{\"b\":1,\"a\":2,\"A\":3,\"_\":4}",
+   "indent": "{\n  \"A\": 3,\n  \"_\": 4,\n  \"a\": 2,\n  \"b\": 1\n}"
+  },
+  {
+   "compact": "{\"z\":2,\"é\":1,\"￿\":4,\"😀\":3}",
+   "in": "{\"é\":1,\"z\":2,\"😀\":3,\"￿\":4}",
+   "indent": "{\n  \"z\": 2,\n  \"é\": 1,\n  \"￿\": 4,\n  \"😀\": 3\n}"
+  },
+  {
+   "compact": "{\"a\":{\"b\":{},\"c\":[1,2]}}",
+   "in": "{\"a\":{\"c\":[1,2],\"b\":{}}}",
+   "indent": "{\n  \"a\": {\n    \"b\": {},\n    \"c\": [\n      1,\n      2\n    ]\n  }\n}"
+  },
+  {
+   "compact": "{\"k\":[{\"x\":null}]}",
+   "in": "{\"k\":[{\"x\":null}]}",
+   "indent": "{\n  \"k\": [\n    {\n      \"x\": null\n    }\n  ]\n}"
+  },
+  {
+   "compact": "[1,2]",
+   "in": " [ 1 , 2 ] ",
+   "indent": "[\n  1,\n  2\n]"
+  },
+  {
+   "err": true,
+   "in": ""
+  },
+  {
+   "err": true,
+   "in": " "
+  },
+  {
+   "err": true,
+   "in": "["
+  },
+  {
+   "err": true,
+   "in": "{\"a\"}"
+  },
+  {
+   "err": true,
+   "in": "[1,]"
+  },
+  {
+   "err": true,
+   "in": "1 2"
+  },
+  {
+   "err": true,
+   "in": "tru"
+  },
+  {
+   "err": true,
+   "in": "\"abc"
+  },
+  {
+   "err": true,
+   "in": "{\"a\":1,}"
+  },
+  {
+   "err": true,
+   "in": "01"
+  },
+  {
+   "err": true,
+   "in": ".5"
+  },
+  {
+   "err": true,
+   "in": "NaN"
+  },
+  {
+   "err": true,
+   "in": "'a'"
+  },
+  {
+   "err": true,
+   "in": "[1]]"
+  }
+ ],
+ "time": [
+  {
+   "json": "\"1970-01-01T00:00:00Z\"",
+   "nsec": 0,
+   "off": 0,
+   "sec": 0
+  },
+  {
+   "json": "\"2023-11-14T22:13:20Z\"",
+   "nsec": 0,
+   "off": 0,
+   "sec": 1700000000
+  },
+  {
+   "json": "\"2023-11-14T22:13:20.5Z\"",
+   "nsec": 500000000,
+   "off": 0,
+   "sec": 1700000000
+  },
+  {
+   "json": "\"2023-11-14T22:13:20.1234567Z\"",
+   "nsec": 123456700,
+   "off": 0,
+   "sec": 1700000000
+  },
+  {
+   "json": "\"2023-11-14T22:13:20.0000001Z\"",
+   "nsec": 100,
+   "off": 0,
+   "sec": 1700000000
+  },
+  {
+   "json": "\"2023-11-15T06:13:20+08:00\"",
+   "nsec": 0,
+   "off": 28800,
+   "sec": 1700000000
+  },
+  {
+   "json": "\"2023-11-14T16:43:20.12-05:30\"",
+   "nsec": 120000000,
+   "off": -19800,
+   "sec": 1700000000
+  },
+  {
+   "json": "\"1969-12-31T00:00:00Z\"",
+   "nsec": 0,
+   "off": 0,
+   "sec": -86400
+  },
+  {
+   "json": "\"9999-12-31T23:59:59.9999999Z\"",
+   "nsec": 999999900,
+   "off": 0,
+   "sec": 253402300799
+  }
+ ]
+}

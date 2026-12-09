@@ -41,7 +41,7 @@ public sealed class Cron
             };
             if (expanded is not null) return Parse(expanded);
             if (!spec.StartsWith("@every ", StringComparison.Ordinal)) throw new RuleGoException($"unrecognized descriptor: {spec}");
-            if (!GoTime.TryParseDuration(spec[7..], out var d)) throw new RuleGoException($"failed to parse duration {spec}: time: invalid duration \"{spec[7..]}\"");
+            if (GoTime.DurationError(spec[7..], out var d) is { } error) throw new RuleGoException($"failed to parse duration {spec}: {error}");
             return new(d < TimeSpan.FromSeconds(1) ? TimeSpan.FromSeconds(1) : TimeSpan.FromSeconds(Math.Floor(d.TotalSeconds)));
         }
         var f = spec.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);

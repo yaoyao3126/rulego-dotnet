@@ -113,3 +113,18 @@ mutants, behaviour pinned by tests before structure changes. One entry per commi
   RuleGo.Tests 1448 (0 failed, 3 skipped), Server 18. No function in the Expr files at CRAP ≥ 10; 96 at ≥ 10 in
   all, max 59.6 (was 756 at the start). `ActiveGuard_ElectsOneLeader…` failed once under full-suite load and
   passed alone three times: a timing flake, logged to investigate.
+
+### 11. GoJson split into reader, writer, binder, strconv and time
+- **What:** GoJson.cs (11 functions at CRAP ≥ 10; `Write` CC 52, `Bind` CC 42) became `GoJson` (facade and
+  reader), `GoJsonWriter` (scalar writers in a table by exact type; maps, lists and structs share one `Container`),
+  `GoJsonBinder` (a binder per kind, chosen once; a `BindPath` tracks where a value sits), `GoStrconv` (float digits,
+  now shared with `GoFmt`, which lost its private copy), `GoTime` (its own file, `time.ParseDuration` ported step for
+  step in integer nanoseconds) and `JsonProps`/`GoTypes`.
+- **Why:** the writer and binder each decided every type in one long chain; the float digit code existed twice.
+- **Proof:** a new oracle, `gojson.json` (152 cases from Go 1.27's encoding/json and time), pinned first. It found:
+  binding errors without Go's wording (paths such as `T.l.0`, "Go value" at the top, the number for out-of-range
+  values, Go type names such as `map[string]int`); `time.ParseDuration` errors always "invalid duration" (Go also has
+  "missing unit" and "unknown unit"), and an overflow it accepted; float32 near 1e-6 judged at float64 precision;
+  `null` into a struct gave null, not a zero struct. All fixed. The duration error text now reaches config decoding
+  and `@every` schedules unchanged. Enum binding (.NET only) pinned by a unit test. RuleGo.Tests 1605, Server 18,
+  0 failed; no GoJson/GoTime function at CRAP ≥ 10; 85 at ≥ 10 in all, max 34.1.

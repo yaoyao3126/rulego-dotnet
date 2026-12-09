@@ -371,17 +371,17 @@ internal static class GoFmtNumbers
 
     private static string Exponent(double abs, int precision, char e)
     {
-        var (digits, exp) = DecimalDigits.Of(abs, precision + 1);
-        return Mantissa(digits.PadRight(precision + 1, '0')) + ExponentSuffix(e, exp);
+        var (digits, exp) = GoStrconv.Digits(abs, precision + 1);
+        return GoStrconv.Mantissa(digits.PadRight(precision + 1, '0')) + ExponentSuffix(e, exp);
     }
 
     /// <summary>%g: shortest digits when the precision is absent; %e form when the exponent is &lt; -4 or ≥ the precision (6 for shortest).</summary>
     private static string General(double abs, int precision, char e)
     {
-        var (digits, exp) = DecimalDigits.Of(abs, precision == 0 ? 1 : precision);
+        var (digits, exp) = GoStrconv.Digits(abs, precision == 0 ? 1 : precision);
         digits = digits.TrimEnd('0');
         if (digits.Length == 0) digits = "0";
-        return exp < -4 || exp >= ExponentFrom(precision, digits.Length, exp) ? Mantissa(digits) + ExponentSuffix(e, exp) : Plain(digits, exp);
+        return exp < -4 || exp >= ExponentFrom(precision, digits.Length, exp) ? GoStrconv.Mantissa(digits) + ExponentSuffix(e, exp) : GoStrconv.Plain(digits, exp);
     }
 
     /// <summary>strconv's eprec: 6 for shortest, else the precision, cut to the digits when they reach the point.</summary>
@@ -392,43 +392,5 @@ internal static class GoFmtNumbers
         return eprec > digits && digits >= exp + 1 ? digits : eprec;
     }
 
-    private static string Mantissa(string digits) => digits.Length == 1 ? digits : digits[0] + "." + digits[1..];
-
     private static string ExponentSuffix(char e, int exp) => $"{e}{(exp < 0 ? '-' : '+')}{Math.Abs(exp):00}";
-
-    /// <summary>Digits d1d2... with the first at 10^exp, written without an exponent.</summary>
-    private static string Plain(string digits, int exp)
-    {
-        if (exp < 0) return "0." + new string('0', -exp - 1) + digits;
-        if (digits.Length <= exp + 1) return digits + new string('0', exp + 1 - digits.Length);
-        return digits[..(exp + 1)] + "." + digits[(exp + 1)..];
-    }
-
-    /// <summary>Significant decimal digits of a non-negative double and the power of ten of the first one.</summary>
-    private static class DecimalDigits
-    {
-        /// <param name="significant">Digits to round to; negative for the shortest that round-trips.</param>
-        public static (string Digits, int Exp) Of(double abs, int significant)
-        {
-            if (abs == 0) return ("0", 0);
-            var text = significant < 0 ? Shortest(abs) : abs.ToString("E" + (significant - 1), CultureInfo.InvariantCulture);
-            var ePos = text.IndexOf('E');
-            return (text[..ePos].Replace(".", "", StringComparison.Ordinal), int.Parse(text[(ePos + 1)..], CultureInfo.InvariantCulture));
-        }
-
-        /// <summary>The shortest round-trip digits ("R"), rewritten in E notation.</summary>
-        private static string Shortest(double abs)
-        {
-            var r = abs.ToString("R", CultureInfo.InvariantCulture);
-            var ePos = r.IndexOf('E');
-            var exp = ePos < 0 ? 0 : int.Parse(r[(ePos + 1)..], CultureInfo.InvariantCulture);
-            var mantissa = ePos < 0 ? r : r[..ePos];
-            var dot = mantissa.IndexOf('.');
-            var intPart = dot < 0 ? mantissa : mantissa[..dot];
-            var digits = (intPart + (dot < 0 ? "" : mantissa[(dot + 1)..])).TrimStart('0');
-            var lead = (intPart + (dot < 0 ? "" : mantissa[(dot + 1)..])).Length - digits.Length;
-            exp += intPart.Length - 1 - lead;
-            return digits[0] + "." + (digits.Length > 1 ? digits[1..] : "0") + "E" + exp.ToString(CultureInfo.InvariantCulture);
-        }
-    }
 }

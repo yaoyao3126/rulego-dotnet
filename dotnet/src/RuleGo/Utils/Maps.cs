@@ -109,7 +109,7 @@ public static class Maps
     private static TimeSpan ToDuration(Conversion c) => c.Raw switch
     {
         TimeSpan ts => ts,
-        string s => GoTime.TryParseDuration(s, out var d) ? d : throw new DecodeException($"error decoding '{c.Name}': time: invalid duration \"{s}\""),
+        string s => GoTime.DurationError(s, out var d) is { } error ? throw new DecodeException($"error decoding '{c.Name}': {error}") : d,
         bool => TimeSpan.Zero,
         _ when IsNumber(c.Raw) => TimeSpan.FromTicks((long)(System.Convert.ToDouble(c.Raw, CultureInfo.InvariantCulture) / 100)),
         _ => throw c.Bad(),

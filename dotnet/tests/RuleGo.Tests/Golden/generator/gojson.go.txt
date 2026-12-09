@@ -1,0 +1,150 @@
+// Oracle for the .NET GoJson port: encoding/json with HTML escaping off (RuleGo's utils/json),
+// time.ParseDuration and RFC 3339 time text.
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"math"
+	"os"
+	"strconv"
+	"time"
+)
+
+func marshal(v any, indent bool) (string, error) {
+	var b bytes.Buffer
+	e := json.NewEncoder(&b)
+	e.SetEscapeHTML(false)
+	if indent {
+		e.SetIndent("", "  ")
+	}
+	if err := e.Encode(v); err != nil {
+		return "", err
+	}
+	return string(bytes.TrimSuffix(b.Bytes(), []byte("\n"))), nil
+}
+
+type Inner struct {
+	N int `json:"n"`
+}
+
+type T struct {
+	A  int            `json:"a"`
+	S  string         `json:"s"`
+	B  bool           `json:"b"`
+	F  float64        `json:"f"`
+	L  []int          `json:"l"`
+	M  map[string]int `json:"m"`
+	I  Inner          `json:"i"`
+	P  *Inner         `json:"p"`
+	U8 uint8          `json:"u8"`
+}
+
+type Case map[string]any
+
+func main() {
+	out := map[string][]Case{}
+
+	for _, in := range []string{
+		`null`, `true`, `false`, `0`, `-0`, `1`, `-1.5`, `1e21`, `1e20`, `123456789012345678901`, `1e-7`, `0.000001`, `1.0`, `3.14159`,
+		`""`, `"a\"b\\c"`, `"\n\r\t\b\f"`, `"\u0001\u001f"`, `"  "`, `"<a&b>"`, `"é漢字"`, `"😀"`, `"\ud800"`, `"\udc00x"`,
+		`"\ud800\ud800"`, `"\/"`, `"é"`, `[]`, `{}`, `[1,"a",null,true]`, `[[],[{}]]`, `{"b":1,"a":2,"A":3,"_":4}`,
+		`{"é":1,"z":2,"😀":3,"￿":4}`, `{"a":{"c":[1,2],"b":{}}}`, `{"k":[{"x":null}]}`, ` [ 1 , 2 ] `,
+		``, ` `, `[`, `{"a"}`, `[1,]`, `1 2`, `tru`, `"abc`, `{"a":1,}`, `01`, `.5`, `NaN`, `'a'`, `[1]]`,
+	} {
+		var v any
+		c := Case{"in": in}
+		if err := json.Unmarshal([]byte(in), &v); err != nil {
+			c["err"] = true
+		} else {
+			c["compact"], _ = marshal(v, false)
+			c["indent"], _ = marshal(v, true)
+		}
+		out["roundtrip"] = append(out["roundtrip"], c)
+	}
+
+	for _, s := range []string{
+		"0", "-0", "1", "0.1", "0.3", "1.5", "100", "1e6", "1e20", "1e21", "1.5e21", "-1e21", "1e-6", "9.99e-7", "1e-7", "-1.25e-9",
+		"123456789", "1.7976931348623157e308", "5e-324", "2.2250738585072014e-308", "33554432", "16777217", "0.1e1", "1e100",
+		"NaN", "+Inf", "-Inf",
+	} {
+		f, _ := strconv.ParseFloat(s, 64)
+		c := Case{"in": s}
+		if r, err := marshal(f, false); err != nil {
+			c["err64"] = err.Error()
+		} else {
+			c["f64"] = r
+		}
+		if math.IsInf(f, 0) || math.IsNaN(f) || math.Abs(f) <= math.MaxFloat32 {
+			if r, err := marshal(float32(f), false); err != nil {
+				c["err32"] = err.Error()
+			} else {
+				c["f32"] = r
+			}
+		}
+		out["float"] = append(out["float"], c)
+	}
+
+	for _, s := range []string{
+		"0", "-0", "+0", "", "1s", "-1s", "+1s", "1.5h", "1h2m3s", "1h2m3.5s", "300ms", "1us", "1µs", "1μs", "1ns", "100ns", ".5s", "5.s",
+		"1", "s", "1x", "1h-1m", "--1s", "1.2.3s", "0s", "0.0000001s", "2562047h", "2562048h", "1e3s", "1m1m", "1 s", "h", "1h ",
+	} {
+		c := Case{"in": s}
+		if d, err := time.ParseDuration(s); err != nil {
+			c["err"] = err.Error()
+		} else {
+			c["ns"] = int64(d)
+		}
+		out["duration"] = append(out["duration"], c)
+	}
+
+	for _, tc := range []struct{ sec, nsec, off int64 }{
+		{0, 0, 0}, {1700000000, 0, 0}, {1700000000, 500000000, 0}, {1700000000, 123456700, 0}, {1700000000, 100, 0},
+		{1700000000, 0, 8 * 3600}, {1700000000, 120000000, -5*3600 - 30*60}, {-86400, 0, 0}, {253402300799, 999999900, 0},
+	} {
+		t := time.Unix(tc.sec, tc.nsec).In(time.FixedZone("", int(tc.off)))
+		r, _ := marshal(t, false)
+		out["time"] = append(out["time"], Case{"sec": tc.sec, "nsec": tc.nsec, "off": tc.off, "json": r})
+	}
+
+	for _, in := range []string{
+		`{}`, `{"a":1,"s":"x","b":true,"f":1.5,"l":[1,2],"m":{"k":3},"i":{"n":4},"p":{"n":5},"u8":255}`, `{"A":7,"S":"y"}`,
+		`{"a":null,"s":null,"l":null,"p":null}`, `{"extra":1}`, `{"a":"1"}`, `{"a":1.5}`, `{"s":1}`, `{"b":"true"}`, `{"f":"1"}`,
+		`{"l":{}}`, `{"l":["x"]}`, `{"m":[]}`, `{"m":{"k":"v"}}`, `{"i":1}`, `{"i":{"n":"x"}}`, `{"p":{"n":true}}`, `{"u8":256}`,
+		`{"u8":-1}`, `{"a":1e30}`, `[]`, `1`, `"x"`, `null`,
+	} {
+		var t T
+		c := Case{"in": in}
+		if err := json.Unmarshal([]byte(in), &t); err != nil {
+			c["err"] = err.Error()
+		} else {
+			c["out"], _ = marshal(t, false)
+		}
+		out["bind"] = append(out["bind"], c)
+	}
+
+	for _, in := range []string{`[1,2]`, `["x"]`, `[1.5]`, `{}`, `null`} {
+		var l []int
+		c := Case{"in": in}
+		if err := json.Unmarshal([]byte(in), &l); err != nil {
+			c["err"] = err.Error()
+		} else {
+			c["out"], _ = marshal(l, false)
+		}
+		out["bindList"] = append(out["bindList"], c)
+	}
+	for _, in := range []string{`{"a":[1]}`, `{"a":["x"]}`, `{"a":1}`, `[]`} {
+		var m map[string][]int
+		c := Case{"in": in}
+		if err := json.Unmarshal([]byte(in), &m); err != nil {
+			c["err"] = err.Error()
+		} else {
+			c["out"], _ = marshal(m, false)
+		}
+		out["bindMap"] = append(out["bindMap"], c)
+	}
+
+	b, _ := json.MarshalIndent(out, "", " ")
+	fmt.Fprintln(os.Stdout, string(b))
+}
