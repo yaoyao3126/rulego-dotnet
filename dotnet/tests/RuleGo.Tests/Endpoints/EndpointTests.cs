@@ -30,32 +30,32 @@ public class RestEndpointTests
         ep.Map("POST", Echo("/api/:id/save", "rest_echo"), Echo("/missing", "no_such_chain"));
         await ep.StartAsync();
         var b = $"http://127.0.0.1:{port}";
-        var get = (Dict)GoJson.Parse(await Http.GetStringAsync(b + "/api/7?q=x"))!;
+        var get = (Dict)GoJson.Parse(await Http.GetStringAsync(b + "/api/7?q=x", TestContext.Current.CancellationToken))!;
         Assert.Equal(("7", "x"), (get["id"], get["q"]));
-        using (var post = await Http.PostAsJsonAsync(b + "/api/8/save", new { a = 1 }))
+        using (var post = await Http.PostAsJsonAsync(b + "/api/8/save", new { a = 1 }, cancellationToken: TestContext.Current.CancellationToken))
         {
             Assert.Equal("application/json", post.Content.Headers.ContentType!.MediaType);
-            var r = (Dict)GoJson.Parse(await post.Content.ReadAsStringAsync())!;
+            var r = (Dict)GoJson.Parse(await post.Content.ReadAsStringAsync(TestContext.Current.CancellationToken))!;
             Assert.Equal("8", r["id"]);
             Assert.Equal(1.0, ((Dict)r["data"]!)["a"]);
         }
-        using (var miss = await Http.PostAsync(b + "/missing", new StringContent("x")))
+        using (var miss = await Http.PostAsync(b + "/missing", new StringContent("x"), TestContext.Current.CancellationToken))
         {
             Assert.Equal(HttpStatusCode.BadRequest, miss.StatusCode);
-            Assert.Contains("rule chain not found", await miss.Content.ReadAsStringAsync());
+            Assert.Contains("rule chain not found", await miss.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         }
-        Assert.Equal(HttpStatusCode.NotFound, (await Http.GetAsync(b + "/nope")).StatusCode);
-        Assert.Equal(HttpStatusCode.MethodNotAllowed, (await Http.DeleteAsync(b + "/api/7")).StatusCode);
-        Assert.Equal(HttpStatusCode.MovedPermanently, (await Http.GetAsync(b + "/api/7/")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Http.GetAsync(b + "/nope", TestContext.Current.CancellationToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, (await Http.DeleteAsync(b + "/api/7", TestContext.Current.CancellationToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.MovedPermanently, (await Http.GetAsync(b + "/api/7/", TestContext.Current.CancellationToken)).StatusCode);
         // Routes can be added and removed while running.
         ep.AddRouter(Echo("/late", "rest_echo"), "GET");
-        Assert.Equal(HttpStatusCode.OK, (await Http.GetAsync(b + "/late")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Http.GetAsync(b + "/late", TestContext.Current.CancellationToken)).StatusCode);
         ep.RemoveRouter("GET:/late");
-        Assert.Equal(HttpStatusCode.NotFound, (await Http.GetAsync(b + "/late")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Http.GetAsync(b + "/late", TestContext.Current.CancellationToken)).StatusCode);
         Assert.ThrowsAny<RuleGoException>(() => ep.RemoveRouter("GET:/late"));
         Assert.ThrowsAny<RuleGoException>(() => ep.AddRouter(Echo("/x", "rest_echo")));
         ep.Destroy();
-        await Assert.ThrowsAnyAsync<HttpRequestException>(() => Http.GetAsync(b + "/api/7"));
+        await Assert.ThrowsAnyAsync<HttpRequestException>(() => Http.GetAsync(b + "/api/7", TestContext.Current.CancellationToken));
         T.Del("rest_echo");
     }
 
@@ -69,11 +69,11 @@ public class RestEndpointTests
         ep.RegisterStaticFiles("/ui/*filepath=" + dir.FullName);
         await ep.StartAsync();
         var b = $"http://127.0.0.1:{port}";
-        Assert.Equal("hello", await Http.GetStringAsync(b + "/ui/a.txt"));
-        Assert.Equal(HttpStatusCode.NotFound, (await Http.GetAsync(b + "/ui/..%2f..%2fetc%2fpasswd")).StatusCode);
+        Assert.Equal("hello", await Http.GetStringAsync(b + "/ui/a.txt", TestContext.Current.CancellationToken));
+        Assert.Equal(HttpStatusCode.NotFound, (await Http.GetAsync(b + "/ui/..%2f..%2fetc%2fpasswd", TestContext.Current.CancellationToken)).StatusCode);
         using var pre = new HttpRequestMessage(HttpMethod.Options, b + "/any");
         pre.Headers.Add("Access-Control-Request-Method", "GET");
-        using var r = await Http.SendAsync(pre);
+        using var r = await Http.SendAsync(pre, TestContext.Current.CancellationToken);
         Assert.Equal((HttpStatusCode.NoContent, "*"), (r.StatusCode, r.Headers.GetValues("Access-Control-Allow-Origin").Single()));
         ep.Destroy();
         dir.Delete(true);
@@ -89,12 +89,12 @@ public class RestEndpointTests
  "nodes":[{"id":"s","type":"jsTransform","configuration":{"jsScript":"msg='ok'; return {'msg':msg,'metadata':metadata,'msgType':msgType,'dataType':'TEXT'};"}}]}}
 """;
         var e = T.New("ep_chain", Dsl("/v1", $"127.0.0.1:{port}"));
-        Assert.Equal("ok", await Http.GetStringAsync($"http://127.0.0.1:{port}/v1"));
+        Assert.Equal("ok", await Http.GetStringAsync($"http://127.0.0.1:{port}/v1", TestContext.Current.CancellationToken));
         Assert.True(e.RootRuleChainCtx!.Resources.TryLookup("e1", out _));
         Assert.Equal(NodeStatus.Connected, ((IChainStatuses)e.RootRuleChainCtx).Statuses()["e1"].Status);
         e.ReloadSelf(Dsl("/v2", $"127.0.0.1:{port}"));
-        Assert.Equal("ok", await Http.GetStringAsync($"http://127.0.0.1:{port}/v2"));
-        Assert.Equal(HttpStatusCode.NotFound, (await Http.GetAsync($"http://127.0.0.1:{port}/v1")).StatusCode);
+        Assert.Equal("ok", await Http.GetStringAsync($"http://127.0.0.1:{port}/v2", TestContext.Current.CancellationToken));
+        Assert.Equal(HttpStatusCode.NotFound, (await Http.GetAsync($"http://127.0.0.1:{port}/v1", TestContext.Current.CancellationToken)).StatusCode);
         T.Del("ep_chain");
 
         // Borrow a server from the node pool.
@@ -102,24 +102,24 @@ public class RestEndpointTests
         var pool = new NodePool();
         pool.NewFromEndpoint(GoJson.Deserialize<EndpointDsl>($$$"""{"id":"srv","type":"endpoint/http","configuration":{"server":"127.0.0.1:{{{shared}}}"}}"""));
         T.New("ep_chain", Dsl("/v3", "ref://srv"), T.Config(c => c.NodePool = pool));
-        Assert.Equal("ok", await Http.GetStringAsync($"http://127.0.0.1:{shared}/v3"));
+        Assert.Equal("ok", await Http.GetStringAsync($"http://127.0.0.1:{shared}/v3", TestContext.Current.CancellationToken));
         T.Del("ep_chain");
-        Assert.Equal(HttpStatusCode.NotFound, (await Http.GetAsync($"http://127.0.0.1:{shared}/v3")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Http.GetAsync($"http://127.0.0.1:{shared}/v3", TestContext.Current.CancellationToken)).StatusCode);
         Assert.ThrowsAny<RuleGoException>(() => pool.NewFromEndpoint(new EndpointDsl { Id = "srv", Type = "endpoint/http" }));
         // Go TestRestSharedNodeLifecycleManagement: reloading the pooled server applies the new configuration,
         // borrowers keep using it, and Del releases it.
         Assert.Same(pool.GetInstance("srv"), pool.GetInstance("srv"));
         pool.Get("srv")!.ReloadSelf($$$"""{"id":"srv","type":"endpoint/http","configuration":{"server":"127.0.0.1:{{{shared}}}","allowCors":true}}""");
         T.New("ep_chain", Dsl("/v4", "ref://srv"), T.Config(c => c.NodePool = pool));
-        Assert.Equal("ok", await Http.GetStringAsync($"http://127.0.0.1:{shared}/v4"));
+        Assert.Equal("ok", await Http.GetStringAsync($"http://127.0.0.1:{shared}/v4", TestContext.Current.CancellationToken));
         using var preflight = new HttpRequestMessage(HttpMethod.Options, $"http://127.0.0.1:{shared}/v4");
         preflight.Headers.Add("Origin", "http://x.test");
         preflight.Headers.Add("Access-Control-Request-Method", "GET");
-        Assert.True((await Http.SendAsync(preflight)).Headers.Contains("Access-Control-Allow-Origin"));
+        Assert.True((await Http.SendAsync(preflight, TestContext.Current.CancellationToken)).Headers.Contains("Access-Control-Allow-Origin"));
         T.Del("ep_chain");
         pool.Del("srv");
         Assert.Empty(pool.GetAll());
-        await Assert.ThrowsAnyAsync<HttpRequestException>(() => Http.GetAsync($"http://127.0.0.1:{shared}/v4"));
+        await Assert.ThrowsAnyAsync<HttpRequestException>(() => Http.GetAsync($"http://127.0.0.1:{shared}/v4", TestContext.Current.CancellationToken));
         pool.Stop();
     }
 
@@ -240,9 +240,9 @@ public class ScheduleTests
         Assert.True(hits.TryPeek(out var m));
         Assert.Equal(("""{"a":1}""", "JSON", "v", "endpoint/schedule"), (m!.GetData(), m.DataType, m.Metadata["k"], m.Metadata[Keys.TriggerSource]));
         ep.RemoveRouter(id);
-        await Task.Delay(100);
+        await Task.Delay(100, TestContext.Current.CancellationToken);
         var n = hits.Count;
-        await Task.Delay(1500);
+        await Task.Delay(1500, TestContext.Current.CancellationToken);
         Assert.Equal(n, hits.Count);
         Assert.ThrowsAny<RuleGoException>(() => ep.RemoveRouter("abc"));
         Assert.ThrowsAny<RuleGoException>(() => ep.AddRouter(new Router().From("bad").End()));
@@ -265,7 +265,7 @@ public class ScheduleTests
             return ep;
         }).ToList();
         foreach (var e in eps) await e.StartAsync();
-        await Task.Delay(2300);
+        await Task.Delay(2300, TestContext.Current.CancellationToken);
         foreach (var e in eps) e.Destroy();
         Assert.InRange(hits, 2, 3);
         T.Del("sched_once");
@@ -292,7 +292,7 @@ public class ScheduleTests
             return ep;
         }).ToList();
         foreach (var e in eps) await e.StartAsync();
-        await Task.Delay(2300);
+        await Task.Delay(2300, TestContext.Current.CancellationToken);
         foreach (var e in eps) e.Destroy();
         Assert.InRange(hits, 4, 6);
         T.Del(chain);

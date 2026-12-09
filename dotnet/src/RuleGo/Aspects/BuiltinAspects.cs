@@ -95,7 +95,7 @@ public sealed class SkipFallbackAspect : IAroundAspect, IAfterAspect, IOnReloadA
         else if (_errors.TryGetValue(parentCtx.GetNodeId().Id, out var nodes)) nodes.TryRemove(id.Id, out _);
     }
 
-    public void OnDestroy(INodeCtx ctx) { if (ctx.GetNodeId() is { Type: ComponentType.Chain } id) _errors.TryRemove(id.Id, out _); }
+    public void OnDestroy(INodeCtx chainCtx) { if (chainCtx.GetNodeId() is { Type: ComponentType.Chain } id) _errors.TryRemove(id.Id, out _); }
 }
 
 public sealed class ValidatorAspect : IOnChainBeforeInitAspect

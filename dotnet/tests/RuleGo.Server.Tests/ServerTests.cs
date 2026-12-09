@@ -101,7 +101,7 @@ public class ServerTests
         Assert.Equal(HttpStatusCode.BadRequest, bad.Code);
         Assert.Contains("rule chain not found", bad.Body);
 
-        await Task.Delay(300);
+        await Task.Delay(300, TestContext.Current.CancellationToken);
         var debug = await s.Json("GET", "/api/v1/logs/debug?chainId=c1&nodeId=s1&page=1&size=10");
         Assert.True((double)debug["total"]! >= 4);
         var runs = await s.Json("GET", "/api/v1/logs/runs?chainId=c1");
@@ -235,7 +235,7 @@ public class ServerTests
         await s.Send("POST", "/api/v1/rules/c1", Chain);
         using var ws = new ClientWebSocket();
         await ws.ConnectAsync(new($"ws://127.0.0.1:{s.Port}/api/v1/logs/ws/c1/client1"), CancellationToken.None);
-        await Task.Delay(100);
+        await Task.Delay(100, TestContext.Current.CancellationToken);
         await s.Send("POST", "/api/v1/rules/c1/execute/T", """{"v":1}""");
         var buf = new byte[65536];
         using var cts = new CancellationTokenSource(5000);
@@ -270,14 +270,14 @@ public class ServerTests
         Assert.Equal(("delete ok", false), await Call("deleteRuleChain", """{"id":"c1"}"""));
         Assert.True((await Rpc("tools/call", """{"name":"c1"}""")).ContainsKey("error"));
 
-        using var resp = await s.Http.GetAsync("/api/v1/mcp/any/sse", HttpCompletionOption.ResponseHeadersRead);
-        using var reader = new StreamReader(await resp.Content.ReadAsStreamAsync());
-        Assert.Equal("event: endpoint", await reader.ReadLineAsync());
-        var path = (await reader.ReadLineAsync())!["data: ".Length..];
+        using var resp = await s.Http.GetAsync("/api/v1/mcp/any/sse", HttpCompletionOption.ResponseHeadersRead, TestContext.Current.CancellationToken);
+        using var reader = new StreamReader(await resp.Content.ReadAsStreamAsync(TestContext.Current.CancellationToken));
+        Assert.Equal("event: endpoint", await reader.ReadLineAsync(TestContext.Current.CancellationToken));
+        var path = (await reader.ReadLineAsync(TestContext.Current.CancellationToken))!["data: ".Length..];
         Assert.Equal(HttpStatusCode.Accepted, (await s.Send("POST", path, """{"jsonrpc":"2.0","id":7,"method":"ping"}""")).Code);
-        await reader.ReadLineAsync();
-        Assert.Equal("event: message", await reader.ReadLineAsync());
-        Assert.Contains("\"id\":7", await reader.ReadLineAsync());
+        await reader.ReadLineAsync(TestContext.Current.CancellationToken);
+        Assert.Equal("event: message", await reader.ReadLineAsync(TestContext.Current.CancellationToken));
+        Assert.Contains("\"id\":7", await reader.ReadLineAsync(TestContext.Current.CancellationToken));
         Assert.Equal(HttpStatusCode.BadRequest, (await s.Send("POST", "/api/v1/mcp/any/message?sessionId=bad", "{}")).Code);
     }
 }

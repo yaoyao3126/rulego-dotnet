@@ -23,19 +23,19 @@ public sealed class BusinessLogAspect : IBeforeAspect, IAfterAspect, IEndAspect,
             System.Collections.Immutable.ImmutableDictionary<string, NodeLog>.Empty);
     }
 
-    public void OnNodeBeforeInit(Config config, RuleNode node)
+    public void OnNodeBeforeInit(Config config, RuleNode def)
     {
-        if (node.LogConfig is not { } lc || (lc.Before.Length == 0 && lc.After.Length == 0)) return;
+        if (def.LogConfig is not { } lc || (lc.Before.Length == 0 && lc.After.Length == 0)) return;
         Template? Compile(string t)
         {
             if (t.Length == 0) return null;
             try { return Template.Create(t); }
             catch (RuleGoException e) { config.Logger?.Warn("business log template compile failed, skipped: " + e.Message); return null; }
         }
-        var log = new NodeLog(node.Name, Compile(lc.Before), lc.Before, Compile(lc.After), lc.After);
+        var log = new NodeLog(def.Name, Compile(lc.Before), lc.Before, Compile(lc.After), lc.After);
         if (log.Before is null && log.After is null) return;
         var s = _state ?? new("", false, System.Collections.Immutable.ImmutableDictionary<string, NodeLog>.Empty);
-        _state = s with { Nodes = s.Nodes.SetItem(node.Id, log) };
+        _state = s with { Nodes = s.Nodes.SetItem(def.Id, log) };
     }
 
     public bool PointCut(IRuleContext ctx, RuleMsg msg, string relationType) =>

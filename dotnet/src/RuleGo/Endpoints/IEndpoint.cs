@@ -41,8 +41,8 @@ public interface IMessage
 /// <summary>In-memory message; protocol endpoints override what they transport.</summary>
 public class MessageBase : IMessage
 {
-    protected readonly HeaderMap HeaderValues = [];
-    protected byte[] BodyBytes = [];
+    protected HeaderMap HeaderValues { get; } = [];
+    protected byte[] BodyBytes { get; set; } = [];
     private RuleMsg? _msg;
     public virtual byte[] Body() => BodyBytes;
     public virtual string From() => "";
@@ -78,7 +78,7 @@ public sealed class ScopedMessage(IMessage inner, RuleMsg? msg) : IMessage
     public void AddHeader(string key, string value) => inner.AddHeader(key, value);
     public void DelHeader(string key) => inner.DelHeader(key);
     public RuleMsg? GetMsg() => _msg;
-    public void SetMsg(RuleMsg? m) => _msg = m;
+    public void SetMsg(RuleMsg? msg) => _msg = msg;
     public void SetStatusCode(int statusCode) => inner.SetStatusCode(statusCode);
     public void SetBody(byte[] body) => inner.SetBody(body);
     public Exception? Error { get; set; }

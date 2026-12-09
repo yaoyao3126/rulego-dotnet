@@ -57,7 +57,7 @@ public class BaseUnitTests
         Assert.ThrowsAny<RuleGoException>(() => s.Get());
         Assert.ThrowsAny<RuleGoException>(() => s.Get()); // inside the window: fails fast
         Assert.Equal(1, calls);
-        await Task.Delay(350);
+        await Task.Delay(350, TestContext.Current.CancellationToken);
         fail = false;
         Assert.Equal("up", s.Get().Addr); // retried after the window, failure cleared on success
         Assert.Equal(2, calls);
@@ -109,12 +109,12 @@ public class BaseUnitTests
     }
 
     [Fact]
-    public void SetStatus_FromInsideCreate_DoesNotDeadlock()
+    public async Task SetStatus_FromInsideCreate_DoesNotDeadlock()
     {
         SharedNode<Conn> s = null!;
         s = Owner(null, "n", () => { s.SetStatus(NodeStatus.Reconnecting, "dialing"); return new("c"); });
-        var got = Task.Run(() => s.Get());
-        Assert.True(got.Wait(TimeSpan.FromSeconds(3)), "Get deadlocked");
+        var got = Task.Run(() => s.Get(), TestContext.Current.CancellationToken);
+        Assert.Same(got, await Task.WhenAny(got, Task.Delay(TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken)));
         Assert.Equal(NodeStatus.Connected, s.ConnectionStatus().Status);
     }
 
@@ -503,14 +503,14 @@ public class BaseUnitTests
         var g = new GracefulShutdown();
         Assert.Equal((1L, 2L, 2L, 1L, 0L), (g.Increment(), g.Increment(), g.ActiveOperations, g.Decrement(), g.Decrement()));
         g.Increment();
-        _ = Task.Delay(100).ContinueWith(_ => g.Decrement());
+        _ = Task.Delay(100, TestContext.Current.CancellationToken).ContinueWith(_ => g.Decrement());
         Assert.True(await g.WaitForActiveOperationsAsync(TimeSpan.FromSeconds(2)));
         g.Increment();
         Assert.False(await g.WaitForActiveOperationsAsync(TimeSpan.FromMilliseconds(50)));
         Assert.False(g.IsReloading);
         g.IsReloading = true;
         Assert.False(await g.WaitForReloadCompleteAsync(TimeSpan.FromMilliseconds(5)));
-        _ = Task.Delay(50).ContinueWith(_ => g.IsReloading = false);
+        _ = Task.Delay(50, TestContext.Current.CancellationToken).ContinueWith(_ => g.IsReloading = false);
         Assert.True(await g.WaitForReloadCompleteAsync(TimeSpan.FromSeconds(2)));
         var forced = new GracefulShutdown();
         forced.ForceStop(); // the signal alone, without entering shutdown, still stops work
@@ -530,7 +530,7 @@ public class BaseUnitTests
         Assert.True(c.Context.IsDone);
         Assert.Same(Errors.ContextCanceled, c.Context.Err);
         using var t = Context.Background.WithTimeout(TimeSpan.FromMilliseconds(30));
-        await Task.Delay(80);
+        await Task.Delay(80, TestContext.Current.CancellationToken);
         Assert.Same(Errors.ContextDeadlineExceeded, t.Context.Err);
         using var parent = Context.Background.WithCancel();
         var child = parent.Context.WithValue("k", "v").WithTimeout(TimeSpan.FromMinutes(1));

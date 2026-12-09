@@ -384,6 +384,8 @@ internal static class GoTypes
 
 public static class GoTime
 {
+    private static readonly System.Buffers.SearchValues<char> DurationNumber = System.Buffers.SearchValues.Create("0123456789.");
+
     public static string Rfc3339(DateTimeOffset t)
     {
         var frac = (t.Ticks % TimeSpan.TicksPerSecond).ToString("0000000").TrimEnd('0');
@@ -410,10 +412,10 @@ public static class GoTime
         double ns = 0;
         while (!span.IsEmpty)
         {
-            var n = span.IndexOfAnyExcept("0123456789.");
+            var n = span.IndexOfAnyExcept(DurationNumber);
             if (n <= 0 || !double.TryParse(span[..n], NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var v)) return false;
             span = span[n..];
-            var u = span.IndexOfAny("0123456789.");
+            var u = span.IndexOfAny(DurationNumber);
             var unit = u < 0 ? span : span[..u];
             double scale = unit switch { "ns" => 1, "us" or "µs" or "μs" => 1e3, "ms" => 1e6, "s" => 1e9, "m" => 60e9, "h" => 3600e9, _ => 0 };
             if (scale == 0) return false;

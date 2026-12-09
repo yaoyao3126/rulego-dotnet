@@ -127,7 +127,7 @@ public class AspectUnitTests
         var fast = (SkipFallbackAspect)new SkipFallbackAspect { ErrorCountLimit = 1, LimitDuration = TimeSpan.FromMilliseconds(50) }.New();
         fast.After(ctx, Msg, null, "Failure");
         Assert.False((await fast.AroundAsync(ctx, Msg, "Success")).Proceed);
-        await Task.Delay(100);
+        await Task.Delay(100, TestContext.Current.CancellationToken);
         Assert.True((await fast.AroundAsync(ctx, Msg, "Success")).Proceed);
     }
 
@@ -249,7 +249,7 @@ public class AspectUnitTests
     }
 
     [Fact]
-    public void BusinessLog_DispatchesToHandlerChain()
+    public async Task BusinessLog_DispatchesToHandlerChain()
     {
         var received = new List<RuleMsg>();
         FunctionsNode.Functions.Register("aspectBlogCollect", (c, m) => { lock (received) received.Add(m); c.TellSuccess(m); });
@@ -259,7 +259,7 @@ public class AspectUnitTests
         var ctx = Ctx();
         ctx.Chain = main.RootRuleChainCtx;
         Blog("b", "", "handler1").Before(ctx, T.Msg("TEST", "d"), "");
-        T.Until(() => { lock (received) return received.Count == 1; }).GetAwaiter().GetResult();
+        await T.Until(() => { lock (received) return received.Count == 1; });
         Assert.Equal("log", received[0].Type);
         pool.Del("handler1");
         Blog("b", "", "handler1").Before(ctx, T.Msg("TEST", "d"), ""); // a missing handler drops the event
@@ -304,22 +304,22 @@ public class AspectUnitTests
             {"ruleChain":{"id":"ep_aspect","root":true},"metadata":{"endpoints":[EP],
               "nodes":[{"id":"a","type":"jsTransform","configuration":{"jsScript":"return {'msg':{'ok':1},'metadata':metadata,'msgType':msgType};"}}]}}
             """.Replace("EP", withEndpoint ? endpoint : "");
-        Assert.Equal(new EndpointAspect().Order, 900);
+        Assert.Equal(900, new EndpointAspect().Order);
         var off = new RuleEngine("ep_off", Dsl(true), Options.WithConfig(T.Config(c => { c.Logger = null; c.EndpointEnabled = false; })));
         Assert.False(off.RootRuleChainCtx!.Resources.TryLookup("ep", out _));
-        await Assert.ThrowsAnyAsync<HttpRequestException>(() => new HttpClient().GetStringAsync($"http://127.0.0.1:{port}/t"));
+        await Assert.ThrowsAnyAsync<HttpRequestException>(() => new HttpClient().GetStringAsync($"http://127.0.0.1:{port}/t", TestContext.Current.CancellationToken));
         await off.StopAsync();
 
         var e = T.New("ep_aspect", Dsl(true), T.Config(c => c.Logger = null));
         using var http = new HttpClient();
         // A router without a target runs its own chain.
-        Assert.Equal("""{"ok":1}""", await http.GetStringAsync($"http://127.0.0.1:{port}/t"));
+        Assert.Equal("""{"ok":1}""", await http.GetStringAsync($"http://127.0.0.1:{port}/t", TestContext.Current.CancellationToken));
         Assert.True(e.RootRuleChainCtx!.Resources.TryLookup("ep", out _));
         e.ReloadSelf(Dsl(false));
         Assert.False(e.RootRuleChainCtx.Resources.TryLookup("ep", out _));
-        await Assert.ThrowsAnyAsync<HttpRequestException>(() => http.GetStringAsync($"http://127.0.0.1:{port}/t"));
+        await Assert.ThrowsAnyAsync<HttpRequestException>(() => http.GetStringAsync($"http://127.0.0.1:{port}/t", TestContext.Current.CancellationToken));
         e.ReloadSelf(Dsl(true));
-        Assert.Equal("""{"ok":1}""", await http.GetStringAsync($"http://127.0.0.1:{port}/t"));
+        Assert.Equal("""{"ok":1}""", await http.GetStringAsync($"http://127.0.0.1:{port}/t", TestContext.Current.CancellationToken));
         T.Del("ep_aspect");
         Assert.False(e.RootRuleChainCtx.Resources.TryLookup("ep", out _));
     }

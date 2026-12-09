@@ -81,7 +81,7 @@ public class GoldenTests
                 {
                     lock (got) got.Add($"{c!.GetSelfId()}|{rel}|{m.Type}|{(err is not null ? "true" : "false")}|{m.GetData()}");
                 }));
-                if (await Task.WhenAny(run, Task.Delay(6000)) != run) lock (got) got.Add("TIMEOUT");
+                if (await Task.WhenAny(run, Task.Delay(6000, TestContext.Current.CancellationToken)) != run) lock (got) got.Add("TIMEOUT");
             }
             catch (Exception) { got = ["ERR"]; }
             lock (got) got.Sort(StringComparer.Ordinal);
@@ -132,7 +132,7 @@ public class GoldenTests
         if (a is Dict x && b is Dict y)
             foreach (var k in x.Keys.Union(y.Keys))
             {
-                if (path.Count(c => c == '.') == 0 && k == "label") continue; // Go struct name vs .NET class name
+                if (!path.Contains('.', StringComparison.Ordinal) && k == "label") continue; // Go struct name vs .NET class name
                 if (!x.TryGetValue(k, out var v)) { diffs.Add($"{path}.{k}: extra {GoJson.Serialize(y[k])}"); continue; }
                 if (!y.TryGetValue(k, out var w)) { diffs.Add($"{path}.{k}: missing {GoJson.Serialize(v)}"); continue; }
                 Diff($"{path}.{k}", v, w, diffs);

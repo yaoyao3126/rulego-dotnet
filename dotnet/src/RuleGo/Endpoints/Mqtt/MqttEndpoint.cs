@@ -22,7 +22,7 @@ public sealed class MqttEndpoint : EndpointBase, ISharedNode, IComponentDef, ICa
         {
             string Get(string k) => msg?.Metadata.GetValue(k) is { Length: > 0 } v ? v : GetHeader(k);
             if (Get("responseTopic") is not { Length: > 0 } t) return;
-            byte.TryParse(Get("responseQos"), out var qos);
+            var qos = byte.TryParse(Get("responseQos"), out var q) ? q : (byte)0;
             _ = client.PublishAsync(t, qos, body).ContinueWith(x => Error = x.Exception?.InnerException, TaskContinuationOptions.OnlyOnFaulted);
         }
     }

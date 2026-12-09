@@ -117,8 +117,10 @@ public sealed class ServerConfig
 /// <summary>Identifiers become file names, so they must not be able to leave their directory.</summary>
 public static class Names
 {
+    private static readonly System.Buffers.SearchValues<char> Reserved = System.Buffers.SearchValues.Create("/\\%:*?\"<>|");
+
     public static bool IsValid(string? name) =>
-        !string.IsNullOrWhiteSpace(name) && name.Length <= 200 && name is not ("." or "..") && name.AsSpan().IndexOfAny("/\\%:*?\"<>|") < 0 && !name.Any(char.IsControl);
+        !string.IsNullOrWhiteSpace(name) && name.Length <= 200 && name is not ("." or "..") && name.AsSpan().IndexOfAny(Reserved) < 0 && !name.Any(char.IsControl);
 
     public static string Require(string? name, string what = "id") => IsValid(name) ? name! : throw new RuleGoException($"invalid {what}: '{name}'");
 }

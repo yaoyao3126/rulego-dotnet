@@ -10,6 +10,8 @@
     <!-- Keep bin/obj off slow or shared drives: set RULEGO_ARTIFACTS=/some/local/dir -->
     <ArtifactsPath Condition="'$(RULEGO_ARTIFACTS)' != ''">$(RULEGO_ARTIFACTS)</ArtifactsPath>
     <UseArtifactsOutput>true</UseArtifactsOutput>
-    <NoWarn>$(NoWarn);CS1591;CA2012</NoWarn>
+    <!-- Recommended analyzers, and no warning survives a build: fix it, or turn the rule off in .editorconfig with a reason. -->
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 </Project>

@@ -43,7 +43,7 @@ public class RuleContextTests
         var e = T.New(T.Id(), dsl);
         var count = 0;
         await e.OnMsgAndWaitAsync(Msg(), Options.OnEnd((_, _, _, r) => { Assert.Equal("Success", r); Interlocked.Increment(ref count); }));
-        await Task.Delay(50);
+        await Task.Delay(50, TestContext.Current.CancellationToken);
         Assert.Equal(expected, count);
         T.Del(e.Id);
     }
@@ -57,7 +57,7 @@ public class RuleContextTests
         var e = T.New(T.Id(), dsl, T.Config(c => c.OnEndWithFailure = flag));
         var count = 0;
         await e.OnMsgAndWaitAsync(Msg(), Options.OnEnd((_, _, _, r) => { Assert.Equal("Failure", r); Interlocked.Increment(ref count); }));
-        await Task.Delay(100);
+        await Task.Delay(100, TestContext.Current.CancellationToken);
         Assert.Equal(expected, count);
         T.Del(e.Id);
     }
@@ -105,7 +105,7 @@ public class RuleContextTests
         var e = T.New(T.Id(), T.Chain("c", [Fn("s1", "rcCancel")], []), T.Pooled());
         using var h = Context.Background.WithCancel();
         var run = T.Run(e, Msg(), Options.WithContext(h.Context));
-        await Task.Delay(20);
+        await Task.Delay(20, TestContext.Current.CancellationToken);
         h.Cancel();
         Assert.Contains("canceled", (await run).Err!.Message);
         T.Del(e.Id);
@@ -144,7 +144,7 @@ public class RuleContextTests
         T.New("ccSub", T.Chain("ccSub", ["""{"id":"subNode","type":"log","configuration":{"jsScript":"return 'sub out';"}}"""], []), config);
         var e = T.New("ccMain", T.Chain("ccMain", [Fn("m1", "rcCross")], []), config);
         await T.Run(e, Msg());
-        await Task.Delay(50);
+        await Task.Delay(50, TestContext.Current.CancellationToken);
         Assert.Equal(0, subIn);
         await T.Run(e, Msg(), Options.DebugMode(true));
         await T.Until(() => subIn > 0);
@@ -171,7 +171,7 @@ public class RuleContextTests
         var e = T.New(id, T.Chain(id, [$$$"""{"id":"n1","type":"log","configuration":{"jsScript":"return 'out-to-test';"{{{(to.Length > 0 ? $",\"outputTo\":\"{to}\"" : "")}}}}}"""], []),
             T.Config(c => { c.Logger = logger; c.OnDebug = (_, flow, _, _, _, _) => { if (flow.Equals("Log", StringComparison.OrdinalIgnoreCase)) Interlocked.Increment(ref logs); }; }));
         await e.OnMsgAndWaitAsync(Msg());
-        await Task.Delay(50);
+        await Task.Delay(50, TestContext.Current.CancellationToken);
         var mine = logger.Lines.Where(l => l.Contains("out-to-test")).ToList();
         Assert.Equal(lines, mine.Count);
         if (lines > 0) Assert.Contains($"[chain={id} node=n1] out-to-test", mine[0]);
@@ -185,7 +185,7 @@ public class RuleContextTests
         var count = 0;
         FunctionsNode.Functions.Register("rcCount", (c, m) => { Interlocked.Increment(ref count); c.TellSuccess(m); });
         var e = T.New(T.Id(), T.Chain("t", Enumerable.Range(0, 200).Select(i => Fn("n" + i, "rcCount")), Enumerable.Range(0, 199).Select(i => ($"n{i}", $"n{i + 1}", "Success"))), T.Pooled());
-        await e.OnMsgAndWaitAsync(Msg()).WaitAsync(TimeSpan.FromSeconds(5));
+        await e.OnMsgAndWaitAsync(Msg()).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.Equal(200, count);
         count = 0;
         await T.Run(e, Msg());
@@ -272,7 +272,7 @@ public class RuleContextTests
         ctx.ReloadChild(default, "");
         var dsl = """{"ruleChain":{"id":"t","configuration":{"vars":{"ip":"127.0.0.1"}}},"metadata":{"nodes":[{"id":"s1","type":"groupFilter","configuration":{"nodeIds":"${vars.ip}"}}]}}""";
         ctx = Ctx(dsl);
-        string NodeIds() => string.Join(',', ((Components.Filter.GroupFilterNode)((RuleNodeCtx)ctx.GetNodeById(new("s1"))!).Node).NodeIdList);
+        string NodeIds() => string.Join(',', Assert.IsType<Components.Filter.GroupFilterNode>(((RuleNodeCtx)ctx.GetNodeById(new("s1"))!).Node).NodeIdList);
         Assert.Equal("127.0.0.1", NodeIds());
         ctx.GetNodeById(new("s1"))!.ReloadSelf("""{"id":"s1","type":"groupFilter","configuration":{"nodeIds":"${vars.ip}"}}""");
         Assert.Equal("127.0.0.1", NodeIds());
@@ -295,7 +295,7 @@ public class RuleContextTests
         Assert.ThrowsAny<Exception>(() => ctx.ReloadSelf("{"));
 
         string Ids(RuleChainCtx? chain, string ids) =>
-            string.Join(',', ((Components.Filter.GroupFilterNode)RuleNodeCtx.Init(cfg, chain, null, new RuleNode { Id = "g", Type = "groupFilter", Configuration = new() { ["nodeIds"] = ids } }).Node).NodeIdList);
+            string.Join(',', Assert.IsType<Components.Filter.GroupFilterNode>(RuleNodeCtx.Init(cfg, chain, null, new RuleNode { Id = "g", Type = "groupFilter", Configuration = new() { ["nodeIds"] = ids } }).Node).NodeIdList);
         Assert.Equal("${global.name}", Ids(null, "${global.name}"));
         cfg.Properties.PutValue("name", "lala");
         Assert.Equal("lala", Ids(null, "${global.name}"));
@@ -397,7 +397,7 @@ public class RuleContextTests
     }
 
     // ---- registry ----
-    private class NoConfig : NodeBase { public override string Type => "test/noConfig"; public override INode New() => new NoConfig(); }
+    private sealed class NoConfig : NodeBase { public override string Type => "test/noConfig"; public override INode New() => new NoConfig(); }
     private sealed class HasPtrConfig { public int? Num { get; set; } public string Url { get; set; } = ""; }
     private sealed class HasPtr : NodeBase { public HasPtrConfig Config { get; } = new(); public override string Type => "test/configHasPtr"; public override INode New() => new HasPtr(); }
     private sealed class Inner { public string A { get; set; } = ""; }

@@ -340,7 +340,7 @@ public class NetEndpointTests
         using var c = await Net.Dial(port);
         c.Send("AB\nABCD\n"u8);
         await T.Until(() => raw.Count == 2 && encoded.Count == 2);
-        await Task.Delay(50);
+        await Task.Delay(50, TestContext.Current.CancellationToken);
         Assert.Equal((1, 0), (small.Count, binary.Count));
         ep.Destroy();
     }
@@ -354,7 +354,7 @@ public class NetEndpointTests
         ep.AddRouter(Net.Record("", got));
         await ep.StartAsync();
         using var c = await Net.Dial(port);
-        foreach (var b in (byte[])[0, 3, 1, 2, 3, 0, 1]) { c.Send([b]); await Task.Delay(5); }
+        foreach (var b in (byte[])[0, 3, 1, 2, 3, 0, 1]) { c.Send([b]); await Task.Delay(5, TestContext.Current.CancellationToken); }
         c.Send([9]);
         await T.Until(() => got.Count == 2);
         Assert.Equal(["0003010203", "000109"], got.Select(m => m.GetData()));
@@ -410,7 +410,7 @@ public class NetEndpointTests
         b.Send("{\"deviceId\":\"DEV_B\"}\n"u8);
         await T.Until(() => ep.Sessions.Lookup("DEV_A").Count == 1 && ep.Sessions.Lookup("DEV_B").Count == 1);
         a.Send("{\"deviceId\":\"OTHER\"}\n"u8); // the first resolved key sticks
-        await Task.Delay(100);
+        await Task.Delay(100, TestContext.Current.CancellationToken);
         Assert.Equal((1, 0), (ep.Sessions.Lookup("DEV_A").Count, ep.Sessions.Lookup("OTHER").Count));
         Assert.Equal((1, 0), ep.SendToTarget("DEV_A", "x"u8.ToArray()));
         Assert.Equal("x", await Net.Read(a));
@@ -468,7 +468,7 @@ public class NetClientEndpointTests
         Assert.ThrowsAny<RuleGoException>(() => ep.Send("early"u8.ToArray()));
         await ep.StartAsync();
         Assert.Equal(NodeStatus.Connected, ep.ConnectionStatus().Status);
-        var s = await l.AcceptSocketAsync();
+        var s = await l.AcceptSocketAsync(TestContext.Current.CancellationToken);
         s.Send("hello\n"u8);
         Assert.Equal("reply", await Net.Read(s));
         Assert.Equal("hello", got.Single().GetData());
@@ -477,7 +477,7 @@ public class NetClientEndpointTests
         Assert.Equal("HB", await Net.Read(s));
         s.Dispose();
         await T.Until(() => ep.ConnectionStatus().Status == NodeStatus.Reconnecting);
-        var s2 = await l.AcceptSocketAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        var s2 = await l.AcceptSocketAsync(TestContext.Current.CancellationToken).AsTask().WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         await T.Until(() => ep.ConnectionStatus().Status == NodeStatus.Connected);
         s2.Send("again\n"u8);
         await T.Until(() => got.Count == 2);
@@ -530,9 +530,9 @@ public class NetClientEndpointTests
         udp.AddRouter(Net.Record("", got));
         await udp.StartAsync();
         udp.Send("hi"u8.ToArray());
-        var r = await server.ReceiveAsync().WaitAsync(TimeSpan.FromSeconds(3));
+        var r = await server.ReceiveAsync(TestContext.Current.CancellationToken).AsTask().WaitAsync(TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken);
         Assert.Equal("hi", Encoding.UTF8.GetString(r.Buffer));
-        await server.SendAsync("yo"u8.ToArray(), r.RemoteEndPoint);
+        await server.SendAsync("yo"u8.ToArray(), r.RemoteEndPoint, TestContext.Current.CancellationToken);
         await T.Until(() => got.SingleOrDefault()?.GetData() == "yo");
         await T.Until(() => beats > 0);
         udp.Destroy();
@@ -585,7 +585,7 @@ public class WebSocketEndpointTests
             Assert.Equal(("""{"id":"7","q":"x","type":"1"}""", WebSocketMessageType.Text), await Read(ws));
             await Send(ws, "bin", WebSocketMessageType.Binary);
             Assert.Equal(("""{"id":"7","q":"x","type":"2"}""", WebSocketMessageType.Binary), await Read(ws));
-            await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, null, default);
+            await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, null, TestContext.Current.CancellationToken);
         }
         await T.Until(() => events.Contains(EndpointEvents.Disconnect));
         Assert.Contains(EndpointEvents.Connect, events);
@@ -597,7 +597,7 @@ public class WebSocketEndpointTests
             Assert.Equal(DataTypes.Json, got.Single().DataType);
         }
         using var plain = new HttpClient();
-        Assert.Equal(HttpStatusCode.BadRequest, (await plain.GetAsync($"http://127.0.0.1:{port}/rec")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await plain.GetAsync($"http://127.0.0.1:{port}/rec", TestContext.Current.CancellationToken)).StatusCode);
         await Assert.ThrowsAnyAsync<WebSocketException>(() => Dial(port, "/nope"));
         ep.Destroy();
         T.Del("ws_echo");
@@ -725,7 +725,7 @@ public class WebSocketEndpointTests
         Assert.Equal(NodeStatus.Reconnecting, down.ConnectionStatus().Status);
         down.Destroy();
         Assert.Equal(NodeStatus.Disconnected, down.ConnectionStatus().Status);
-        await Task.Delay(1500);
+        await Task.Delay(1500, TestContext.Current.CancellationToken);
         Assert.Equal(NodeStatus.Disconnected, down.ConnectionStatus().Status); // no retry revived it
     }
 
@@ -749,7 +749,7 @@ public class WebSocketEndpointTests
         Assert.Equal([0xAA, 0xBB, 0xCC], atServer.First(m => m.DataType == DataTypes.Binary).GetBytes());
         Assert.True(calls > 0);
         server.SendToTarget("*", "text"u8.ToArray());
-        await Task.Delay(200);
+        await Task.Delay(200, TestContext.Current.CancellationToken);
         Assert.Empty(atClient); // text frames are filtered out
         c.Destroy();
         Assert.Equal(NodeStatus.Disconnected, c.ConnectionStatus().Status);
@@ -841,23 +841,23 @@ public class SendNodeTests
         var l = new TcpListener(IPAddress.Loopback, port);
         l.Start();
         var node = new NetNode();
-        var accept = l.AcceptSocketAsync();
+        var accept = l.AcceptSocketAsync(TestContext.Current.CancellationToken).AsTask();
         Assert.Equal("Success", (await Net.RunNode(node.New(), new() { ["server"] = $"127.0.0.1:{port}" }, T.Msg("M", "hello"))).Relation);
         using (var s = await accept) Assert.Equal("hello\n", await Net.Read(s));
 
         var n = (NetNode)node.New();
         n.Init(Net.Cfg(), new() { ["server"] = $"127.0.0.1:{port}", ["heartbeatInterval"] = 1 });
-        accept = l.AcceptSocketAsync();
+        accept = l.AcceptSocketAsync(TestContext.Current.CancellationToken).AsTask();
         var bin = T.Msg("M", "", dataType: DataTypes.Binary);
         bin.SetBytes([1, 2, 3]);
         Assert.Equal("Success", (await Net.RunNode(n, bin)).Relation);
         var s1 = await accept;
         var buffer = new byte[16];
-        Assert.Equal(3, await s1.ReceiveAsync(buffer.AsMemory()));
+        Assert.Equal(3, await s1.ReceiveAsync(buffer.AsMemory(), TestContext.Current.CancellationToken));
         Assert.Equal("ping\n", await Net.Read(s1));
         s1.Dispose();
-        accept = l.AcceptSocketAsync();
-        using var s2 = await accept.WaitAsync(TimeSpan.FromSeconds(10)); // heartbeat notices and redials
+        accept = l.AcceptSocketAsync(TestContext.Current.CancellationToken).AsTask();
+        using var s2 = await accept.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken); // heartbeat notices and redials
         n.Destroy();
         l.Stop();
         Assert.Equal("Failure", (await Net.RunNode(node.New(), new() { ["server"] = "127.0.0.1:1", ["connectTimeout"] = 1 }, T.Msg("M", "x"))).Relation);
@@ -921,14 +921,14 @@ public class SendNodeTests
         else
         {
             var ws = new ClientWebSocket();
-            await ws.ConnectAsync(new($"ws://127.0.0.1:{port}/ws"), default);
-            await ws.SendAsync("""{"deviceId":"D1"}"""u8.ToArray(), WebSocketMessageType.Text, true, default);
+            await ws.ConnectAsync(new($"ws://127.0.0.1:{port}/ws"), TestContext.Current.CancellationToken);
+            await ws.SendAsync("""{"deviceId":"D1"}"""u8.ToArray(), WebSocketMessageType.Text, true, TestContext.Current.CancellationToken);
             read = async () => { var b = new byte[100]; var r = await ws.ReceiveAsync(b, new CancellationTokenSource(3000).Token); return Encoding.UTF8.GetString(b, 0, r.Count); };
         }
         async Task<(RuleMsg Msg, Exception? Err, string Relation)> Push(string to) => await T.Run(e, T.Msg("M", "cmd", T.Md(("to", to)), DataTypes.Text), Options.StartNode("push"));
         var end = Environment.TickCount64 + 5000;
         var first = await Push("D1");
-        while (first.Relation != "Success" && Environment.TickCount64 < end) { await Task.Delay(50); first = await Push("D1"); }
+        while (first.Relation != "Success" && Environment.TickCount64 < end) { await Task.Delay(50, TestContext.Current.CancellationToken); first = await Push("D1"); }
         Assert.True(first.Relation == "Success", first.Err?.Message);
         Assert.StartsWith("cmd", await read());
         Assert.Equal("Success", (await Push("*")).Relation);
@@ -977,12 +977,12 @@ public sealed class MqttTests : IAsyncLifetime
         Assert.Contains("not connected", (await Assert.ThrowsAnyAsync<RuleGoException>(() => c.PublishAsync("a/1/b", 0, []))).Message);
         await StartBroker();
         await T.Until(() => c.IsConnected, 15000);
-        await Task.Delay(200);
+        await Task.Delay(200, TestContext.Current.CancellationToken);
         await c.PublishAsync("a/2/b", 1, "z"u8.ToArray());
         await T.Until(() => got.Count == 2);
         await c.UnregisterHandlerAsync("a/+/b");
         await c.PublishAsync("a/2/b", 1, "z"u8.ToArray());
-        await Task.Delay(200);
+        await Task.Delay(200, TestContext.Current.CancellationToken);
         Assert.Equal(2, got.Count);
         c.Dispose();
         Assert.StartsWith("rulego/", _clients.First());
@@ -1018,7 +1018,7 @@ public sealed class MqttTests : IAsyncLifetime
         await T.Until(() => got.Count == 3);
         ep.RemoveRouter(id);
         await c.PublishAsync("late/x", 1, "2"u8.ToArray());
-        await Task.Delay(200);
+        await Task.Delay(200, TestContext.Current.CancellationToken);
         Assert.Equal(3, got.Count);
         ep.Destroy();
         T.Del("mqtt_echo");
@@ -1082,9 +1082,9 @@ public sealed class MqttTests : IAsyncLifetime
         await T.Until(() => ep.ConnectionStatus().Status == NodeStatus.Connected, 15000);
 
         using var c = await MqttClientWrapper.ConnectAsync(Conf(), TimeSpan.FromSeconds(4));
-        for (var i = 0; i < 50 && Interlocked.Read(ref processed) == 0; i++) { await c.PublishAsync("device/1", 1, "x"u8.ToArray()); await Task.Delay(100); }
+        for (var i = 0; i < 50 && Interlocked.Read(ref processed) == 0; i++) { await c.PublishAsync("device/1", 1, "x"u8.ToArray()); await Task.Delay(100, TestContext.Current.CancellationToken); }
         Assert.True(Interlocked.Read(ref processed) > 0); // resubscribed after the reconnect
-        var flood = Task.Run(async () => { for (var i = 0; i < 200; i++) await c.PublishAsync("device/2", 0, "y"u8.ToArray()); });
+        var flood = Task.Run(async () => { for (var i = 0; i < 200; i++) await c.PublishAsync("device/2", 0, "y"u8.ToArray()); }, TestContext.Current.CancellationToken);
         var sw = System.Diagnostics.Stopwatch.StartNew();
         ep.Destroy();
         Assert.True(sw.Elapsed < TimeSpan.FromSeconds(5));
@@ -1365,7 +1365,7 @@ public class EmailTests
                 else if (line == "QUIT") { await w.WriteLineAsync("221 bye"); return; }
                 else await w.WriteLineAsync("250 ok");
             }
-        });
+        }, TestContext.Current.CancellationToken);
         var r = await Net.RunNode(new SendEmailNode(), new()
         {
             ["smtpHost"] = "127.0.0.1", ["smtpPort"] = port, ["username"] = "u", ["password"] = "p",
@@ -1392,9 +1392,10 @@ public class SshTests
     [Fact]
     public async Task RunsCommandsWithPrivateKey()
     {
-        Assert.SkipUnless(File.Exists("/usr/sbin/sshd") && File.Exists("/usr/bin/ssh-keygen"), "sshd not installed");
+        Assert.SkipUnless(!OperatingSystem.IsWindows() && File.Exists("/usr/sbin/sshd") && File.Exists("/usr/bin/ssh-keygen"), "sshd not installed");
+        if (OperatingSystem.IsWindows()) return;
         var dir = Directory.CreateTempSubdirectory("rulego-ssh").FullName;
-        foreach (var k in (string[])["host", "user"]) await Start("/usr/bin/ssh-keygen", "-q", "-t", "rsa", "-m", "PEM", "-N", "", "-f", $"{dir}/{k}").WaitForExitAsync();
+        foreach (var k in (string[])["host", "user"]) await Start("/usr/bin/ssh-keygen", "-q", "-t", "rsa", "-m", "PEM", "-N", "", "-f", $"{dir}/{k}").WaitForExitAsync(TestContext.Current.CancellationToken);
         File.Copy($"{dir}/user.pub", $"{dir}/auth");
         File.SetUnixFileMode($"{dir}/auth", UnixFileMode.UserRead | UnixFileMode.UserWrite);
         var port = Net.Port();
@@ -1403,7 +1404,7 @@ public class SshTests
         try
         {
             var end = Environment.TickCount64 + 5000;
-            while (Environment.TickCount64 < end) { try { (await Net.Dial(port)).Dispose(); break; } catch (SocketException) { await Task.Delay(50); } }
+            while (Environment.TickCount64 < end) { try { (await Net.Dial(port)).Dispose(); break; } catch (SocketException) { await Task.Delay(50, TestContext.Current.CancellationToken); } }
             Configuration C(string cmd, object? key = null) => new() { ["host"] = "127.0.0.1", ["port"] = port, ["username"] = Environment.UserName, ["password"] = "", ["certKeyFile"] = key ?? $"{dir}/user", ["cmd"] = cmd };
             var r = await Net.RunNode(new SshNode(), C("echo ${metadata.x}; echo err >&2"), T.Msg("M", "{}", T.Md(("x", "hello"))));
             Assert.True(r.Relation == "Success", r.Err?.ToString());
@@ -1436,7 +1437,9 @@ public class SshTests
     private static string EncryptedPem(System.Security.Cryptography.RSA rsa, string pass)
     {
         var iv = System.Security.Cryptography.RandomNumberGenerator.GetBytes(16);
+#pragma warning disable CA5351 // The legacy format being tested derives its key with MD5.
         var key = System.Security.Cryptography.MD5.HashData([.. Encoding.UTF8.GetBytes(pass), .. iv[..8]]);
+#pragma warning restore CA5351
         using var aes = System.Security.Cryptography.Aes.Create();
         aes.Key = key;
         var body = Convert.ToBase64String(aes.EncryptCbc(rsa.ExportRSAPrivateKey(), iv), Base64FormattingOptions.InsertLineBreaks).Replace("\r\n", "\n");

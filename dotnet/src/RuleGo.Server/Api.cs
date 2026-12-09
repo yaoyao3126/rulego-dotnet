@@ -15,7 +15,7 @@ namespace RuleGo.Server;
 public sealed class RuleGoAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder, ServerConfig config)
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
-    public const string Scheme_ = "RuleGo";
+    public const string SchemeName = "RuleGo";
 
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {

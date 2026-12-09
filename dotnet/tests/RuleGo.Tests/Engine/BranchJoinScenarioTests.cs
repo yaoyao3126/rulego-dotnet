@@ -92,7 +92,7 @@ public class BranchJoinScenarioTests
         var e = T.New(id, T.Chain(id, [Delay("z_first", 20), Delay("y_second", 30), T.Js("x_third")], T.Success(("z_first", "y_second"), ("y_second", "x_third"))), T.Pooled());
         var done = new TaskCompletionSource<RuleChainRunSnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
         e.OnMsg(T.Msg("T", "{}"), Options.OnRuleChainCompleted((_, s) => done.TrySetResult(s)));
-        var snap = await done.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var snap = await done.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.Equal(["z_first", "y_second", "x_third"], snap.Logs.Select(l => l.Id));
         Assert.True(snap.Logs.Zip(snap.Logs.Skip(1)).All(p => p.First.StartTs <= p.Second.StartTs));
         var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -109,7 +109,7 @@ public class BranchJoinScenarioTests
         var started = Environment.TickCount64;
         await e.OnMsgAndWaitAsync(T.Msg("TEST", $$"""{"temperature":{{temperature}}}""", T.Md(("originalKey", "v"))),
             Options.OnEnd((c, m, err, rel) => ends.Enqueue((c!.GetSelfId(), m, err, rel))));
-        await Task.Delay(100);
+        await Task.Delay(100, TestContext.Current.CancellationToken);
         T.Del(id);
         // Exactly one completion, from the join, well before its 5s timeout.
         if (expected.StartsWith('@'))

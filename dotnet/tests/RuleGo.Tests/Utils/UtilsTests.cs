@@ -287,6 +287,7 @@ public class UtilsTests
         Assert.Equal("field age: expected integer, got string", Assert.ThrowsAny<RuleGoException>(() => s.Validate(new Dict { ["name"] = "J", ["age"] = "30" })).Message);
     }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822", Justification = "Scripts call it on the registered instance.")]
     private sealed class Tool { public string Query(string id) => "result:" + id; }
 
     [Fact]
@@ -697,7 +698,7 @@ public class UtilsTests
                 if (c.Response.StatusCode == 200) await c.Response.OutputStream.WriteAsync("REMOTE"u8.ToArray());
                 c.Response.Close();
             }
-        });
+        }, TestContext.Current.CancellationToken);
         var b = $"http://127.0.0.1:{port}";
         env["url"] = b + "/ok";
         Assert.Equal("REMOTE", Run("${include(url)}"));
@@ -772,7 +773,7 @@ public class UtilsTests
 }
 
 [CollectionDefinition(nameof(GlobalStateTests), DisableParallelization = true)]
-public sealed class GlobalStateCollection;
+public sealed class GlobalStateDefinition;
 
 /// <summary>Tests that replace process-wide state; they run alone so no other test sees the replacement.</summary>
 [Collection(nameof(GlobalStateTests))]

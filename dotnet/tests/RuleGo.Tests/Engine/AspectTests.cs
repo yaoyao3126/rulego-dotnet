@@ -170,14 +170,14 @@ public class AspectTests
         void Two() { e.OnMsg(T.Msg("T", "{}")); e.OnMsg(T.Msg("T", "{}")); }
         void Check() { var m = e.GetMetrics()!.Get(); Assert.Equal((0L, 2L, 2L, 4L), (m.Current, m.Total, m.Failed, m.Success)); }
         Two();
-        await Task.Delay(50);
+        await Task.Delay(50, TestContext.Current.CancellationToken);
         Assert.Equal(2, e.GetMetrics()!.Current);
-        await Task.Delay(500);
+        await Task.Delay(500, TestContext.Current.CancellationToken);
         Check();
         e.GetMetrics()!.Reset();
         Assert.Equal((0L, 0L, 0L), (e.GetMetrics()!.Total, e.GetMetrics()!.Failed, e.GetMetrics()!.Success));
         Two();
-        await Task.Delay(500);
+        await Task.Delay(500, TestContext.Current.CancellationToken);
         Check();
         e.Reload();
         Check();
@@ -195,7 +195,7 @@ public class AspectTests
         Assert.Equal(3, runs);
         Assert.Contains("skip fallback error", (await T.Run(e, T.Msg("T", "{}"))).Err!.Message);
         Assert.Equal(3, runs);
-        await Task.Delay(1200);
+        await Task.Delay(1200, TestContext.Current.CancellationToken);
         await T.Run(e, T.Msg("T", "{}"));
         Assert.Equal(4, runs);
         for (var i = 0; i < 2; i++) await T.Run(e, T.Msg("T", "{}"));

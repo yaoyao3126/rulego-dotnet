@@ -1,0 +1,29 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{cs,csx}]
+indent_style = space
+indent_size = 4
+
+[*.{csproj,props,targets,slnx,json,xml,yml,yaml}]
+indent_style = space
+indent_size = 2
+
+# Analyzers run at AnalysisLevel latest-recommended with warnings as errors (Directory.Build.props).
+# Each rule turned off below says why; everything else is fixed, not silenced.
+[*.cs]
+# The public API keeps RuleGo's Go names (New, Get, Stop, End, Case, ...) so the port reads like the original and its
+# documentation. CA1716 guards against clashes with Visual Basic keywords; this library has no VB consumers.
+dotnet_diagnostic.CA1716.severity = none
+
+[tests/**.cs]
+# Test names read as sentences: Method_Condition_Result.
+dotnet_diagnostic.CA1707.severity = none
+# Performance advice (cache constant arrays, prefer concrete types) buys nothing in a test that runs once.
+dotnet_diagnostic.CA1861.severity = none
+dotnet_diagnostic.CA1859.severity = none

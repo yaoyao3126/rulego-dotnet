@@ -42,7 +42,7 @@ public class TransportPathTests
             // A raw unix client gets the reply.
             using (var s = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified))
             {
-                await s.ConnectAsync(new UnixDomainSocketEndPoint(path));
+                await s.ConnectAsync(new UnixDomainSocketEndPoint(path), TestContext.Current.CancellationToken);
                 s.Send("from-socket\n"u8);
                 Assert.Equal("ack\n", await Net.Read(s));
             }
@@ -96,7 +96,7 @@ public class TransportPathTests
                     }
                 }
             }
-        });
+        }, TestContext.Current.CancellationToken);
         var conf = new Configuration
         {
             // The target name does not resolve: a reply can only come from the proxy.

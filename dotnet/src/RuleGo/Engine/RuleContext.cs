@@ -215,7 +215,7 @@ public sealed class DefaultRuleContext : IRuleContext
 
     public RuleMsg NewMsg(string msgType, Metadata? metadata, string data) => RuleMsg.New(0, msgType, DataTypes.Json, metadata, data);
     public string GetSelfId() => Self?.GetNodeId().Id ?? "";
-    public void SetOnAllNodeCompleted(Action? f) => AllNodeCompleted = f;
+    public void SetOnAllNodeCompleted(Action? onAllNodeCompleted) => AllNodeCompleted = onAllNodeCompleted;
     public RuleMsg? GetOut() => _out;
     public Exception? GetErr() => Err;
     public string[]? GetRelationTypes() => RelationTypeList;
@@ -294,7 +294,7 @@ public sealed class DefaultRuleContext : IRuleContext
         };
     }
 
-    private Exception? WrapEndErr(Exception? err) => err is null ? null : Errors.Wrap($"chain={_chain?.Id.Id} node={GetSelfId()}", err);
+    private RuleGoException? WrapEndErr(Exception? err) => err is null ? null : Errors.Wrap($"chain={_chain?.Id.Id} node={GetSelfId()}", err);
 
     public Task DoOnEnd(RuleMsg msg, Exception? err, string relationType)
     {
@@ -374,7 +374,7 @@ public sealed class DefaultRuleContext : IRuleContext
     }
 
     public bool IsDebugMode => Volatile.Read(ref _debugOverride) switch { 1 => true, -1 => false, _ => Self?.IsDebugMode ?? false };
-    public void SetDebugMode(bool on) => Volatile.Write(ref _debugOverride, on ? 1 : -1);
+    public void SetDebugMode(bool debugMode) => Volatile.Write(ref _debugOverride, debugMode ? 1 : -1);
 
     public void SetSkipTellNext(bool skip)
     {

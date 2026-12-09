@@ -12,7 +12,7 @@ public partial class ComponentReplayTests
         Task Set(IRuleContext c, RuleMsg m, string data, string type = DataTypes.Json) { m.DataType = type; m.SetData(data); return c.TellSuccess(m); }
         Task Count(IRuleContext c, RuleMsg m, bool breaks)
         {
-            int.TryParse(m.Metadata.GetValue("count"), out var n);
+            var n = int.TryParse(m.Metadata.GetValue("count"), out var count) ? count : 0;
             m.Metadata.PutValue("count", $"{++n}");
             m.SetData($"{n}");
             if (breaks && n == 2) m.Metadata.PutValue("_break", "1");

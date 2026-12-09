@@ -161,12 +161,12 @@ public class TypesTests
         Assert.NotNull(await l.TryLockAsync(Bg, "k2", TimeSpan.FromMinutes(1)));
         Assert.True(Errors.Is(await Record.ExceptionAsync(() => l.UnlockAsync(Bg, "k1", "wrong")), Errors.LockNotHeld));
         var waiting = l.LockAsync(Bg, "k1", TimeSpan.FromMinutes(1));
-        await Task.Delay(100);
+        await Task.Delay(100, TestContext.Current.CancellationToken);
         Assert.False(waiting.IsCompleted);
         await l.UnlockAsync(Bg, "k1", t1!);
-        Assert.NotEqual(t1, await waiting.WaitAsync(TimeSpan.FromSeconds(2)));
+        Assert.NotEqual(t1, await waiting.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken));
         Assert.NotNull(await l.TryLockAsync(Bg, "short", TimeSpan.FromMilliseconds(30)));
-        await Task.Delay(60);
+        await Task.Delay(60, TestContext.Current.CancellationToken);
         Assert.NotNull(await l.TryLockAsync(Bg, "short", TimeSpan.FromMinutes(1)));
         Assert.NotEmpty(await l.LockWithRetryAsync(Bg, "r", TimeSpan.FromMinutes(1), TimeSpan.FromMilliseconds(5), 3));
         await Assert.ThrowsAnyAsync<Exception>(() => l.LockWithRetryAsync(Bg, "r", TimeSpan.FromMinutes(1), TimeSpan.FromMilliseconds(5), 2));
@@ -242,7 +242,7 @@ public class TypesTests
         var r1 = g1.RunAsync(h1.Context, () => { Interlocked.Increment(ref p1); return Task.CompletedTask; }, () => Interlocked.Increment(ref d1));
         await T.Until(() => g1.IsActive);
         var r2 = g2.RunAsync(h2.Context, () => { Interlocked.Increment(ref p2); return Task.CompletedTask; }, null);
-        await Task.Delay(500);
+        await Task.Delay(500, TestContext.Current.CancellationToken);
         Assert.Equal((1, 0, true, false), (p1, p2, g1.IsActive, g2.IsActive));
         h1.Cancel();
         await r1;

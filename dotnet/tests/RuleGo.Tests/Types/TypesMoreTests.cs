@@ -31,7 +31,7 @@ public class TypesMoreTests
         var (late, early, plain) = (new Every(200), new Every(100), new OrderOnly(50));
         var list = new AspectList([late, plain, early]);
         Assert.Equal([plain, early, late], list.Items);
-        void Check<TA>() where TA : IAspect { var a = list.Of<TA>(); Assert.Equal(2, a.Length); Assert.Same(early, a[0]); }
+        void Check<TA>() where TA : class, IAspect { var a = list.Of<TA>(); Assert.Equal(2, a.Length); Assert.Same(early, a[0]); }
         Check<IAroundAspect>(); Check<IBeforeAspect>(); Check<IAfterAspect>();
         Check<IStartAspect>(); Check<IEndAspect>(); Check<ICompletedAspect>();
         Check<IOnChainBeforeInitAspect>(); Check<IOnNodeBeforeInitAspect>(); Check<IOnCreatedAspect>(); Check<IOnReloadAspect>(); Check<IOnDestroyAspect>();
@@ -106,7 +106,7 @@ public class TypesMoreTests
         var pool = new WorkerPool();
         var done = new TaskCompletionSource();
         pool.Submit(() => { done.SetResult(); return Task.CompletedTask; });
-        await done.Task.WaitAsync(TimeSpan.FromSeconds(1));
+        await done.Task.WaitAsync(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
         pool.Release();
     }
 
@@ -162,7 +162,7 @@ public class TypesMoreTests
         Assert.Same(cache, c.Cache);
         var done = new TaskCompletionSource();
         c.Pool!.Submit(() => { done.SetResult(); return Task.CompletedTask; });
-        await done.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        await done.Task.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
         c.Pool.Release();
 
         foreach (var mode in (string[])[RunLogModes.Off, RunLogModes.Summary, RunLogModes.Detail, ""]) Assert.Equal(mode, new Config { RunLogMode = mode }.RunLogMode);

@@ -108,7 +108,7 @@ public class LifecycleTests
         var e = Engine("lcSlow");
         var done = 0;
         for (var i = 0; i < 3; i++) e.OnMsg(Msg(), Options.OnEnd((_, _, err, r) => { if (err is null && r == "Success") Interlocked.Increment(ref done); }));
-        await Task.Delay(300);
+        await Task.Delay(300, TestContext.Current.CancellationToken);
         Assert.True(e.Shutdown.ActiveOperations > 0);
         var elapsed = await Stop(e, 8000);
         Assert.InRange(elapsed.TotalSeconds, 1, 5);
@@ -122,7 +122,7 @@ public class LifecycleTests
         var e = Engine("lcVerySlow");
         (Exception? Err, string Rel)? end = null;
         e.OnMsg(Msg(), Options.OnEnd((_, _, err, r) => end = (err, r)));
-        await Task.Delay(100);
+        await Task.Delay(100, TestContext.Current.CancellationToken);
         var elapsed = await Stop(e, 1000);
         Assert.InRange(elapsed.TotalMilliseconds, 950, 2000);
         await T.Until(() => end is not null);
@@ -137,7 +137,7 @@ public class LifecycleTests
         var e = Engine("lcUserAware");
         (Exception? Err, string Rel)? end = null;
         e.OnMsg(Msg(), Options.WithContext(Context.Background.WithValue("user_key", "v")), Options.OnEnd((_, _, err, r) => end = (err, r)));
-        await Task.Delay(200);
+        await Task.Delay(200, TestContext.Current.CancellationToken);
         Assert.InRange((await Stop(e, 1000)).TotalMilliseconds, 950, 2000);
         await T.Until(() => end is not null);
         Assert.Equal("Failure", end!.Value.Rel);
@@ -150,7 +150,7 @@ public class LifecycleTests
         var e = Engine("lc500");
         string? rel = null;
         e.OnMsg(Msg(), Options.OnEnd((_, _, _, r) => rel = r));
-        await Task.Delay(100);
+        await Task.Delay(100, TestContext.Current.CancellationToken);
         Assert.InRange((await Stop(e, 2000)).TotalMilliseconds, 300, 1500);
         Assert.Equal("Success", rel);
     }
@@ -175,16 +175,16 @@ public class LifecycleTests
     {
         var e = Engine("lc500");
         for (var i = 0; i < 3; i++) e.OnMsg(Msg());
-        await Task.Delay(100);
+        await Task.Delay(100, TestContext.Current.CancellationToken);
         var stop = Stop(e, 3000);
-        var reload = Task.Run(() => { try { e.ReloadSelf(Fn("lc500")); } catch (RuleGoException) { } });
-        await Task.WhenAll(stop, reload).WaitAsync(TimeSpan.FromSeconds(8));
+        var reload = Task.Run(() => { try { e.ReloadSelf(Fn("lc500")); } catch (RuleGoException) { } }, TestContext.Current.CancellationToken);
+        await Task.WhenAll(stop, reload).WaitAsync(TimeSpan.FromSeconds(8), TestContext.Current.CancellationToken);
         Assert.True(e.IsShuttingDown);
 
         for (var attempt = 0; attempt < 30; attempt++)
         {
             var x = Engine("lcFast");
-            var send = Task.Run(() => x.OnMsg(Msg()));
+            var send = Task.Run(() => x.OnMsg(Msg()), TestContext.Current.CancellationToken);
             var elapsed = await Stop(x, 2000);
             await send;
             Assert.True(elapsed < TimeSpan.FromMilliseconds(1800), $"active counter leaked: {elapsed}");
@@ -198,9 +198,9 @@ public class LifecycleTests
         var e = Engine("lc500");
         string? rel = null;
         e.OnMsg(Msg(), Options.OnEnd((_, _, _, r) => rel = r));
-        await Task.Delay(100);
+        await Task.Delay(100, TestContext.Current.CancellationToken);
         var sw = Stopwatch.StartNew();
-        var reload = Task.Run(() => e.ReloadSelf(Fn("lcFast")));
+        var reload = Task.Run(() => e.ReloadSelf(Fn("lcFast")), TestContext.Current.CancellationToken);
         await T.Until(() => e.GetReloadWaitersStats().IsReloading);
         // Sent mid-reload: must wait, then run on the new chain.
         var during = Enumerable.Range(0, 3).Select(_ => T.Run(e, Msg())).ToArray();
@@ -219,9 +219,9 @@ public class LifecycleTests
     {
         var e = Engine("lc15s");
         e.OnMsg(Msg());
-        await Task.Delay(200);
+        await Task.Delay(200, TestContext.Current.CancellationToken);
         var sw = Stopwatch.StartNew();
-        await Task.Run(() => e.ReloadSelf(Fn("lc15s")));
+        await Task.Run(() => e.ReloadSelf(Fn("lc15s")), TestContext.Current.CancellationToken);
         Assert.InRange(sw.Elapsed.TotalSeconds, 9, 12);
     }
 
@@ -231,8 +231,8 @@ public class LifecycleTests
         var e = new RuleEngine(T.Id(), Fn("lc500"), Options.WithConfig(T.Config(c => c.Logger = null)), Options.WithMaxReloadWaiters(5));
         Assert.Equal((5L, 0L, false), e.GetReloadWaitersStats());
         e.OnMsg(Msg());
-        await Task.Delay(50);
-        var reload = Task.Run(() => e.ReloadSelf(Fn("lcFast")));
+        await Task.Delay(50, TestContext.Current.CancellationToken);
+        var reload = Task.Run(() => e.ReloadSelf(Fn("lcFast")), TestContext.Current.CancellationToken);
         await T.Until(() => e.GetReloadWaitersStats().IsReloading);
         var results = await Task.WhenAll(Enumerable.Range(0, 10).Select(_ => T.Run(e, Msg())));
         Assert.Equal(5, results.Count(r => Errors.Is(r.Err, Errors.EngineReloadBackpressureLimit)));
@@ -242,8 +242,8 @@ public class LifecycleTests
 
         var off = new RuleEngine(T.Id(), Fn("lc100"), Options.WithConfig(T.Config(c => c.Logger = null)), Options.WithMaxReloadWaiters(0));
         off.OnMsg(Msg());
-        await Task.Delay(20);
-        var r2 = Task.Run(() => off.ReloadSelf(Fn("lcFast")));
+        await Task.Delay(20, TestContext.Current.CancellationToken);
+        var r2 = Task.Run(() => off.ReloadSelf(Fn("lcFast")), TestContext.Current.CancellationToken);
         var all = await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => T.Run(off, Msg())));
         Assert.All(all, r => Assert.Equal("Success", r.Relation));
         await r2;

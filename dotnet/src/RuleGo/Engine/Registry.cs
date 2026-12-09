@@ -79,11 +79,11 @@ public sealed class RuleComponentRegistry : IComponentRegistry
         }
     }
 
-    public INode NewNode(string componentType)
+    public INode NewNode(string nodeType)
     {
         INode? node;
         lock (_lock)
-            if (!_components.TryGetValue(componentType, out node)) throw new RuleGoException($"component not found. componentType={componentType}");
+            if (!_components.TryGetValue(nodeType, out node)) throw new RuleGoException($"component not found. componentType={nodeType}");
         return node.New();
     }
 
@@ -106,10 +106,10 @@ public sealed class CustomComponentRegistry(IComponentRegistry defaults, ICompon
     public void RegisterPlugin(string name, string file) => custom.RegisterPlugin(name, file);
     public void Unregister(string componentType) => custom.Unregister(componentType);
 
-    public INode NewNode(string type)
+    public INode NewNode(string nodeType)
     {
-        try { return defaults.NewNode(type); }
-        catch (RuleGoException) { return custom.NewNode(type); }
+        try { return defaults.NewNode(nodeType); }
+        catch (RuleGoException) { return custom.NewNode(nodeType); }
     }
 
     public Dictionary<string, INode> GetComponents()

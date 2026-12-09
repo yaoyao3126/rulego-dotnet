@@ -324,7 +324,7 @@ public sealed class RuleEngine : IRuleEngine
         return msg;
     }
 
-    public void SetMaxReloadWaiters(long max) { if (max >= 0) Interlocked.Exchange(ref _maxReloadWaiters, max); }
+    public void SetMaxReloadWaiters(long maxWaiters) { if (maxWaiters >= 0) Interlocked.Exchange(ref _maxReloadWaiters, maxWaiters); }
     public (long Max, long Current, bool IsReloading) GetReloadWaitersStats() =>
         (Interlocked.Read(ref _maxReloadWaiters), Interlocked.Read(ref _reloadWaiters), _shutdown.IsReloading);
 

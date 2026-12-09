@@ -29,7 +29,7 @@ public class LockerMoreTests
         var l = new LocalLocker();
         var token = (await l.TryLockAsync(Bg, "k", TimeSpan.FromMilliseconds(50)))!;
         Assert.True(await l.RenewAsync(Bg, "k", token, TimeSpan.FromMilliseconds(200)));
-        await Task.Delay(60);
+        await Task.Delay(60, TestContext.Current.CancellationToken);
         Assert.Null(await l.TryLockAsync(Bg, "k", TimeSpan.FromMilliseconds(50)));
         Assert.False(await l.RenewAsync(Bg, "k", "wrong-token", TimeSpan.FromMilliseconds(100)));
     }
@@ -42,7 +42,7 @@ public class LockerMoreTests
         var demoted = 0;
         var run = g.RunAsync(h.Context, () => Task.CompletedTask, () => Interlocked.Increment(ref demoted));
         await T.Until(() => g.IsActive);
-        await Task.Delay(400);
+        await Task.Delay(400, TestContext.Current.CancellationToken);
         Assert.True(g.IsActive);
         Assert.Equal(0, demoted);
         h.Cancel();
@@ -96,7 +96,7 @@ public class LockerMoreTests
             var l = new LocalLocker();
             for (var i = 0; i < 100; i++) await l.TryLockAsync(Bg, $"k{i}", TimeSpan.FromMilliseconds(30));
             Assert.Equal(100, l.Count);
-            await Task.Delay(60);
+            await Task.Delay(60, TestContext.Current.CancellationToken);
             Assert.NotNull(await l.TryLockAsync(Bg, "trigger", TimeSpan.FromMinutes(1)));
             Assert.Equal(1, l.Count);
         }

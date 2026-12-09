@@ -10,17 +10,17 @@ public sealed class EndpointAspect : IOnCreatedAspect, IOnReloadAspect, IOnDestr
     public int Order => 900;
     public IAspect New() => new EndpointAspect();
 
-    public void OnCreated(INodeCtx ctx) { if (ctx is IChainCtx chain) Apply(chain); }
+    public void OnCreated(INodeCtx chainCtx) { if (chainCtx is IChainCtx chain) Apply(chain); }
 
     public void OnReload(INodeCtx parentCtx, INodeCtx ctx) { if (ctx is IChainCtx chain) Apply(chain); }
 
-    public void OnDestroy(INodeCtx ctx)
+    public void OnDestroy(INodeCtx chainCtx)
     {
         lock (_lock)
         {
             foreach (var (id, ep) in _endpoints)
             {
-                (ctx as IChainCtx)?.ResourceRegistry.Unregister(id);
+                (chainCtx as IChainCtx)?.ResourceRegistry.Unregister(id);
                 ep.Destroy();
             }
             _endpoints.Clear();

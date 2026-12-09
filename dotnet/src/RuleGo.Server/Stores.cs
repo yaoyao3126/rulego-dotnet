@@ -11,10 +11,12 @@ public sealed class ChainMeta
 
 public sealed class ChainIndex { public Dictionary<string, ChainMeta> Rules { get; set; } = []; }
 
-public sealed record Page<T>([property: JsonName("total")] int Total, [property: JsonName("page")] int PageNo, [property: JsonName("size")] int Size, List<T> Items)
+public sealed record Page<T>([property: JsonName("total")] int Total, [property: JsonName("page")] int PageNo, [property: JsonName("size")] int Size, List<T> Items);
+
+public static class Page
 {
     /// <summary>Slices safely: out-of-range pages are empty, page 0 means everything.</summary>
-    public static Page<T> Of(IReadOnlyCollection<T> all, int page, int size) =>
+    public static Page<T> Of<T>(IReadOnlyCollection<T> all, int page, int size) =>
         new(all.Count, page, size, [.. page <= 0 ? all : all.Skip((int)Math.Min((long)(page - 1) * Math.Max(0, size), int.MaxValue)).Take(Math.Max(0, size))]);
 }
 
@@ -107,7 +109,7 @@ public sealed class ChainStore
             try { if (Names.IsValid(m.Id) && Get(m.Id) is { } dsl) list.Add(GoJson.Deserialize<RuleChain>(dsl)); }
             catch (RuleGoException) { }
         }
-        return Page<RuleChain>.Of([.. list.OrderByDescending(c => Str.ToString(c.Info.GetAdditionalInfo("updateTime")), StringComparer.Ordinal)], page, size);
+        return Page.Of<RuleChain>([.. list.OrderByDescending(c => Str.ToString(c.Info.GetAdditionalInfo("updateTime")), StringComparer.Ordinal)], page, size);
     }
 }
 
@@ -143,7 +145,7 @@ public sealed class RunLogStore(string dir)
         if (!Directory.Exists(root)) return new(0, page, size, []);
         var files = Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories).Where(f => !f.EndsWith(".tmp", StringComparison.Ordinal))
             .OrderByDescending(Path.GetFileName, StringComparer.Ordinal).ToList();
-        var p = Page<string>.Of(files, page, size);
+        var p = Page.Of<string>(files, page, size);
         return new(p.Total, page, size, [.. p.Items.Select(f => GoJson.Parse(File.ReadAllBytes(f)))]);
     }
 
@@ -184,7 +186,7 @@ public sealed class SharedNodeStore(string dir)
         ChainStore.AtomicWrite(FileOf(kind, def.Id), GoJson.Serialize(GoJson.Parse(body), indent: true));
     }
     public void Delete(string kind, string id) { Get(kind, id); File.Delete(FileOf(kind, id)); }
-    public Page<object?> List(string kind, string keywords, int page, int size) => Page<object?>.Of([.. All(kind).Select(GoJson.Parse).Where(o =>
+    public Page<object?> List(string kind, string keywords, int page, int size) => Page.Of<object?>([.. All(kind).Select(GoJson.Parse).Where(o =>
         keywords.Length == 0 || (o is Dict d && (Str.ToString(d.GetValueOrDefault("name")).Contains(keywords, StringComparison.Ordinal) || Str.ToString(d.GetValueOrDefault("id")).Contains(keywords, StringComparison.Ordinal))))], page, size);
 }
 

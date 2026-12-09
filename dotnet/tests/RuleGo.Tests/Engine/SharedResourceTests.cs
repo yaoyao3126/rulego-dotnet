@@ -97,8 +97,8 @@ public class SharedResourceTests
                 await c.StopAsync();
             }
             catch (RuleGoException) { }
-        });
-        await deploy.WaitAsync(TimeSpan.FromSeconds(5));
+        }, TestContext.Current.CancellationToken);
+        await deploy.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         e = new RuleEngine(T.Id(), EpChain("inj", [ConnEp("ep1", "standalone")], js), Options.WithConfig(Cfg()));
         Assert.Equal("standalone", Ep(e, "ep1").Shared.Get().Addr);
@@ -116,7 +116,7 @@ public class SharedResourceTests
     });
 
     private static string Node(string id, string server) => $$$"""{"id":"{{{id}}}","type":"test/conn","configuration":{"server":"{{{server}}}"}}""";
-    private static ConnNode Get(IRuleEngine e, string id) => (ConnNode)((RuleNodeCtx)e.RootRuleChainCtx!.GetNodeById(new(id))!).Node;
+    private static ConnNode Get(IRuleEngine e, string id) => Assert.IsType<ConnNode>(((RuleNodeCtx)e.RootRuleChainCtx!.GetNodeById(new(id))!).Node);
     private static RuleEngine Chain(Config c, params string[] nodes) => new(T.Id(), T.Chain("c", nodes, []), Options.WithConfig(c));
 
     // ---- SharedNode ----
@@ -149,7 +149,7 @@ public class SharedResourceTests
         for (var i = 0; i < 5; i++) Assert.ThrowsAny<RuleGoException>(() => f.Get());
         Assert.Equal(1, fails); // inside the retry window the cached failure answers
         Assert.Equal((NodeStatus.Reconnecting, "down"), (f.ConnectionStatus().Status, f.ConnectionStatus().Message));
-        await Task.Delay(250);
+        await Task.Delay(250, TestContext.Current.CancellationToken);
         Assert.ThrowsAny<RuleGoException>(() => f.Get());
         Assert.Equal(2, fails);
         f.Close(); // clears the failure
@@ -432,9 +432,9 @@ public class SharedResourceTests
         FunctionsNode.Functions.Register("hopsRecurse", (c, m) => { Interlocked.Increment(ref recurse); _ = c.TellFlow("hopsRecurseChain", m); c.TellSuccess(m); });
         T.New("hopsRecurseChain", T.Chain("hopsRecurseChain", ["""{"id":"r1","type":"functions","configuration":{"functionName":"hopsRecurse"}}"""], []), T.Config(c => { c.Logger = null; c.MsgMaxHops = 20; }));
         RuleEnginePool.Default.Get("hopsRecurseChain")!.OnMsg(T.Msg("TEST", "{}"));
-        await Task.Delay(500);
+        await Task.Delay(500, TestContext.Current.CancellationToken);
         var first = recurse;
-        await Task.Delay(300);
+        await Task.Delay(300, TestContext.Current.CancellationToken);
         Assert.Equal(first, recurse);
         Assert.InRange(first, 1, 199);
         var sw = System.Diagnostics.Stopwatch.StartNew();

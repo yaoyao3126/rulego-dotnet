@@ -370,7 +370,7 @@ public class EndpointCoreTests
         var stopped = new Router().From("/d").Transform((_, _) => { steps.Add("from"); return false; }).Transform((_, _) => { steps.Add("never"); return true; }).To("chain:core_chain").Process((_, _) => { steps.Add("to"); return true; }).End();
         await ep.Send(stopped, new(new Fake("{}"u8.ToArray()), new Fake()));
         Assert.Equal(["int", "from"], steps);
-        Assert.Throws<NotSupportedException>(() => { _ = ep.OnMsgAsync(null!, null!); });
+        await Assert.ThrowsAsync<NotSupportedException>(async () => await ep.OnMsgAsync(null!, null!));
         Assert.Equal(("/a", "chain:${target}"), (r.FromPath, r.FromFlow!.ToFlow!.Path is { } p && p.StartsWith("chain:") ? p : "chain:" + r.FromFlow.ToFlow.Path));
         T.Del("core_chain");
     }
@@ -449,7 +449,7 @@ public class EndpointCoreTests
         Assert.Equal(GoJson.Serialize(def), ep.Dsl());
         Assert.Equal(GoJson.Serialize(def), GoJson.Serialize(ep.Definition));
         using var http = new HttpClient();
-        using var res = await http.PostAsync($"http://127.0.0.1:{port}/api/v1/test/{chain.Id}", new StringContent("""{"name":"lala","temperature":60}""", Encoding.UTF8, "application/json"));
+        using var res = await http.PostAsync($"http://127.0.0.1:{port}/api/v1/test/{chain.Id}", new StringContent("""{"name":"lala","temperature":60}""", Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
         Assert.Equal(System.Net.HttpStatusCode.OK, res.StatusCode);
         Assert.Equal("aa", info.Single());
         ep.Destroy();
@@ -475,7 +475,9 @@ public class EndpointCoreTests
 
         // The rule chain definition, the endpoint's own DSL and the chain context reach the component configuration.
         var engine = T.New(T.Id(), T.Chain("inj", [T.Js("s1")], []));
-        var chainDef = GoJson.Deserialize<RuleChain>(engine.Dsl());
+        var dsl = engine.Dsl();
+        Assert.NotNull(dsl);
+        var chainDef = GoJson.Deserialize<RuleChain>(dsl);
         Echo.Captured = null;
         var ep = DynamicEndpoint.FromDef(Def("inj"), e => { var d = (DynamicEndpoint)e; d.RuleChain = chainDef; d.ChainCtx = engine.RootRuleChainCtx; });
         Assert.Same(chainDef, Echo.Captured![Keys.RuleChainDefinition]);
@@ -518,7 +520,7 @@ public class EndpointCoreTests
             await T.Until(() => Echo.Starts >= 4);
             dead.Destroy();
             var n = Echo.Starts;
-            await Task.Delay(100);
+            await Task.Delay(100, TestContext.Current.CancellationToken);
             Assert.True(Echo.Starts <= n + 1);
             Assert.NotEqual(NodeStatus.Reconnecting, dead.ConnectionStatus().Status);
         }
@@ -569,7 +571,7 @@ public class EndpointCoreTests
         s.SetKey("");
         Assert.Equal(("K", true), (s.Key, s.IsResolved));
         var before = s.LastSeen;
-        await Task.Delay(20);
+        await Task.Delay(20, TestContext.Current.CancellationToken);
         s.Touch();
         Assert.True(s.LastSeen > before);
 

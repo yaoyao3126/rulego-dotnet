@@ -127,7 +127,7 @@ public sealed class MqttClientWrapper : IDisposable
             if (MqttTopicFilterComparer.Compare(m.Topic, filter) == MqttTopicFilterCompareResult.IsMatch) await h.Handle(m).ConfigureAwait(false);
     }
 
-    private Task SubscribeAsync(string topic, byte qos) =>
+    private Task<MqttClientSubscribeResult> SubscribeAsync(string topic, byte qos) =>
         _client.SubscribeAsync(new MqttClientFactory().CreateSubscribeOptionsBuilder().WithTopicFilter(topic, (MqttQualityOfServiceLevel)qos).Build(), _closed.Token);
 
     public async Task RegisterHandlerAsync(string topic, byte qos, Func<MqttMessage, Task> handle)

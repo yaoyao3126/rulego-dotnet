@@ -195,7 +195,7 @@ public class JoinBranchSemanticsTests
         var rec = new Recorder();
         var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         e.OnMsg(T.Msg("TEST_MSG_TYPE", """{"temperature":60}""", T.Md(("route", "all"))), Options.OnNodeCompleted(rec.OnComplete), Options.OnAllNodeCompleted(() => completed.TrySetResult()));
-        await completed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await completed.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.NotNull(rec.Elapsed("fastB"));
         Assert.NotNull(rec.Elapsed("slowB"));
         T.Del("inclusive_multi_relation_test");

@@ -137,7 +137,7 @@ public sealed class RuleChainCtx : IChainCtx, IChainStatuses, IParentProvider
         }
     }
 
-    public INodeCtx? GetNodeById(RuleNodeId id) => Find(G, id);
+    public INodeCtx? GetNodeById(RuleNodeId nodeId) => Find(G, nodeId);
 
     private INodeCtx? Find(Graph g, RuleNodeId id) =>
         id.Type == ComponentType.Chain ? GetRuleEnginePool().Get(id.Id)?.RootRuleChainCtx : g.Nodes.GetValueOrDefault(id);

@@ -242,14 +242,14 @@ public class IntegrationTests
         Assert.Contains("a1", await Get("shared_a"));
         Assert.Contains("b1", await Get("shared_b"));
         using var cts = new CancellationTokenSource();
-        var traffic = Task.Run(async () => { while (!cts.IsCancellationRequested) Assert.Contains("b1", await Get("shared_b")); });
+        var traffic = Task.Run(async () => { while (!cts.IsCancellationRequested) Assert.Contains("b1", await Get("shared_b")); }, TestContext.Current.CancellationToken);
         for (var i = 0; i < 5; i++) a.ReloadSelf(Dsl("shared_a", "a2"));
         await cts.CancelAsync();
         await traffic; // no request on the other chain was interrupted
         Assert.Contains("a2", await Get("shared_a"));
         T.Del("shared_a");
         Assert.Contains("b1", await Get("shared_b"));
-        Assert.Equal(System.Net.HttpStatusCode.NotFound, (await http.GetAsync($"http://127.0.0.1:{port}/shared_a")).StatusCode);
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, (await http.GetAsync($"http://127.0.0.1:{port}/shared_a", TestContext.Current.CancellationToken)).StatusCode);
         T.Del("shared_b");
         owner.Destroy();
     }
@@ -267,8 +267,8 @@ public class IntegrationTests
             """;
         T.New("it_http", dsl, Cfg(c => c.OnDebug = (_, flow, node, _, _, _) => logs.Enqueue($"{flow}:{node}")));
         using var http = new HttpClient();
-        using var r = await http.PostAsync($"http://127.0.0.1:{port}/in/42", new StringContent("""{"v":1}""", Encoding.UTF8, "application/json"));
-        Assert.Equal("""{"id":"42","v":1}""", await r.Content.ReadAsStringAsync());
+        using var r = await http.PostAsync($"http://127.0.0.1:{port}/in/42", new StringContent("""{"v":1}""", Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
+        Assert.Equal("""{"id":"42","v":1}""", await r.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         await T.Until(() => logs.Count >= 2);
         Assert.Equal(["IN:a", "OUT:a"], logs.Order().Select(s => s.ToUpperInvariant().Replace(":A", ":a")));
         T.Del("it_http");

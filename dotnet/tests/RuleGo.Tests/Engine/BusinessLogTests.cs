@@ -46,7 +46,7 @@ public class BusinessLogTests
         var e = New("blog_main2", """{"logHandler":"blog_handler2"}""", [N("n1", "blOk", """{"before":"b"}""")]);
         Assert.Null((await Run(e)).Err);
         await T.Until(() => !Collected.IsEmpty);
-        await Task.Delay(200);
+        await Task.Delay(200, TestContext.Current.CancellationToken);
         Assert.Single(_events);
         Assert.Empty(Of("c1", "in"));
     }
@@ -90,7 +90,7 @@ public class BusinessLogTests
         var e = New("blog_fork", """{"logEvents":["chainEnd"]}""", [N("n1", "blOk"), N("n2", "blCollect"), N("n3", "blCollect"), .. endNode ? ["""{"id":"n4","type":"end"}"""] : Array.Empty<string>()],
             [("n1", "n2"), ("n1", "n3"), .. endNode ? [("n2", "n4")] : Array.Empty<(string, string)>()]);
         Assert.Null((await Run(e)).Err);
-        await Task.Delay(300);
+        await Task.Delay(300, TestContext.Current.CancellationToken);
         Assert.Equal(expected, _events.Count);
         Assert.All(_events, m => Assert.Equal(("chain", "end", "DATA"), (m.Metadata.GetValue("scope"), m.Metadata.GetValue("phase"), m.GetData())));
     }

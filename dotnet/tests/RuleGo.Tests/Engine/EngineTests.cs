@@ -425,7 +425,7 @@ public class EngineTests
         {
             var n = 0;
             var (_, _, r) = await T.Run(e, T.Msg("T", "{}", T.Md(("productType", product))), Options.OnNodeDebug((_, _, _, _, _, _) => Interlocked.Increment(ref n)));
-            await Task.Delay(100);
+            await Task.Delay(100, TestContext.Current.CancellationToken);
             Assert.Equal((relation, events), (r, n));
         }
         T.Del("testDoOnEnd");

@@ -17,7 +17,7 @@ builder.Services.AddSingleton(_ => new NodePool(RuleEngine.NewConfig(c => c.Logg
 builder.Services.AddSingleton<WorkspaceManager>();
 builder.Services.AddSingleton(sp => ServerEndpoint.Create(config, logger, sp.GetRequiredService<NodePool>()));
 builder.Services.AddHttpClient("marketplace", c => c.Timeout = TimeSpan.FromSeconds(15));
-builder.Services.AddAuthentication(RuleGoAuthHandler.Scheme_).AddScheme<AuthenticationSchemeOptions, RuleGoAuthHandler>(RuleGoAuthHandler.Scheme_, null);
+builder.Services.AddAuthentication(RuleGoAuthHandler.SchemeName).AddScheme<AuthenticationSchemeOptions, RuleGoAuthHandler>(RuleGoAuthHandler.SchemeName, null);
 builder.Services.AddAuthorization();
 builder.WebHost.ConfigureKestrel(k =>
 {

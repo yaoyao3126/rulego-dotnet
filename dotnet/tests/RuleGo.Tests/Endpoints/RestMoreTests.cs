@@ -38,20 +38,20 @@ public class RestMoreTests
             }).End());
         await ep.StartAsync();
         var b = $"http://127.0.0.1:{port}";
-        using (var r = await Client.GetAsync(b + "/panic"))
+        using (var r = await Client.GetAsync(b + "/panic", TestContext.Current.CancellationToken))
         {
             Assert.Equal(HttpStatusCode.InternalServerError, r.StatusCode);
-            Assert.DoesNotContain("secret detail", await r.Content.ReadAsStringAsync());
+            Assert.DoesNotContain("secret detail", await r.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         }
-        using (var r = await Client.GetAsync(b + "/hdr"))
+        using (var r = await Client.GetAsync(b + "/hdr", TestContext.Current.CancellationToken))
         {
-            Assert.Equal((HttpStatusCode.Created, "body"), (r.StatusCode, await r.Content.ReadAsStringAsync()));
+            Assert.Equal((HttpStatusCode.Created, "body"), (r.StatusCode, await r.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)));
             Assert.Equal(["1", "2"], r.Headers.GetValues("X-A").SelectMany(v => v.Split(", ")));
             Assert.False(r.Headers.Contains("X-B"));
         }
-        Assert.Equal("x", await Client.GetStringAsync(b + "/off"));
+        Assert.Equal("x", await Client.GetStringAsync(b + "/off", TestContext.Current.CancellationToken));
         off.Disable(true);
-        Assert.Equal(HttpStatusCode.NotFound, (await Client.GetAsync(b + "/off")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Client.GetAsync(b + "/off", TestContext.Current.CancellationToken)).StatusCode);
         ep.Destroy();
     }
 
@@ -78,17 +78,17 @@ public class RestMoreTests
         ep.Map("POST", new Router().From("/api").Transform((_, e) => { got.Enqueue(e.In.GetMsg()!.Copy()); e.Out.SetBody([]); return true; }).End());
         await ep.StartAsync();
         var b = $"http://127.0.0.1:{port}";
-        using (var r = await Client.GetAsync(b + "/api/42?aa=xx&bb=1&bb=2"))
+        using (var r = await Client.GetAsync(b + "/api/42?aa=xx&bb=1&bb=2", TestContext.Current.CancellationToken))
         {
-            Assert.Equal("ok", await r.Content.ReadAsStringAsync());
+            Assert.Equal("ok", await r.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
             Assert.Equal("*", r.Headers.GetValues("Access-Control-Allow-Origin").Single()); // CORS header on a normal request too
         }
         var query = got.Single();
         Assert.Equal(DataTypes.Json, query.DataType);
         Assert.Equal(["1", "2"], ((List<object?>)((Dict)GoJson.Parse(query.GetData())!)["bb"]!).Cast<string>());
         got.Clear();
-        using (var r = await Client.PostAsync(b + "/api", new StringContent("""{"a":1}""", Encoding.UTF8, "application/json"))) Assert.Equal("", await r.Content.ReadAsStringAsync());
-        using (var r = await Client.PostAsync(b + "/api", new StringContent("plain"))) { }
+        using (var r = await Client.PostAsync(b + "/api", new StringContent("""{"a":1}""", Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken)) Assert.Equal("", await r.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        using (var r = await Client.PostAsync(b + "/api", new StringContent("plain"), TestContext.Current.CancellationToken)) { }
         Assert.Equal([(DataTypes.Json, """{"a":1}"""), (DataTypes.Text, "plain")], got.Select(m => (m.DataType, m.GetData())));
         ep.Destroy();
     }
@@ -109,14 +109,14 @@ public class RestMoreTests
         var off = Say("/api/off", "x");
         ep.Map("GET", off);
         off.Disable(true);
-        Assert.Equal("<h1>hello</h1>", await Client.GetStringAsync(b + "/static/index.html"));
-        Assert.Equal("ok", await Client.GetStringAsync(b + "/api/late"));
-        Assert.Equal(HttpStatusCode.NotFound, (await Client.GetAsync(b + "/api/off")).StatusCode);
-        using (var o = await Client.SendAsync(new HttpRequestMessage(HttpMethod.Options, b + "/api/late")))
+        Assert.Equal("<h1>hello</h1>", await Client.GetStringAsync(b + "/static/index.html", TestContext.Current.CancellationToken));
+        Assert.Equal("ok", await Client.GetStringAsync(b + "/api/late", TestContext.Current.CancellationToken));
+        Assert.Equal(HttpStatusCode.NotFound, (await Client.GetAsync(b + "/api/off", TestContext.Current.CancellationToken)).StatusCode);
+        using (var o = await Client.SendAsync(new HttpRequestMessage(HttpMethod.Options, b + "/api/late"), TestContext.Current.CancellationToken))
             Assert.Equal((HttpStatusCode.NoContent, "yes"), (o.StatusCode, o.Headers.GetValues("X-Custom-Options").Single()));
         ep.RemoveRouter("GET:/api/late");
-        Assert.Equal(HttpStatusCode.NotFound, (await Client.GetAsync(b + "/api/late")).StatusCode);
-        Assert.Equal("<h1>hello</h1>", await Client.GetStringAsync(b + "/static/index.html"));
+        Assert.Equal(HttpStatusCode.NotFound, (await Client.GetAsync(b + "/api/late", TestContext.Current.CancellationToken)).StatusCode);
+        Assert.Equal("<h1>hello</h1>", await Client.GetStringAsync(b + "/static/index.html", TestContext.Current.CancellationToken));
         ep.Destroy();
         Directory.Delete(dir, true);
     }
@@ -168,14 +168,14 @@ public class RestMoreTests
         for (var i = 0; i < 100; i++)
         {
             ep.Map("GET", Say("/dyn", "dyn" + i));
-            if (i % 20 == 0) Assert.Equal("dyn" + i, await Client.GetStringAsync(b + "/dyn"));
+            if (i % 20 == 0) Assert.Equal("dyn" + i, await Client.GetStringAsync(b + "/dyn", TestContext.Current.CancellationToken));
             ep.RemoveRouter("GET:/dyn");
         }
         await cts.CancelAsync();
         await Task.WhenAll(traffic);
-        Assert.Equal("raw", await Client.GetStringAsync(b + "/raw"));
+        Assert.Equal("raw", await Client.GetStringAsync(b + "/raw", TestContext.Current.CancellationToken));
         ep.UnregisterHandler("GET", "/raw");
-        Assert.Equal(HttpStatusCode.NotFound, (await Client.GetAsync(b + "/raw")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Client.GetAsync(b + "/raw", TestContext.Current.CancellationToken)).StatusCode);
         ep.Destroy();
     }
 
@@ -193,11 +193,11 @@ public class RestMoreTests
         // ":name" conflicts with the existing ":id" wildcard at the same position.
         Assert.Contains("addRouter err", Assert.ThrowsAny<RuleGoException>(() => ep.Map("GET", Say("/api/:name/b", "b"))).Message);
         var b = $"http://127.0.0.1:{port}";
-        Assert.Equal("a", await Client.GetStringAsync(b + "/api/1/a"));
-        Assert.Equal(HttpStatusCode.NotFound, (await Client.GetAsync(b + "/api/1/b")).StatusCode);
+        Assert.Equal("a", await Client.GetStringAsync(b + "/api/1/a", TestContext.Current.CancellationToken));
+        Assert.Equal(HttpStatusCode.NotFound, (await Client.GetAsync(b + "/api/1/b", TestContext.Current.CancellationToken)).StatusCode);
         ep.Map("GET", Say("/other", "o"));
-        Assert.Equal("static content", await Client.GetStringAsync(b + "/ui/a.txt"));
-        Assert.Equal("o", await Client.GetStringAsync(b + "/other"));
+        Assert.Equal("static content", await Client.GetStringAsync(b + "/ui/a.txt", TestContext.Current.CancellationToken));
+        Assert.Equal("o", await Client.GetStringAsync(b + "/other", TestContext.Current.CancellationToken));
         Assert.Equal(":6333", new RestEndpoint().Config.Server);
         ep.Destroy();
         Directory.Delete(dir, true);
@@ -217,7 +217,7 @@ public class RestMoreTests
         ep.Map("GET", Say("/t", "tls"));
         await ep.StartAsync();
         using var client = new HttpClient(new HttpClientHandler { ServerCertificateCustomValidationCallback = (_, c, _, _) => c!.Thumbprint == cert.Thumbprint });
-        Assert.Equal("tls", await client.GetStringAsync($"https://127.0.0.1:{port}/t"));
+        Assert.Equal("tls", await client.GetStringAsync($"https://127.0.0.1:{port}/t", TestContext.Current.CancellationToken));
         ep.Destroy();
         await Assert.ThrowsAnyAsync<Exception>(New(Net.Port(), new() { ["certFile"] = $"{dir}/none.pem", ["certKeyFile"] = $"{dir}/none.key" }).StartAsync);
         Directory.Delete(dir, true);
@@ -256,10 +256,10 @@ public class RestMoreTests
         await ep.StartAsync();
         Assert.True(ep.Started);
         var b = $"http://127.0.0.1:{port}";
-        Assert.Equal("static content", await Client.GetStringAsync(b + "/ui/a.txt"));
+        Assert.Equal("static content", await Client.GetStringAsync(b + "/ui/a.txt", TestContext.Current.CancellationToken));
         await ep.RestartAsync();
         Assert.True(ep.Started);
-        Assert.Equal(("static content", "api", "raw"), (await Client.GetStringAsync(b + "/ui/a.txt"), await Client.GetStringAsync(b + "/api"), await Client.GetStringAsync(b + "/raw")));
+        Assert.Equal(("static content", "api", "raw"), (await Client.GetStringAsync(b + "/ui/a.txt", TestContext.Current.CancellationToken), await Client.GetStringAsync(b + "/api", TestContext.Current.CancellationToken), await Client.GetStringAsync(b + "/raw", TestContext.Current.CancellationToken)));
         Assert.Equal([EndpointEvents.InitServer, EndpointEvents.CompletedServer, EndpointEvents.InitServer], events);
         ep.Destroy();
         Assert.False(ep.Started);
