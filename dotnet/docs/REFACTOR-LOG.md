@@ -148,3 +148,12 @@ mutants, behaviour pinned by tests before structure changes. One entry per commi
   `[-1,'a']` turned into text where Go fails at index 0 (Go checks elements in order). Fixed. The loop and group
   nodes are pinned by the component replays and engine tests. RuleGo.Tests 1623, Server 18, 0 failed; 78 functions
   at CRAP ≥ 10, max 22.
+
+### 14. Database client: drivers and DSN keywords as tables, statement steps named
+- **What:** `Database` picks drivers from a table (`OpenMySql`, `OpenPostgres`, `SqliteConnectionString`); TLS and
+  SSL modes and Postgres DSN keywords are tables; the URL form is `FromPostgresUrl`. `DbClientNode.Init` became
+  `PrepareStatement` and `Connect`; `Expand` became a `SqlExpander` (`Step`, `Quoted`, `Placeholder`, `Bind`);
+  `OnMsgAsync` lost parameter binding (`Parameter`), execution (`RunAsync`) and row reading (`Row`, `Column`).
+- **Why:** seven functions at CRAP 11–22 in one file, each a long switch or loop doing several jobs.
+- **Proof:** covered at 97–100% by the existing SQLite, DSN and placeholder tests, unchanged and green; no function
+  in the file at CRAP ≥ 10. RuleGo.Tests 1623, Server 18.
