@@ -124,12 +124,10 @@ public sealed class GoTemplate
     {
         foreach (var o in p.Commands.SelectMany(c => c))
         {
-            if (o.Kind == "ident" && !_funcs.ContainsKey(o.Text) && !Builtin.Contains(o.Text)) throw new RuleGoException($"template: function \"{o.Text}\" not defined");
+            if (o.Kind == "ident" && !_funcs.ContainsKey(o.Text) && !GoTemplateBuiltins.IsDefined(o.Text)) throw new RuleGoException($"template: function \"{o.Text}\" not defined");
             if (o.Sub is not null) Check(o.Sub);
         }
     }
-
-    private static readonly HashSet<string> Builtin = ["and", "or", "not", "len", "index", "slice", "print", "printf", "println", "html", "js", "urlquery", "eq", "ne", "lt", "le", "gt", "ge", "call"];
 
     private If ParseBranch(List<(bool, string)> toks, ref int i, string cond, bool with)
     {
@@ -255,13 +253,13 @@ public sealed class GoTemplate
                 case Text t: sb.Append(t.Value); break;
                 case Action a:
                     var v = Eval(a.Pipe, dot, scope);
-                    if (a.Pipe.Vars.Length == 0) sb.Append(v is null ? "<no value>" : GoFormat.V(v));
+                    if (a.Pipe.Vars.Length == 0) sb.Append(v is null ? "<no value>" : GoFmt.V(v));
                     break;
                 case If f:
                     {
                         var inner = new Scope(scope);
                         var c = Eval(f.Cond, dot, inner);
-                        if (Truth(c)) Run(f.Then, f.With ? c : dot, inner, sb);
+                        if (GoTemplateBuiltins.IsTrue(c)) Run(f.Then, f.With ? c : dot, inner, sb);
                         else if (f.Else is not null) Run(f.Else, dot, inner, sb);
                         break;
                     }
@@ -289,7 +287,7 @@ public sealed class GoTemplate
             IReadOnlyDictionary<string, string> m => m.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => ((object?)p.Key, (object?)p.Value)),
             IList l => l.Cast<object?>().Select((x, i) => ((object?)(long)i, x)),
             long n => Enumerable.Range(0, (int)Math.Max(0, n)).Select(x => ((object?)(long)x, (object?)(long)x)),
-            _ => throw new RuleGoException($"range can't iterate over {GoFormat.V(over)}"),
+            _ => throw new RuleGoException($"range can't iterate over {GoFmt.V(over)}"),
         };
         var any = false;
         foreach (var (k, v) in items)
@@ -303,13 +301,6 @@ public sealed class GoTemplate
         }
         if (!any && r.Else is not null) Run(r.Else, dot, scope, sb);
     }
-
-    private static bool Truth(object? v) => v switch
-    {
-        null => false, bool b => b, string s => s.Length > 0, ICollection c => c.Count > 0,
-        IReadOnlyCollection<KeyValuePair<string, string>> c => c.Count > 0,
-        _ => !ExprRuntime.IsNumber(v) || ExprRuntime.ToFloat(v) != 0,
-    };
 
     private object? Eval(Pipe p, object? dot, Scope scope)
     {
@@ -347,7 +338,7 @@ public sealed class GoTemplate
             if (cmd[0].Text is "and" or "or")
             {
                 object? v = null;
-                foreach (var o in cmd.Skip(1)) { v = Value(o, dot, scope); if (Truth(v) == (cmd[0].Text == "or")) return v; }
+                foreach (var o in cmd.Skip(1)) { v = Value(o, dot, scope); if (GoTemplateBuiltins.IsTrue(v) == (cmd[0].Text == "or")) return v; }
                 return piped is null ? v : piped[0];
             }
             return Call(cmd[0].Text, [.. cmd.Skip(1).Select(o => Value(o, dot, scope)), .. piped ?? []]);
@@ -356,71 +347,15 @@ public sealed class GoTemplate
         return Value(cmd[0], dot, scope);
     }
 
-    private object? Call(string name, object?[] a)
-    {
-        if (_funcs.TryGetValue(name, out var f) && f is Delegate d)
-        {
-            var ps = d.GetType().GetMethod("Invoke")!.GetParameters();
-            if (ps.Length != a.Length) throw new RuleGoException($"wrong number of args for {name}: want {ps.Length} got {a.Length}");
-            try { return d.DynamicInvoke([.. a.Select((x, i) => Maps.ConvertTo(x, ps[i].ParameterType))]); }
-            catch (System.Reflection.TargetInvocationException e) { throw new RuleGoException($"error calling {name}: {e.InnerException!.Message}", e); }
-        }
-        try
-        {
-            return name switch
-            {
-                "not" => !Truth(a[0]),
-                "len" => ExprBuiltins.Table["len"].Fn(a),
-                "index" => a.Skip(1).Aggregate(a[0], (x, k) => ExprRuntime.Fetch(x, k)),
-                "slice" => ExprRuntime.Slice(a[0], a.ElementAtOrDefault(1), a.ElementAtOrDefault(2)),
-                "print" => string.Concat(a.Select(GoFormat.V)),
-                "println" => string.Join(' ', a.Select(GoFormat.V)) + "\n",
-                "printf" => Printf((string)a[0]!, a[1..]),
-                "html" => System.Net.WebUtility.HtmlEncode(GoFormat.V(a[0])),
-                "js" => System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(GoFormat.V(a[0])),
-                "urlquery" => System.Net.WebUtility.UrlEncode(GoFormat.V(a[0])),
-                "eq" => a.Skip(1).Any(x => ExprRuntime.Equal(a[0], x)),
-                "ne" => !ExprRuntime.Equal(a[0], a[1]),
-                "lt" => ExprRuntime.Compare(a[0], a[1], "<") < 0,
-                "le" => ExprRuntime.Compare(a[0], a[1], "<=") <= 0,
-                "gt" => ExprRuntime.Compare(a[0], a[1], ">") > 0,
-                "ge" => ExprRuntime.Compare(a[0], a[1], ">=") >= 0,
-                _ => throw new RuleGoException($"template: function \"{name}\" not defined"),
-            };
-        }
-        catch (IndexOutOfRangeException) { throw new RuleGoException($"wrong number of args for {name}"); }
-    }
+    private object? Call(string name, object?[] a) =>
+        _funcs.TryGetValue(name, out var f) && f is Delegate d ? CallFunc(name, d, a) : GoTemplateBuiltins.Call(name, a);
 
-    private static string Printf(string fmt, object?[] args)
+    /// <summary>A function the caller registered, with arguments converted to its parameter types.</summary>
+    private static object? CallFunc(string name, Delegate d, object?[] a)
     {
-        var sb = new StringBuilder();
-        var n = 0;
-        for (var i = 0; i < fmt.Length; i++)
-        {
-            if (fmt[i] != '%') { sb.Append(fmt[i]); continue; }
-            if (++i >= fmt.Length) { sb.Append("%!(NOVERB)"); break; }
-            if (fmt[i] == '%') { sb.Append('%'); continue; }
-            var st = i;
-            while (i < fmt.Length && "+-# 0123456789.".Contains(fmt[i])) i++;
-            var flags = fmt[st..i];
-            if (n >= args.Length) { sb.Append($"%!{fmt[i]}(MISSING)"); continue; }
-            var v = args[n++];
-            var dot = flags.IndexOf('.');
-            var prec = dot >= 0 && int.TryParse(flags[(dot + 1)..], out var pr) ? pr : -1;
-            var text = fmt[i] switch
-            {
-                's' or 'v' => GoFormat.V(v),
-                'd' => ExprRuntime.ToInt(v).ToString(CultureInfo.InvariantCulture),
-                'f' => ExprRuntime.ToFloat(v).ToString("F" + (prec < 0 ? 6 : prec), CultureInfo.InvariantCulture),
-                'q' => GoJson.Serialize(GoFormat.V(v)),
-                'x' => v is string s ? Convert.ToHexStringLower(Encoding.UTF8.GetBytes(s)) : ExprRuntime.ToInt(v).ToString("x"),
-                't' => GoFormat.V(v),
-                var c => $"%!{c}({GoFormat.V(v)})",
-            };
-            var widthText = (dot >= 0 ? flags[..dot] : flags).TrimStart('+', '-', '#', ' ', '0');
-            if (int.TryParse(widthText, out var w)) text = flags.Contains('-') ? text.PadRight(w) : text.PadLeft(w, flags.StartsWith('0') && fmt[i] is 'd' or 'f' or 'x' ? '0' : ' ');
-            sb.Append(text);
-        }
-        return sb.ToString();
+        var ps = d.GetType().GetMethod("Invoke")!.GetParameters();
+        if (ps.Length != a.Length) throw new RuleGoException($"wrong number of args for {name}: want {ps.Length} got {a.Length}");
+        try { return d.DynamicInvoke([.. a.Select((x, i) => Maps.ConvertTo(x, ps[i].ParameterType))]); }
+        catch (System.Reflection.TargetInvocationException e) { throw new RuleGoException($"error calling {name}: {e.InnerException!.Message}", e); }
     }
 }

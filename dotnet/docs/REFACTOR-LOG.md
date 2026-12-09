@@ -40,3 +40,25 @@ mutants, behaviour pinned by tests before structure changes. One entry per commi
   `.editorconfig`: CA1716 (VB keyword clashes; the API keeps Go's names), and in tests only CA1707, CA1861, CA1859.
 - **Why:** "do not silence the compiler"; before, 174 test warnings were ignored and CA2012 was suppressed.
 - **Proof:** 0 warnings, 0 errors; RuleGo.Tests 488 (0 failed, 3 skipped), RuleGo.Server.Tests 18.
+
+### 5. Examples and tools under the same gate
+- **What:** records and partial classes in the examples and `tools/crap.cs` sealed (CA1852); CA1707 off for
+  `examples/**` only, whose file-based apps keep snake_case names.
+- **Why:** the gate covered the solution but not the code beside it; a gate with holes stops being one.
+- **Proof:** every example, `my_plugin` and `tools/crap.cs` build with 0 warnings.
+
+### 6. Go fmt and the template built-ins, pinned by Go
+- **What:** `GoFmt` (Sprint, Sprintln, Sprintf, V, TypeName) replaces the hand-rolled `GoTemplate.Printf` and
+  `GoFormat.V`/`G`; `GoTemplateBuiltins` holds the text/template functions as a table instead of `Call`'s switch.
+  New oracle `Golden/gotemplate.json` from `generator/gotemplate.go.txt`: 146 template cases and 32 direct Sprintf
+  cases over typed values.
+- **Why:** the oracle, written first, failed 56 of 146 cases. Bugs fixed, all Go-compat:
+  floats printed with JSON's 1e21 threshold instead of `%v`'s (1e6 is `1e+06`, also in expr `string()`); `print`
+  never spaced non-string operands; `html` missed `"`, `js` escaped by .NET rules, both took only the first argument;
+  `len`/`index`/`slice` of strings counted characters, not UTF-8 bytes; `slice x 2 1` and comparisons of
+  different kinds (`eq 1 "a"`, `lt 1.5 1`) succeeded; `not 1 2` was accepted; printf lacked `%T %e %g %o %b %c %U
+  %O`, `+ # space` flags, `*` and `[n]`, sign-aware zero padding, `%.Ns`, and Go's `%!verb(type=value)`, MISSING,
+  EXTRA, BADINDEX, BADWIDTH, BADPREC forms; `"%5"` threw. Not supported, documented: `%x`/`%b` of floats, `%#v`.
+- **Proof:** 178 of 178 oracle cases pass; RuleGo.Tests 666 (0 failed, 3 skipped), Server 18. CRAP: `Printf` (756)
+  and `Call` gone; no function in `GoFmt.cs` or `GoTemplateBuiltins.cs` at ≥ 10 (type dispatch split by family,
+  escape tables instead of switch arms); 127 functions at ≥ 10, down from 136.

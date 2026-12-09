@@ -1,0 +1,140 @@
+// Oracle for tests/RuleGo.Tests/Golden/gotemplate.json: Go text/template and fmt.Sprintf run on the cases below.
+// Regenerate: copy to main.go in an empty module, go run . > gotemplate.json
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"math"
+	"os"
+	"strings"
+	"text/template"
+)
+
+type R struct {
+	T   string `json:"t"`
+	D   string `json:"d,omitempty"`
+	Out string `json:"out,omitempty"`
+	Err string `json:"err,omitempty"`
+}
+
+func data() map[string]any {
+	return map[string]any{"s": "a<b>&'\"=", "n": 3, "f": 1.5, "l": []any{1, 2, 3}, "m": map[string]any{"k": "v"},
+		"e": "", "z": 0, "t": true, "nil": nil, "big": 1e6, "u": "é"}
+}
+
+func run(c string, d any, name string) R {
+	var sb strings.Builder
+	r := R{T: c, D: name}
+	t, err := template.New("t").Parse(c)
+	if err == nil {
+		err = t.Execute(&sb, d)
+	}
+	if err != nil {
+		r.Err = err.Error()
+	} else {
+		r.Out = sb.String()
+	}
+	return r
+}
+
+func main() {
+	printf := []string{
+		`{{printf "%d" 42}}`, `{{printf "%5d|" 42}}`, `{{printf "%-5d|" 42}}`, `{{printf "%05d" 42}}`, `{{printf "%-05d|" 42}}`,
+		`{{printf "%+d" 5}}`, `{{printf "% d" 5}}`, `{{printf "%d" -7}}`, `{{printf "%05d" -7}}`,
+		`{{printf "%x" 255}}`, `{{printf "%X" 255}}`, `{{printf "%#x" 255}}`, `{{printf "%x" "hi"}}`, `{{printf "%X" "hi"}}`, `{{printf "%x" -255}}`,
+		`{{printf "%o" 8}}`, `{{printf "%b" 5}}`, `{{printf "%c" 65}}`,
+		`{{printf "%s" "a"}}`, `{{printf "%5s|" "ab"}}`, `{{printf "%-5s|" "ab"}}`, `{{printf "%.1s" "abc"}}`,
+		`{{printf "%v" true}}`, `{{printf "%v" 1.5}}`, `{{printf "%v" 3}}`, `{{printf "%v" nil}}`, `{{printf "%t" true}}`,
+		`{{printf "%q" "a\"b"}}`, `{{printf "%q" "<a>"}}`,
+		`{{printf "%f" 2.5}}`, `{{printf "%.2f" 3.14159}}`, `{{printf "%8.3f|" 3.14159}}`, `{{printf "%06.2f" -1.5}}`, `{{printf "%+.1f" 2.0}}`, `{{printf "%.0f" 2.5}}`,
+		`{{printf "%e" 1234.5}}`, `{{printf "%E" 1234.5}}`, `{{printf "%g" 0.5}}`, `{{printf "%g" 1e21}}`, `{{printf "%v" 1e21}}`, `{{printf "%v" 100000.0}}`,
+		`{{printf "%f" 3}}`, `{{printf "%d" 2.5}}`,
+		`{{printf "%%"}}`, `{{printf "100%"}}`, `{{printf "%5"}}`, `{{printf "%d %d" 1}}`, `{{printf "%d" 1 2}}`, `{{printf "%z" 1}}`,
+		`{{printf "%d" "a"}}`, `{{printf "%s" 5}}`, `{{printf "%T" 1}}`, `{{printf "%T" "s"}}`, `{{printf "%T" 1.5}}`, `{{printf "%T" true}}`,
+		`{{printf "%s=%v" "k" 1}}`, `{{printf "no verbs"}}`, `{{printf "%[1]d" 7}}`, `{{printf "%*d" 4 7}}`, `{{printf "%[2]s-%[1]s" "a" "b"}}`, `{{printf "%.*f" 1 2.25}}`,
+		`{{printf "%v" .m}}`, `{{printf "%v" .l}}`, `{{printf "%d" .n}}`, `{{printf "%s" .nil}}`, `{{printf "%v" .big}}`, `{{printf "%T" .l}}`, `{{printf "%T" .m}}`, `{{printf "%T" .nil}}`,
+		`{{printf "%5.1f|%-6v|%x" .f .t .n}}`, `{{printf "%s" .l}}`, `{{printf "%d" .l}}`,
+	}
+	builtins := []string{
+		`{{print "a" 1 2 "b"}}`, `{{print 1 2}}`, `{{print "a" "b"}}`, `{{print .nil 1}}`, `{{println "a" 1}}`, `{{print}}`,
+		`{{html .s}}`, `{{js .s}}`, `{{urlquery "a b&c=d/é"}}`, `{{html 1 2}}`, `{{js "a" "b"}}`, `{{urlquery 1.5}}`,
+		`{{len .l}}`, `{{len .s}}`, `{{len .u}}`, `{{len .m}}`, `{{len 3}}`,
+		`{{index .l 1}}`, `{{index .m "k"}}`, `{{index .m "x"}}`, `{{index .l 5}}`, `{{index .l}}`, `{{index "abc" 1}}`,
+		`{{slice .l 1 2}}`, `{{slice "abc" 1}}`, `{{slice .l}}`, `{{slice .l 2 1}}`,
+		`{{eq 1 1}}`, `{{eq .n 3}}`, `{{eq "a" "b" "a"}}`, `{{eq 1 "a"}}`, `{{eq .f 1.5}}`, `{{eq .nil .nil}}`, `{{ne 1 2}}`,
+		`{{lt 1 2}}`, `{{le 2 2}}`, `{{gt 1.5 1}}`, `{{ge "b" "a"}}`, `{{lt "a" "b"}}`, `{{lt .l .l}}`,
+		`{{and 1 0 2}}`, `{{and 1 2}}`, `{{or 0 "" "x"}}`, `{{or 0 ""}}`, `{{not 0}}`, `{{not .l}}`, `{{not .e}}`, `{{not 1 2}}`,
+		`{{if .z}}y{{else}}n{{end}}`, `{{if .m}}y{{else}}n{{end}}`, `{{if .nil}}y{{else}}n{{end}}`, `{{if 0.0}}y{{else}}n{{end}}`, `{{if .e}}y{{else}}n{{end}}`, `{{if .t}}y{{end}}`,
+		`{{.f}}`, `{{.nil}}`, `{{.missing}}`, `{{.big}}`, `{{.l}}`, `{{.m}}`, `{{.t}}`,
+		`{{nosuch 1}}`, `{{printf}}`,
+	}
+	out := map[string][]R{}
+	for _, c := range printf {
+		out["printf"] = append(out["printf"], run(c, data(), "data"))
+	}
+	for _, c := range builtins {
+		out["builtins"] = append(out["builtins"], run(c, data(), "data"))
+	}
+	for _, f := range []float64{100000, 1e6, 1234567, 1e20, 1e21, 0.0001, 0.00001, 1.5e-7, 123456.789, -2.5e-5, 0} {
+		r := run(`{{.}}`, f, "")
+		r.D = strings.TrimSpace(strings.ReplaceAll(jsonFloat(f), "\n", ""))
+		out["float"] = append(out["float"], r)
+	}
+	all := map[string]any{"printf": out["printf"], "builtins": out["builtins"], "float": out["float"], "fmt": fmtCases()}
+	e := json.NewEncoder(os.Stdout)
+	e.SetEscapeHTML(false)
+	e.SetIndent("", " ")
+	_ = e.Encode(all)
+}
+
+// values: the named arguments of the fmt section; GoTemplateTests.Values mirrors them.
+func values() map[string]any {
+	return map[string]any{"i0": 0, "i5": 5, "ineg": -42, "imax": math.MaxInt64, "imin": math.MinInt64, "rune": 0x1F600, "bad": -1, "ctl": 7,
+		"f15": 1.5, "fneg": -2.25, "nan": math.NaN(), "inf": math.Inf(1), "ninf": math.Inf(-1), "tiny": 1e-7, "huge": 1.234e25, "f3": 3.0, "f0": 0.0, "pi": 3.14159265,
+		"s": "h\u00e9\n\"\x01", "e": "", "bytes": []byte("hi\x00"), "t": true, "nil": nil,
+		"list": []any{1, "a", nil, 2.5}, "map": map[string]any{"b": 1, "a": "x"}, "smap": map[string]string{"z": "1", "y": "2"}}
+}
+
+type F struct {
+	F    string   `json:"f"`
+	Args []string `json:"args"`
+	Out  string   `json:"out"`
+}
+
+type in struct {
+	F    string
+	Args []string
+}
+
+func fmtCases() []F {
+	ins := []in{
+		{"%d|%5d|%-5d|%05d|%+d|% d", []string{"i5", "i5", "i5", "ineg", "i5", "i5"}}, {"%d %d", []string{"imax", "imin"}},
+		{"%x %X %o %O %b %#o %#b %#X", []string{"imin", "ineg", "i5", "i5", "ineg", "i0", "i5", "imax"}}, {"%.0d|%.3d|%5.3d|%-+5d", []string{"i0", "i5", "ineg", "i5"}},
+		{"%c %c %c %q %q %q %U %U", []string{"rune", "bad", "imax", "rune", "ctl", "bad", "rune", "i5"}},
+		{"%v|%s|%q|%x|% x|%#x|%X", []string{"s", "s", "s", "s", "s", "s", "s"}}, {"%q|%x|%#x|%5s|", []string{"e", "e", "e", "e"}},
+		{"%v|%s|%q|%x|%X|%d", []string{"bytes", "bytes", "bytes", "bytes", "bytes", "bytes"}},
+		{"%v|%t|%5t|%-6v|%d|%s", []string{"t", "t", "t", "t", "t", "t"}}, {"%v|%d|%T|%5v|", []string{"nil", "nil", "nil", "nil"}},
+		{"%v|%d|%s|%T", []string{"list", "list", "list", "list"}}, {"%v|%d|%T|%v|%T", []string{"map", "map", "map", "smap", "smap"}},
+		{"%v %v %v %v %v %v", []string{"nan", "inf", "ninf", "tiny", "huge", "f0"}}, {"%+v|% v|%5v|%-6v|%07v|%+.1f", []string{"nan", "inf", "ninf", "inf", "ninf", "nan"}},
+		{"%e|%E|%.2e|%.0e|%e", []string{"pi", "huge", "tiny", "f15", "f0"}}, {"%f|%F|%.0f|%.3f|%f", []string{"huge", "tiny", "f15", "fneg", "f0"}},
+		{"%g|%G|%.3g|%.10g|%.1g|%.0g|%g", []string{"pi", "huge", "pi", "pi", "f15", "f15", "tiny"}}, {"%.3g|%.2g|%g|%g", []string{"f3", "f3", "f3", "fneg"}},
+		{"%v|%v|%v|%v", []string{"f3", "fneg", "f15", "pi"}}, {"%08.3f|%-8.2f|%+08.2e|% .2f", []string{"fneg", "pi", "pi", "pi"}},
+		{"%s|%c|%t", []string{"f15", "f15", "i5"}}, {"%e|%s|%q|%v", []string{"i5", "t", "i5", "i5"}},
+		{"%[3]d %[1]d %d", []string{"i5", "i0", "ineg"}}, {"%[5]d|%[0]d|%[x]d|%[1", []string{"i5"}}, {"%[2]*[1]d|%-*d|%*d", []string{"i5", "i5", "i5", "i5", "bad", "i5"}},
+		{"%*d|%.*d|%.*f", []string{"s", "i5", "s", "i5", "bad", "pi"}}, {"%!|%", nil}, {"%d", []string{"nil"}}, {"%s %s", []string{"i5", "nil", "t", "nil"}},
+		{"%5.2s|%-5.1q|%.10s", []string{"s", "s", "s"}}, {"%v", []string{"e"}}, {"%03s|%-03d|%0-3d|", []string{"s", "i5", "i5"}},
+	}
+	v := values()
+	cases := []F{}
+	for _, c := range ins {
+		args := make([]any, len(c.Args))
+		for j, n := range c.Args {
+			args[j] = v[n]
+		}
+		cases = append(cases, F{c.F, c.Args, fmt.Sprintf(c.F, args...)})
+	}
+	return cases
+}
+
+func jsonFloat(f float64) string { b, _ := json.Marshal(f); return string(b) }

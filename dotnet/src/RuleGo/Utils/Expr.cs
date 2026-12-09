@@ -733,7 +733,7 @@ internal static class ExprBuiltins
         Add("float", 1, 1, a => a[0] is string s
             ? double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : throw new RuleGoException($"invalid operation: float({s})")
             : ExprRuntime.ToFloat(a[0]), "float64");
-        Add("string", 1, 1, a => GoFormat.V(a[0]), "string");
+        Add("string", 1, 1, a => GoFmt.V(a[0]), "string");
         Add("trim", 1, 2, a => a.Length == 1 ? S(a[0], "trim").Trim() : S(a[0], "trim").Trim(S(a[1], "trim").ToCharArray()), "string");
         Add("trimPrefix", 1, 2, a => { var (s, p) = (S(a[0], "trimPrefix"), a.Length > 1 ? S(a[1], "trimPrefix") : " "); return s.StartsWith(p, StringComparison.Ordinal) ? s[p.Length..] : s; }, "string");
         Add("trimSuffix", 1, 2, a => { var (s, p) = (S(a[0], "trimSuffix"), a.Length > 1 ? S(a[1], "trimSuffix") : " "); return s.EndsWith(p, StringComparison.Ordinal) ? s[..^p.Length] : s; }, "string");
@@ -909,38 +909,9 @@ internal static class ExprBuiltins
     };
 }
 
-/// <summary>Go fmt verbs and time layouts used by expressions and templates.</summary>
+/// <summary>Go time layouts for the expression Format method.</summary>
 internal static class GoFormat
 {
-    /// <summary>fmt.Sprint / %v.</summary>
-    public static string V(object? v)
-    {
-        switch (v)
-        {
-            case null: return "<nil>";
-            case double d: return G(d);
-            case float f: return G(f);
-            case IReadOnlyDictionary<string, string> sm: return "map[" + string.Join(' ', sm.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => $"{p.Key}:{p.Value}")) + "]";
-            case IDictionary m: return "map[" + string.Join(' ', m.Keys.Cast<object>().Select(k => k.ToString()!).Order(StringComparer.Ordinal).Select(k => $"{k}:{V(m[k])}")) + "]";
-            case byte[] b: return "[" + string.Join(' ', b) + "]";
-            case IList l: return "[" + string.Join(' ', l.Cast<object?>().Select(V)) + "]";
-            default: return Str.ToString(v);
-        }
-    }
-
-    /// <summary>%v for floats: shortest %g with exponent threshold 21.</summary>
-    private static string G(double d)
-    {
-        if (double.IsNaN(d) || double.IsInfinity(d)) return GoJson.FormatPlain(d);
-        var abs = Math.Abs(d);
-        if (abs == 0 || (abs >= 1e-4 && abs < 1e21)) return GoJson.FormatPlain(d);
-        var s = d.ToString("R", CultureInfo.InvariantCulture);
-        var e = s.IndexOf('E');
-        if (e < 0) { s = d.ToString("E16", CultureInfo.InvariantCulture); e = s.IndexOf('E'); s = s[..e].TrimEnd('0').TrimEnd('.') + s[e..]; e = s.IndexOf('E'); }
-        var exp = int.Parse(s[(e + 1)..], CultureInfo.InvariantCulture);
-        return $"{s[..e]}e{(exp < 0 ? '-' : '+')}{Math.Abs(exp):00}";
-    }
-
     public static string Time(DateTimeOffset t, string layout)
     {
         (string Go, string Net)[] map =

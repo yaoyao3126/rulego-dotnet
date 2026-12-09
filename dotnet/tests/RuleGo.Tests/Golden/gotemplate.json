@@ -1,0 +1,1069 @@
+{
+ "builtins": [
+  {
+   "t": "{{print \"a\" 1 2 \"b\"}}",
+   "d": "data",
+   "out": "a1 2b"
+  },
+  {
+   "t": "{{print 1 2}}",
+   "d": "data",
+   "out": "1 2"
+  },
+  {
+   "t": "{{print \"a\" \"b\"}}",
+   "d": "data",
+   "out": "ab"
+  },
+  {
+   "t": "{{print .nil 1}}",
+   "d": "data",
+   "out": "<nil> 1"
+  },
+  {
+   "t": "{{println \"a\" 1}}",
+   "d": "data",
+   "out": "a 1\n"
+  },
+  {
+   "t": "{{print}}",
+   "d": "data"
+  },
+  {
+   "t": "{{html .s}}",
+   "d": "data",
+   "out": "a&lt;b&gt;&amp;&#39;&#34;="
+  },
+  {
+   "t": "{{js .s}}",
+   "d": "data",
+   "out": "a\\u003Cb\\u003E\\u0026\\'\\\"\\u003D"
+  },
+  {
+   "t": "{{urlquery \"a b&c=d/é\"}}",
+   "d": "data",
+   "out": "a+b%26c%3Dd%2F%C3%A9"
+  },
+  {
+   "t": "{{html 1 2}}",
+   "d": "data",
+   "out": "1 2"
+  },
+  {
+   "t": "{{js \"a\" \"b\"}}",
+   "d": "data",
+   "out": "ab"
+  },
+  {
+   "t": "{{urlquery 1.5}}",
+   "d": "data",
+   "out": "1.5"
+  },
+  {
+   "t": "{{len .l}}",
+   "d": "data",
+   "out": "3"
+  },
+  {
+   "t": "{{len .s}}",
+   "d": "data",
+   "out": "8"
+  },
+  {
+   "t": "{{len .u}}",
+   "d": "data",
+   "out": "2"
+  },
+  {
+   "t": "{{len .m}}",
+   "d": "data",
+   "out": "1"
+  },
+  {
+   "t": "{{len 3}}",
+   "d": "data",
+   "err": "template: t:1:2: executing \"t\" at <len 3>: error calling len: len of type int"
+  },
+  {
+   "t": "{{index .l 1}}",
+   "d": "data",
+   "out": "2"
+  },
+  {
+   "t": "{{index .m \"k\"}}",
+   "d": "data",
+   "out": "v"
+  },
+  {
+   "t": "{{index .m \"x\"}}",
+   "d": "data",
+   "out": "<no value>"
+  },
+  {
+   "t": "{{index .l 5}}",
+   "d": "data",
+   "err": "template: t:1:2: executing \"t\" at <index .l 5>: error calling index: index out of range: 5"
+  },
+  {
+   "t": "{{index .l}}",
+   "d": "data",
+   "out": "[1 2 3]"
+  },
+  {
+   "t": "{{index \"abc\" 1}}",
+   "d": "data",
+   "out": "98"
+  },
+  {
+   "t": "{{slice .l 1 2}}",
+   "d": "data",
+   "out": "[2]"
+  },
+  {
+   "t": "{{slice \"abc\" 1}}",
+   "d": "data",
+   "out": "bc"
+  },
+  {
+   "t": "{{slice .l}}",
+   "d": "data",
+   "out": "[1 2 3]"
+  },
+  {
+   "t": "{{slice .l 2 1}}",
+   "d": "data",
+   "err": "template: t:1:2: executing \"t\" at <slice .l 2 1>: error calling slice: invalid slice index: 2 > 1"
+  },
+  {
+   "t": "{{eq 1 1}}",
+   "d": "data",
+   "out": "true"
+  },
+  {
+   "t": "{{eq .n 3}}",
+   "d": "data",
+   "out": "true"
+  },
+  {
+   "t": "{{eq \"a\" \"b\" \"a\"}}",
+   "d": "data",
+   "out": "true"
+  },
+  {
+   "t": "{{eq 1 \"a\"}}",
+   "d": "data",
+   "err": "template: t:1:2: executing \"t\" at <eq 1 \"a\">: error calling eq: incompatible types for comparison: int and string"
+  },
+  {
+   "t": "{{eq .f 1.5}}",
+   "d": "data",
+   "out": "true"
+  },
+  {
+   "t": "{{eq .nil .nil}}",
+   "d": "data",
+   "out": "true"
+  },
+  {
+   "t": "{{ne 1 2}}",
+   "d": "data",
+   "out": "true"
+  },
+  {
+   "t": "{{lt 1 2}}",
+   "d": "data",
+   "out": "true"
+  },
+  {
+   "t": "{{le 2 2}}",
+   "d": "data",
+   "out": "true"
+  },
+  {
+   "t": "{{gt 1.5 1}}",
+   "d": "data",
+   "err": "template: t:1:2: executing \"t\" at <gt 1.5 1>: error calling gt: incompatible types for comparison: float64 and int"
+  },
+  {
+   "t": "{{ge \"b\" \"a\"}}",
+   "d": "data",
+   "out": "true"
+  },
+  {
+   "t": "{{lt \"a\" \"b\"}}",
+   "d": "data",
+   "out": "true"
+  },
+  {
+   "t": "{{lt .l .l}}",
+   "d": "data",
+   "err": "template: t:1:2: executing \"t\" at <lt .l .l>: error calling lt: invalid type for comparison"
+  },
+  {
+   "t": "{{and 1 0 2}}",
+   "d": "data",
+   "out": "0"
+  },
+  {
+   "t": "{{and 1 2}}",
+   "d": "data",
+   "out": "2"
+  },
+  {
+   "t": "{{or 0 \"\" \"x\"}}",
+   "d": "data",
+   "out": "x"
+  },
+  {
+   "t": "{{or 0 \"\"}}",
+   "d": "data"
+  },
+  {
+   "t": "{{not 0}}",
+   "d": "data",
+   "out": "true"
+  },
+  {
+   "t": "{{not .l}}",
+   "d": "data",
+   "out": "false"
+  },
+  {
+   "t": "{{not .e}}",
+   "d": "data",
+   "out": "true"
+  },
+  {
+   "t": "{{not 1 2}}",
+   "d": "data",
+   "err": "template: t:1:2: executing \"t\" at <not>: wrong number of args for not: want 1 got 2"
+  },
+  {
+   "t": "{{if .z}}y{{else}}n{{end}}",
+   "d": "data",
+   "out": "n"
+  },
+  {
+   "t": "{{if .m}}y{{else}}n{{end}}",
+   "d": "data",
+   "out": "y"
+  },
+  {
+   "t": "{{if .nil}}y{{else}}n{{end}}",
+   "d": "data",
+   "out": "n"
+  },
+  {
+   "t": "{{if 0.0}}y{{else}}n{{end}}",
+   "d": "data",
+   "out": "n"
+  },
+  {
+   "t": "{{if .e}}y{{else}}n{{end}}",
+   "d": "data",
+   "out": "n"
+  },
+  {
+   "t": "{{if .t}}y{{end}}",
+   "d": "data",
+   "out": "y"
+  },
+  {
+   "t": "{{.f}}",
+   "d": "data",
+   "out": "1.5"
+  },
+  {
+   "t": "{{.nil}}",
+   "d": "data",
+   "out": "<no value>"
+  },
+  {
+   "t": "{{.missing}}",
+   "d": "data",
+   "out": "<no value>"
+  },
+  {
+   "t": "{{.big}}",
+   "d": "data",
+   "out": "1e+06"
+  },
+  {
+   "t": "{{.l}}",
+   "d": "data",
+   "out": "[1 2 3]"
+  },
+  {
+   "t": "{{.m}}",
+   "d": "data",
+   "out": "map[k:v]"
+  },
+  {
+   "t": "{{.t}}",
+   "d": "data",
+   "out": "true"
+  },
+  {
+   "t": "{{nosuch 1}}",
+   "d": "data",
+   "err": "template: t:1: function \"nosuch\" not defined"
+  },
+  {
+   "t": "{{printf}}",
+   "d": "data",
+   "err": "template: t:1:2: executing \"t\" at <printf>: wrong number of args for printf: want at least 1 got 0"
+  }
+ ],
+ "float": [
+  {
+   "t": "{{.}}",
+   "d": "100000",
+   "out": "100000"
+  },
+  {
+   "t": "{{.}}",
+   "d": "1000000",
+   "out": "1e+06"
+  },
+  {
+   "t": "{{.}}",
+   "d": "1234567",
+   "out": "1.234567e+06"
+  },
+  {
+   "t": "{{.}}",
+   "d": "100000000000000000000",
+   "out": "1e+20"
+  },
+  {
+   "t": "{{.}}",
+   "d": "1e+21",
+   "out": "1e+21"
+  },
+  {
+   "t": "{{.}}",
+   "d": "0.0001",
+   "out": "0.0001"
+  },
+  {
+   "t": "{{.}}",
+   "d": "0.00001",
+   "out": "1e-05"
+  },
+  {
+   "t": "{{.}}",
+   "d": "1.5e-7",
+   "out": "1.5e-07"
+  },
+  {
+   "t": "{{.}}",
+   "d": "123456.789",
+   "out": "123456.789"
+  },
+  {
+   "t": "{{.}}",
+   "d": "-0.000025",
+   "out": "-2.5e-05"
+  },
+  {
+   "t": "{{.}}",
+   "d": "0",
+   "out": "0"
+  }
+ ],
+ "fmt": [
+  {
+   "f": "%d|%5d|%-5d|%05d|%+d|% d",
+   "args": [
+    "i5",
+    "i5",
+    "i5",
+    "ineg",
+    "i5",
+    "i5"
+   ],
+   "out": "5|    5|5    |-0042|+5| 5"
+  },
+  {
+   "f": "%d %d",
+   "args": [
+    "imax",
+    "imin"
+   ],
+   "out": "9223372036854775807 -9223372036854775808"
+  },
+  {
+   "f": "%x %X %o %O %b %#o %#b %#X",
+   "args": [
+    "imin",
+    "ineg",
+    "i5",
+    "i5",
+    "ineg",
+    "i0",
+    "i5",
+    "imax"
+   ],
+   "out": "-8000000000000000 -2A 5 0o5 -101010 0 0b101 0X7FFFFFFFFFFFFFFF"
+  },
+  {
+   "f": "%.0d|%.3d|%5.3d|%-+5d",
+   "args": [
+    "i0",
+    "i5",
+    "ineg",
+    "i5"
+   ],
+   "out": "|005| -042|+5   "
+  },
+  {
+   "f": "%c %c %c %q %q %q %U %U",
+   "args": [
+    "rune",
+    "bad",
+    "imax",
+    "rune",
+    "ctl",
+    "bad",
+    "rune",
+    "i5"
+   ],
+   "out": "😀 � � '😀' '\\a' '�' U+1F600 U+0005"
+  },
+  {
+   "f": "%v|%s|%q|%x|% x|%#x|%X",
+   "args": [
+    "s",
+    "s",
+    "s",
+    "s",
+    "s",
+    "s",
+    "s"
+   ],
+   "out": "hé\n\"\u0001|hé\n\"\u0001|\"hé\\n\\\"\\x01\"|68c3a90a2201|68 c3 a9 0a 22 01|0x68c3a90a2201|68C3A90A2201"
+  },
+  {
+   "f": "%q|%x|%#x|%5s|",
+   "args": [
+    "e",
+    "e",
+    "e",
+    "e"
+   ],
+   "out": "\"\"|||     |"
+  },
+  {
+   "f": "%v|%s|%q|%x|%X|%d",
+   "args": [
+    "bytes",
+    "bytes",
+    "bytes",
+    "bytes",
+    "bytes",
+    "bytes"
+   ],
+   "out": "[104 105 0]|hi\u0000|\"hi\\x00\"|686900|686900|[104 105 0]"
+  },
+  {
+   "f": "%v|%t|%5t|%-6v|%d|%s",
+   "args": [
+    "t",
+    "t",
+    "t",
+    "t",
+    "t",
+    "t"
+   ],
+   "out": "true|true| true|true  |%!d(bool=true)|%!s(bool=true)"
+  },
+  {
+   "f": "%v|%d|%T|%5v|",
+   "args": [
+    "nil",
+    "nil",
+    "nil",
+    "nil"
+   ],
+   "out": "<nil>|%!d(<nil>)|<nil>|<nil>|"
+  },
+  {
+   "f": "%v|%d|%s|%T",
+   "args": [
+    "list",
+    "list",
+    "list",
+    "list"
+   ],
+   "out": "[1 a <nil> 2.5]|[1 %!d(string=a) <nil> %!d(float64=2.5)]|[%!s(int=1) a <nil> %!s(float64=2.5)]|[]interface {}"
+  },
+  {
+   "f": "%v|%d|%T|%v|%T",
+   "args": [
+    "map",
+    "map",
+    "map",
+    "smap",
+    "smap"
+   ],
+   "out": "map[a:x b:1]|map[%!d(string=a):%!d(string=x) %!d(string=b):1]|map[string]interface {}|map[y:2 z:1]|map[string]string"
+  },
+  {
+   "f": "%v %v %v %v %v %v",
+   "args": [
+    "nan",
+    "inf",
+    "ninf",
+    "tiny",
+    "huge",
+    "f0"
+   ],
+   "out": "NaN +Inf -Inf 1e-07 1.234e+25 0"
+  },
+  {
+   "f": "%+v|% v|%5v|%-6v|%07v|%+.1f",
+   "args": [
+    "nan",
+    "inf",
+    "ninf",
+    "inf",
+    "ninf",
+    "nan"
+   ],
+   "out": "NaN| Inf| -Inf|+Inf  |   -Inf|+NaN"
+  },
+  {
+   "f": "%e|%E|%.2e|%.0e|%e",
+   "args": [
+    "pi",
+    "huge",
+    "tiny",
+    "f15",
+    "f0"
+   ],
+   "out": "3.141593e+00|1.234000E+25|1.00e-07|2e+00|0.000000e+00"
+  },
+  {
+   "f": "%f|%F|%.0f|%.3f|%f",
+   "args": [
+    "huge",
+    "tiny",
+    "f15",
+    "fneg",
+    "f0"
+   ],
+   "out": "12339999999999999052087296.000000|0.000000|2|-2.250|0.000000"
+  },
+  {
+   "f": "%g|%G|%.3g|%.10g|%.1g|%.0g|%g",
+   "args": [
+    "pi",
+    "huge",
+    "pi",
+    "pi",
+    "f15",
+    "f15",
+    "tiny"
+   ],
+   "out": "3.14159265|1.234E+25|3.14|3.14159265|2|2|1e-07"
+  },
+  {
+   "f": "%.3g|%.2g|%g|%g",
+   "args": [
+    "f3",
+    "f3",
+    "f3",
+    "fneg"
+   ],
+   "out": "3|3|3|-2.25"
+  },
+  {
+   "f": "%v|%v|%v|%v",
+   "args": [
+    "f3",
+    "fneg",
+    "f15",
+    "pi"
+   ],
+   "out": "3|-2.25|1.5|3.14159265"
+  },
+  {
+   "f": "%08.3f|%-8.2f|%+08.2e|% .2f",
+   "args": [
+    "fneg",
+    "pi",
+    "pi",
+    "pi"
+   ],
+   "out": "-002.250|3.14    |+3.14e+00| 3.14"
+  },
+  {
+   "f": "%s|%c|%t",
+   "args": [
+    "f15",
+    "f15",
+    "i5"
+   ],
+   "out": "%!s(float64=1.5)|%!c(float64=1.5)|%!t(int=5)"
+  },
+  {
+   "f": "%e|%s|%q|%v",
+   "args": [
+    "i5",
+    "t",
+    "i5",
+    "i5"
+   ],
+   "out": "%!e(int=5)|%!s(bool=true)|'\\x05'|5"
+  },
+  {
+   "f": "%[3]d %[1]d %d",
+   "args": [
+    "i5",
+    "i0",
+    "ineg"
+   ],
+   "out": "-42 5 0"
+  },
+  {
+   "f": "%[5]d|%[0]d|%[x]d|%[1",
+   "args": [
+    "i5"
+   ],
+   "out": "%!d(BADINDEX)|%!d(BADINDEX)|%!d(BADINDEX)|%!(NOVERB)"
+  },
+  {
+   "f": "%[2]*[1]d|%-*d|%*d",
+   "args": [
+    "i5",
+    "i5",
+    "i5",
+    "i5",
+    "bad",
+    "i5"
+   ],
+   "out": "    5|5    |   -1"
+  },
+  {
+   "f": "%*d|%.*d|%.*f",
+   "args": [
+    "s",
+    "i5",
+    "s",
+    "i5",
+    "bad",
+    "pi"
+   ],
+   "out": "%!(BADWIDTH)5|%!(BADPREC)5|%!(BADPREC)3.141593"
+  },
+  {
+   "f": "%!|%",
+   "args": null,
+   "out": "%!!(MISSING)|%!(NOVERB)"
+  },
+  {
+   "f": "%d",
+   "args": [
+    "nil"
+   ],
+   "out": "%!d(<nil>)"
+  },
+  {
+   "f": "%s %s",
+   "args": [
+    "i5",
+    "nil",
+    "t",
+    "nil"
+   ],
+   "out": "%!s(int=5) %!s(<nil>)%!(EXTRA bool=true, <nil>)"
+  },
+  {
+   "f": "%5.2s|%-5.1q|%.10s",
+   "args": [
+    "s",
+    "s",
+    "s"
+   ],
+   "out": "   hé|\"h\"  |hé\n\"\u0001"
+  },
+  {
+   "f": "%v",
+   "args": [
+    "e"
+   ],
+   "out": ""
+  },
+  {
+   "f": "%03s|%-03d|%0-3d|",
+   "args": [
+    "s",
+    "i5",
+    "i5"
+   ],
+   "out": "hé\n\"\u0001|5  |5  |"
+  }
+ ],
+ "printf": [
+  {
+   "t": "{{printf \"%d\" 42}}",
+   "d": "data",
+   "out": "42"
+  },
+  {
+   "t": "{{printf \"%5d|\" 42}}",
+   "d": "data",
+   "out": "   42|"
+  },
+  {
+   "t": "{{printf \"%-5d|\" 42}}",
+   "d": "data",
+   "out": "42   |"
+  },
+  {
+   "t": "{{printf \"%05d\" 42}}",
+   "d": "data",
+   "out": "00042"
+  },
+  {
+   "t": "{{printf \"%-05d|\" 42}}",
+   "d": "data",
+   "out": "42   |"
+  },
+  {
+   "t": "{{printf \"%+d\" 5}}",
+   "d": "data",
+   "out": "+5"
+  },
+  {
+   "t": "{{printf \"% d\" 5}}",
+   "d": "data",
+   "out": " 5"
+  },
+  {
+   "t": "{{printf \"%d\" -7}}",
+   "d": "data",
+   "out": "-7"
+  },
+  {
+   "t": "{{printf \"%05d\" -7}}",
+   "d": "data",
+   "out": "-0007"
+  },
+  {
+   "t": "{{printf \"%x\" 255}}",
+   "d": "data",
+   "out": "ff"
+  },
+  {
+   "t": "{{printf \"%X\" 255}}",
+   "d": "data",
+   "out": "FF"
+  },
+  {
+   "t": "{{printf \"%#x\" 255}}",
+   "d": "data",
+   "out": "0xff"
+  },
+  {
+   "t": "{{printf \"%x\" \"hi\"}}",
+   "d": "data",
+   "out": "6869"
+  },
+  {
+   "t": "{{printf \"%X\" \"hi\"}}",
+   "d": "data",
+   "out": "6869"
+  },
+  {
+   "t": "{{printf \"%x\" -255}}",
+   "d": "data",
+   "out": "-ff"
+  },
+  {
+   "t": "{{printf \"%o\" 8}}",
+   "d": "data",
+   "out": "10"
+  },
+  {
+   "t": "{{printf \"%b\" 5}}",
+   "d": "data",
+   "out": "101"
+  },
+  {
+   "t": "{{printf \"%c\" 65}}",
+   "d": "data",
+   "out": "A"
+  },
+  {
+   "t": "{{printf \"%s\" \"a\"}}",
+   "d": "data",
+   "out": "a"
+  },
+  {
+   "t": "{{printf \"%5s|\" \"ab\"}}",
+   "d": "data",
+   "out": "   ab|"
+  },
+  {
+   "t": "{{printf \"%-5s|\" \"ab\"}}",
+   "d": "data",
+   "out": "ab   |"
+  },
+  {
+   "t": "{{printf \"%.1s\" \"abc\"}}",
+   "d": "data",
+   "out": "a"
+  },
+  {
+   "t": "{{printf \"%v\" true}}",
+   "d": "data",
+   "out": "true"
+  },
+  {
+   "t": "{{printf \"%v\" 1.5}}",
+   "d": "data",
+   "out": "1.5"
+  },
+  {
+   "t": "{{printf \"%v\" 3}}",
+   "d": "data",
+   "out": "3"
+  },
+  {
+   "t": "{{printf \"%v\" nil}}",
+   "d": "data",
+   "out": "<nil>"
+  },
+  {
+   "t": "{{printf \"%t\" true}}",
+   "d": "data",
+   "out": "true"
+  },
+  {
+   "t": "{{printf \"%q\" \"a\\\"b\"}}",
+   "d": "data",
+   "out": "\"a\\\"b\""
+  },
+  {
+   "t": "{{printf \"%q\" \"<a>\"}}",
+   "d": "data",
+   "out": "\"<a>\""
+  },
+  {
+   "t": "{{printf \"%f\" 2.5}}",
+   "d": "data",
+   "out": "2.500000"
+  },
+  {
+   "t": "{{printf \"%.2f\" 3.14159}}",
+   "d": "data",
+   "out": "3.14"
+  },
+  {
+   "t": "{{printf \"%8.3f|\" 3.14159}}",
+   "d": "data",
+   "out": "   3.142|"
+  },
+  {
+   "t": "{{printf \"%06.2f\" -1.5}}",
+   "d": "data",
+   "out": "-01.50"
+  },
+  {
+   "t": "{{printf \"%+.1f\" 2.0}}",
+   "d": "data",
+   "out": "+2.0"
+  },
+  {
+   "t": "{{printf \"%.0f\" 2.5}}",
+   "d": "data",
+   "out": "2"
+  },
+  {
+   "t": "{{printf \"%e\" 1234.5}}",
+   "d": "data",
+   "out": "1.234500e+03"
+  },
+  {
+   "t": "{{printf \"%E\" 1234.5}}",
+   "d": "data",
+   "out": "1.234500E+03"
+  },
+  {
+   "t": "{{printf \"%g\" 0.5}}",
+   "d": "data",
+   "out": "0.5"
+  },
+  {
+   "t": "{{printf \"%g\" 1e21}}",
+   "d": "data",
+   "out": "1e+21"
+  },
+  {
+   "t": "{{printf \"%v\" 1e21}}",
+   "d": "data",
+   "out": "1e+21"
+  },
+  {
+   "t": "{{printf \"%v\" 100000.0}}",
+   "d": "data",
+   "out": "100000"
+  },
+  {
+   "t": "{{printf \"%f\" 3}}",
+   "d": "data",
+   "out": "%!f(int=3)"
+  },
+  {
+   "t": "{{printf \"%d\" 2.5}}",
+   "d": "data",
+   "out": "%!d(float64=2.5)"
+  },
+  {
+   "t": "{{printf \"%%\"}}",
+   "d": "data",
+   "out": "%"
+  },
+  {
+   "t": "{{printf \"100%\"}}",
+   "d": "data",
+   "out": "100%!(NOVERB)"
+  },
+  {
+   "t": "{{printf \"%5\"}}",
+   "d": "data",
+   "out": "%!(NOVERB)"
+  },
+  {
+   "t": "{{printf \"%d %d\" 1}}",
+   "d": "data",
+   "out": "1 %!d(MISSING)"
+  },
+  {
+   "t": "{{printf \"%d\" 1 2}}",
+   "d": "data",
+   "out": "1%!(EXTRA int=2)"
+  },
+  {
+   "t": "{{printf \"%z\" 1}}",
+   "d": "data",
+   "out": "%!z(int=1)"
+  },
+  {
+   "t": "{{printf \"%d\" \"a\"}}",
+   "d": "data",
+   "out": "%!d(string=a)"
+  },
+  {
+   "t": "{{printf \"%s\" 5}}",
+   "d": "data",
+   "out": "%!s(int=5)"
+  },
+  {
+   "t": "{{printf \"%T\" 1}}",
+   "d": "data",
+   "out": "int"
+  },
+  {
+   "t": "{{printf \"%T\" \"s\"}}",
+   "d": "data",
+   "out": "string"
+  },
+  {
+   "t": "{{printf \"%T\" 1.5}}",
+   "d": "data",
+   "out": "float64"
+  },
+  {
+   "t": "{{printf \"%T\" true}}",
+   "d": "data",
+   "out": "bool"
+  },
+  {
+   "t": "{{printf \"%s=%v\" \"k\" 1}}",
+   "d": "data",
+   "out": "k=1"
+  },
+  {
+   "t": "{{printf \"no verbs\"}}",
+   "d": "data",
+   "out": "no verbs"
+  },
+  {
+   "t": "{{printf \"%[1]d\" 7}}",
+   "d": "data",
+   "out": "7"
+  },
+  {
+   "t": "{{printf \"%*d\" 4 7}}",
+   "d": "data",
+   "out": "   7"
+  },
+  {
+   "t": "{{printf \"%[2]s-%[1]s\" \"a\" \"b\"}}",
+   "d": "data",
+   "out": "b-a"
+  },
+  {
+   "t": "{{printf \"%.*f\" 1 2.25}}",
+   "d": "data",
+   "out": "2.2"
+  },
+  {
+   "t": "{{printf \"%v\" .m}}",
+   "d": "data",
+   "out": "map[k:v]"
+  },
+  {
+   "t": "{{printf \"%v\" .l}}",
+   "d": "data",
+   "out": "[1 2 3]"
+  },
+  {
+   "t": "{{printf \"%d\" .n}}",
+   "d": "data",
+   "out": "3"
+  },
+  {
+   "t": "{{printf \"%s\" .nil}}",
+   "d": "data",
+   "out": "%!s(<nil>)"
+  },
+  {
+   "t": "{{printf \"%v\" .big}}",
+   "d": "data",
+   "out": "1e+06"
+  },
+  {
+   "t": "{{printf \"%T\" .l}}",
+   "d": "data",
+   "out": "[]interface {}"
+  },
+  {
+   "t": "{{printf \"%T\" .m}}",
+   "d": "data",
+   "out": "map[string]interface {}"
+  },
+  {
+   "t": "{{printf \"%T\" .nil}}",
+   "d": "data",
+   "out": "<nil>"
+  },
+  {
+   "t": "{{printf \"%5.1f|%-6v|%x\" .f .t .n}}",
+   "d": "data",
+   "out": "  1.5|true  |3"
+  },
+  {
+   "t": "{{printf \"%s\" .l}}",
+   "d": "data",
+   "out": "[%!s(int=1) %!s(int=2) %!s(int=3)]"
+  },
+  {
+   "t": "{{printf \"%d\" .l}}",
+   "d": "data",
+   "out": "[1 2 3]"
+  }
+ ]
+}
