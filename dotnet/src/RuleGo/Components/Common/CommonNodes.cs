@@ -80,6 +80,9 @@ internal static class LoopTarget
     public static IEnumerable<object?> ToList(string dataType, List<string> outputs) =>
         outputs.Select(o => dataType == DataTypes.Json && GoJson.TryParse(o, out var v) ? v : o);
 
+    /// <summary>Merge mode's data: the outputs collected over all iterations as a JSON array, null when there were none.</summary>
+    public static string Merged(List<object?> results) => GoJson.Serialize(results.Count == 0 ? null : results);
+
     public static bool TakeBreak(RuleMsg msg)
     {
         if (msg.Metadata.GetValue(BreakNode.MdKeyBreak) != BreakNode.MdValueBreak) return false;
@@ -124,44 +127,73 @@ public sealed class ForNode : NodeBase, IDesc
         using var loop = ctx.Context.WithCancel();
         try
         {
-            object? data = _range is not null ? _range.Execute(NodeUtils.GetEnv(ctx, msg)) : GoJson.TryParse(input, out var parsed) ? parsed : input;
-            // Numeric ranges expose the item through metadata only; collections also become the message payload.
-            var (items, setsData) = data switch
-            {
-                long[] a => (a.Select(x => ((string?)null, (object?)x)), false),
-                List<object?> l => (l.Select(x => ((string?)null, x)), true),
-                Dict m => (m.Select(p => ((string?)p.Key, p.Value)), true),
-                _ => throw new RuleGoException("must array slice or struct type"),
-            };
+            var (items, setsData) = Items(Source(ctx, msg, input));
             var index = 0;
             foreach (var (key, item) in items)
             {
-                var text = Str.ToString(item);
-                msg.Metadata.PutValue(LoopTarget.KeyLoopIndex, index.ToString(CultureInfo.InvariantCulture));
-                if (key is not null) msg.Metadata.PutValue(LoopTarget.KeyLoopKey, key);
-                if (setsData && (Config.Mode != LoopTarget.ReplaceValues || index == 0)) msg.SetData(text);
-                msg.Metadata.PutValue(LoopTarget.KeyLoopItem, text);
-                if (Config.Mode == LoopTarget.AsyncProcess)
-                {
-                    var copy = msg.Copy();
-                    if (_do.Type == ComponentType.Chain) _ = ctx.TellFlow(_do.Id, copy, Options.WithContext(ctx.Context));
-                    else _ = ctx.TellNode(ctx.Context, _do.Id, copy, false, null, null);
-                    if (ctx.Context.Err is { } cancelled) throw cancelled;
-                }
-                else
-                {
-                    var (last, outputs) = await LoopTarget.RunAsync(ctx, loop.Context, _do, msg, true).ConfigureAwait(false);
-                    if (Config.Mode == LoopTarget.MergeValues) results.AddRange(LoopTarget.ToList(msg.DataType, outputs));
-                    else if (Config.Mode == LoopTarget.ReplaceValues && last is not null) msg = last;
-                }
+                Expose(msg, index, key, item, setsData);
+                msg = await StepAsync(ctx, loop.Context, msg, results).ConfigureAwait(false);
                 if (LoopTarget.TakeBreak(msg)) break;
                 index++;
             }
         }
         catch (Exception e) { await ctx.TellFailure(msg, e as RuleGoException ?? new RuleGoException(e.Message, e)); return; }
-        if (Config.Mode is LoopTarget.DoNotProcess or LoopTarget.AsyncProcess) msg.SetData(input);
-        else if (Config.Mode == LoopTarget.MergeValues) msg.SetData(GoJson.Serialize(results.Count == 0 ? null : results));
+        Finish(msg, input, results);
         await ctx.TellSuccess(msg);
+    }
+
+    /// <summary>The range expression's value, else the message data as JSON, else the data as text.</summary>
+    private object? Source(IRuleContext ctx, RuleMsg msg, string input)
+    {
+        if (_range is not null) return _range.Execute(NodeUtils.GetEnv(ctx, msg));
+        return GoJson.TryParse(input, out var parsed) ? parsed : input;
+    }
+
+    /// <summary>Numeric ranges expose the item through metadata only; collections also become the message payload.</summary>
+    private static (IEnumerable<(string? Key, object? Item)> Items, bool SetsData) Items(object? data) => data switch
+    {
+        long[] a => (a.Select(x => ((string?)null, (object?)x)), false),
+        List<object?> l => (l.Select(x => ((string?)null, x)), true),
+        Dict m => (m.Select(p => ((string?)p.Key, p.Value)), true),
+        _ => throw new RuleGoException("must array slice or struct type"),
+    };
+
+    /// <summary>Index, key and item into metadata; the item as data too, except after the first in replace mode.</summary>
+    private void Expose(RuleMsg msg, int index, string? key, object? item, bool setsData)
+    {
+        var text = Str.ToString(item);
+        msg.Metadata.PutValue(LoopTarget.KeyLoopIndex, index.ToString(CultureInfo.InvariantCulture));
+        if (key is not null) msg.Metadata.PutValue(LoopTarget.KeyLoopKey, key);
+        if (setsData && (Config.Mode != LoopTarget.ReplaceValues || index == 0)) msg.SetData(text);
+        msg.Metadata.PutValue(LoopTarget.KeyLoopItem, text);
+    }
+
+    /// <summary>One run of the do target in the configured mode; returns the message the loop continues with.</summary>
+    private async ValueTask<RuleMsg> StepAsync(IRuleContext ctx, Context loop, RuleMsg msg, List<object?> results)
+    {
+        if (Config.Mode == LoopTarget.AsyncProcess)
+        {
+            StartAsync(ctx, msg.Copy());
+            return msg;
+        }
+        var (last, outputs) = await LoopTarget.RunAsync(ctx, loop, _do, msg, true).ConfigureAwait(false);
+        if (Config.Mode == LoopTarget.MergeValues) results.AddRange(LoopTarget.ToList(msg.DataType, outputs));
+        return Config.Mode == LoopTarget.ReplaceValues && last is not null ? last : msg;
+    }
+
+    /// <summary>Async mode: start the do target on a copy without waiting; stop if the rule context was cancelled.</summary>
+    private void StartAsync(IRuleContext ctx, RuleMsg copy)
+    {
+        if (_do.Type == ComponentType.Chain) _ = ctx.TellFlow(_do.Id, copy, Options.WithContext(ctx.Context));
+        else _ = ctx.TellNode(ctx.Context, _do.Id, copy, false, null, null);
+        if (ctx.Context.Err is { } cancelled) throw cancelled;
+    }
+
+    /// <summary>Ignore and async modes restore the input; merge mode sets the collected outputs, null when there were none.</summary>
+    private void Finish(RuleMsg msg, string input, List<object?> results)
+    {
+        if (Config.Mode is LoopTarget.DoNotProcess or LoopTarget.AsyncProcess) msg.SetData(input);
+        else if (Config.Mode == LoopTarget.MergeValues) msg.SetData(LoopTarget.Merged(results));
     }
 }
 
@@ -217,9 +249,15 @@ public sealed class WhileNode : NodeBase, IDesc
             }
         }
         catch (Exception e) { await ctx.TellFailure(msg, e as RuleGoException ?? new RuleGoException(e.Message, e)); return; }
-        if (Config.Mode == LoopTarget.DoNotProcess) msg = original;
-        else if (Config.Mode == LoopTarget.MergeValues) msg.SetData(GoJson.Serialize(results.Count == 0 ? null : results));
-        await ctx.TellSuccess(msg);
+        await ctx.TellSuccess(Finish(msg, original, results));
+    }
+
+    /// <summary>Ignore mode answers with the original message; merge mode sets the collected outputs.</summary>
+    private RuleMsg Finish(RuleMsg msg, RuleMsg original, List<object?> results)
+    {
+        if (Config.Mode == LoopTarget.DoNotProcess) return original;
+        if (Config.Mode == LoopTarget.MergeValues) msg.SetData(LoopTarget.Merged(results));
+        return msg;
     }
 }
 
@@ -252,37 +290,64 @@ public sealed class GroupActionNode : NodeBase, IDesc
     public override async ValueTask OnMsgAsync(IRuleContext ctx, RuleMsg msg)
     {
         if (NodeIdList.Count == 0) { await ctx.TellFailure(msg, new RuleGoException("nodeIds is empty")); return; }
-        var wrapper = msg.Copy();
-        var gate = new Lock();
-        var msgs = new WrapperMsg?[NodeIdList.Count];
-        int ended = 0, matched = 0;
-        var result = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var group = new GroupRun(Config, NodeIdList.Count, msg.Copy());
         using var timeout = ctx.Context.WithTimeout(TimeSpan.FromSeconds(Config.Timeout));
         foreach (var (index, id) in NodeIdList.Index())
-            _ = ctx.TellNode(timeout.Context, id, msg.Copy(), true, (c, m, err, relation) =>
-            {
-                lock (gate)
-                {
-                    msgs[index] = new(m, err?.Message ?? "", c?.GetSelfId() ?? "");
-                    if (relation == Config.MatchRelationType) matched++;
-                    ended++;
-                    if (result.Task.IsCompleted || (matched < Config.MatchNum && ended < NodeIdList.Count)) return;
-                    var success = matched >= Config.MatchNum;
-                    // As in Go, the list form strips branch metadata instead of merging it.
-                    if (Config.MergeToMap) MergeUtils.Metadata(msgs, wrapper);
-                    wrapper.DataType = Config.MergeToMap ? DataTypes.Json : wrapper.DataType;
-                    wrapper.SetData(Config.MergeToMap ? GoJson.Serialize(MergeUtils.ToMap(msgs)) : GoJson.Serialize(MergeUtils.WithoutMetadata(msgs)));
-                    result.TrySetResult(success);
-                }
-            }, null);
-        try { await result.Task.WaitAsync(timeout.Context.Token).ConfigureAwait(false); }
-        catch (OperationCanceledException) when (!result.Task.IsCompletedSuccessfully)
+            _ = ctx.TellNode(timeout.Context, id, msg.Copy(), true, (c, m, err, relation) => group.End(index, c, m, err, relation), null);
+        try { await group.Result.WaitAsync(timeout.Context.Token).ConfigureAwait(false); }
+        catch (OperationCanceledException) when (!group.Result.IsCompletedSuccessfully)
         {
-            await ctx.TellFailure(wrapper, Errors.Wrap($"groupAction timeout: {ended}/{NodeIdList.Count} nodes completed, matched {matched}/{Config.MatchNum}", timeout.Context.Err!));
+            await ctx.TellFailure(group.Wrapper, Errors.Wrap($"groupAction timeout: {group.Progress()}", timeout.Context.Err!));
             return;
         }
         catch (OperationCanceledException) { }
-        await ctx.TellNext(wrapper, result.Task.Result ? RelationTypes.Success : RelationTypes.Failure);
+        await ctx.TellNext(group.Wrapper, group.Result.Result ? RelationTypes.Success : RelationTypes.Failure);
+    }
+
+    /// <summary>
+    /// One group call: members end concurrently, so every count and slot is written under one lock. The group decides once,
+    /// when enough members matched or all ended, and writes the merged outputs into the wrapper.
+    /// </summary>
+    private sealed class GroupRun(GroupActionNodeConfiguration config, int members, RuleMsg wrapper)
+    {
+        private readonly Lock _gate = new();
+        private readonly WrapperMsg?[] _msgs = new WrapperMsg?[members];
+        private readonly TaskCompletionSource<bool> _result = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _ended, _matched;
+
+        public RuleMsg Wrapper => wrapper;
+        public Task<bool> Result => _result.Task;
+
+        public string Progress()
+        {
+            lock (_gate) return $"{_ended}/{members} nodes completed, matched {_matched}/{config.MatchNum}";
+        }
+
+        public void End(int index, IRuleContext? c, RuleMsg m, Exception? err, string relation)
+        {
+            lock (_gate)
+            {
+                _msgs[index] = new(m, err?.Message ?? "", c?.GetSelfId() ?? "");
+                if (relation == config.MatchRelationType) _matched++;
+                _ended++;
+                if (_result.Task.IsCompleted || (_matched < config.MatchNum && _ended < members)) return;
+                Merge();
+                _result.TrySetResult(_matched >= config.MatchNum);
+            }
+        }
+
+        /// <summary>As in Go, the map form merges branch metadata; the list form strips it.</summary>
+        private void Merge()
+        {
+            if (!config.MergeToMap)
+            {
+                wrapper.SetData(GoJson.Serialize(MergeUtils.WithoutMetadata(_msgs)));
+                return;
+            }
+            MergeUtils.Metadata(_msgs, wrapper);
+            wrapper.DataType = DataTypes.Json;
+            wrapper.SetData(GoJson.Serialize(MergeUtils.ToMap(_msgs)));
+        }
     }
 }
 

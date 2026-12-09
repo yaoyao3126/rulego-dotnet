@@ -22,20 +22,31 @@ public static partial class Str
         catch (RuleGoException) { return ""; }
     }
 
+    /// <summary>Converts any value to its message text: scalars as Go's str.ToString writes them, an error by its message, anything else as JSON.</summary>
     public static string ToStringOrThrow(object? input) => input switch
     {
         null => "",
         string s => s,
-        bool b => b ? "true" : "false",
-        double d => GoStrconv.FormatPlain(d),
-        float f => GoStrconv.FormatPlain(f, true),
-        int or long or short or byte or sbyte or uint or ulong or ushort or decimal or System.Numerics.BigInteger => ((IFormattable)input).ToString(null, CultureInfo.InvariantCulture),
-        byte[] bytes => Encoding.UTF8.GetString(bytes),
-        SharedData sd => sd.Get(),
-        NodeStatus st => st.ToString().ToLowerInvariant(),
+        _ when Texts.TryGetValue(input.GetType(), out var text) => text(input),
         Exception e => e.Message,
-        TimeSpan ts => GoDuration(ts),
         _ => GoJson.Serialize(input),
+    };
+
+    private static string Integer(object n) => ((IFormattable)n).ToString(null, CultureInfo.InvariantCulture);
+
+    /// <summary>Text of values of these exact types.</summary>
+    private static readonly Dictionary<Type, Func<object, string>> Texts = new()
+    {
+        [typeof(bool)] = v => (bool)v ? "true" : "false",
+        [typeof(double)] = v => GoStrconv.FormatPlain((double)v),
+        [typeof(float)] = v => GoStrconv.FormatPlain((float)v, true),
+        [typeof(int)] = Integer, [typeof(long)] = Integer, [typeof(short)] = Integer, [typeof(byte)] = Integer, [typeof(sbyte)] = Integer,
+        [typeof(uint)] = Integer, [typeof(ulong)] = Integer, [typeof(ushort)] = Integer, [typeof(decimal)] = Integer,
+        [typeof(System.Numerics.BigInteger)] = Integer,
+        [typeof(byte[])] = v => Encoding.UTF8.GetString((byte[])v),
+        [typeof(SharedData)] = v => ((SharedData)v).Get(),
+        [typeof(NodeStatus)] = v => v.ToString()!.ToLowerInvariant(),
+        [typeof(TimeSpan)] = v => GoDuration((TimeSpan)v),
     };
 
     /// <summary>time.Duration.String().</summary>

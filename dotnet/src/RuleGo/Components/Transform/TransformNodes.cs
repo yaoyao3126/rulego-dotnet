@@ -86,25 +86,30 @@ public sealed class JsTransformNode : NodeBase, IDesc
         if (result.TryGetValue(Keys.DataType, out var dt) && Str.ToString(dt) is { Length: > 0 } dataType) msg.DataType = dataType;
         if (result.TryGetValue(Keys.MsgType, out var mt)) msg.Type = Str.ToString(mt);
         if (result.TryGetValue(Keys.Metadata, out var md)) msg.Metadata.ReplaceAll(Str.ToStringMap(md));
-        if (!result.TryGetValue(Keys.Msg, out var data)) return;
-        switch (data)
-        {
-            case byte[] bytes: msg.SetBytes(bytes); break;
-            case List<object?> list when list.TrueForAll(x => x is long or double):
-                // An all-numeric array is raw bytes.
-                var buf = new byte[list.Count];
-                for (var i = 0; i < buf.Length; i++)
-                {
-                    var v = Convert.ToDouble(list[i], CultureInfo.InvariantCulture);
-                    if (v is < 0 or > 255 || v != Math.Truncate(v))
-                        throw new RuleGoException($"byte array element at index {i} has invalid value {Str.ToString(v)}: must be integer in range 0-255");
-                    buf[i] = (byte)v;
-                }
-                msg.SetBytes(buf);
-                break;
-            default: msg.SetData(Str.ToStringOrThrow(data)); break;
-        }
+        if (result.TryGetValue(Keys.Msg, out var data)) SetData(msg, data);
     }
+
+    private static void SetData(RuleMsg msg, object? data)
+    {
+        if ((data as byte[] ?? (data is List<object?> list ? ToBytes(list) : null)) is { } bytes) msg.SetBytes(bytes);
+        else msg.SetData(Str.ToStringOrThrow(data));
+    }
+
+    /// <summary>Go's reading of an array result: numbers are bytes, checked in order; the first non-number makes it text (null).</summary>
+    private static byte[]? ToBytes(List<object?> list)
+    {
+        var bytes = new byte[list.Count];
+        for (var i = 0; i < list.Count; i++)
+        {
+            if (list[i] is not (long or double or int)) return null;
+            bytes[i] = ToByte(Convert.ToDouble(list[i], CultureInfo.InvariantCulture), i);
+        }
+        return bytes;
+    }
+
+    private static byte ToByte(double v, int index) => v is >= 0 and <= 255 && v == Math.Truncate(v)
+        ? (byte)v
+        : throw new RuleGoException($"byte array element at index {index} has invalid value {Str.ToString(v)}: must be integer in range 0-255");
 }
 
 public sealed class MetadataTransformNodeConfiguration

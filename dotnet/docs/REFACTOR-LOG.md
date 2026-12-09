@@ -137,3 +137,14 @@ mutants, behaviour pinned by tests before structure changes. One entry per commi
 - **Why:** the same decision was written twice, differently; a null request was a hidden mode.
 - **Proof:** `RequestParamTests` (11 cases) pinned first; it found the WebSocket server joining repeated query
   values ("a,b") where Go takes the first. Fixed. Both suites green.
+
+### 13. Message text, JS transform result, loop and group nodes
+- **What:** `Str.ToStringOrThrow` uses a table by exact type (CC 22 → 5). `JsTransformNode` names its steps
+  (`SetData`, `ToBytes`, `ToByte`). `ForNode.OnMsgAsync` (CC 24) became `Source`, `Items`, `Expose`, `StepAsync`,
+  `StartAsync`, `Finish`; `WhileNode` got its `Finish`; both use `LoopTarget.Merged`. `GroupActionNode`'s shared
+  counters, slots and result moved into a `GroupRun` that owns the lock, so the concurrent callbacks have one writer.
+- **Why:** long methods mixing iteration, mode handling and output; state shared by closures with no owner.
+- **Proof:** `JsTransformResultTests` (7) pinned the array result against js_transform_node.go first; it found
+  `[-1,'a']` turned into text where Go fails at index 0 (Go checks elements in order). Fixed. The loop and group
+  nodes are pinned by the component replays and engine tests. RuleGo.Tests 1623, Server 18, 0 failed; 78 functions
+  at CRAP ≥ 10, max 22.
