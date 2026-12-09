@@ -62,3 +62,16 @@ mutants, behaviour pinned by tests before structure changes. One entry per commi
 - **Proof:** 178 of 178 oracle cases pass; RuleGo.Tests 666 (0 failed, 3 skipped), Server 18. CRAP: `Printf` (756)
   and `Call` gone; no function in `GoFmt.cs` or `GoTemplateBuiltins.cs` at ≥ 10 (type dispatch split by family,
   escape tables instead of switch arms); 127 functions at ≥ 10, down from 136.
+
+### 7. GoTemplate redesigned: typed syntax, lexer, parser, executor
+- **What:** `GoTemplateParser.cs` holds the syntax as records (one per node and operand kind, where operands were a
+  string `Kind` plus optional fields), `TemplateLexer`, `TemplateParser` (keyword table), `PipeReader` and
+  `GoNumber`; `GoTemplate` only executes. `{{break}}`/`{{continue}}` return a `Flow` value instead of throwing an
+  exception through the tree.
+- **Why:** pinned first with 91 more Go cases (control flow, scopes, pipelines, constants, trim markers, parse
+  errors): 8 failed. Fixed: `{{break}}` outside range, hex/octal/binary/underscore/char constants (`0x10`, `1_000`,
+  `'a'`), `{{and}}` without arguments, `{{nil}}` as a command, a field of a present nil (`.nil.x` fails while
+  `.missing.x` has no value), two declarations outside range. Also now errors as Go does: `{{1 | 2}}`, a range or
+  else without `{{end}}`, a second `{{else}}`.
+- **Proof:** 269 of 269 oracle cases; RuleGo.Tests 757 (0 failed, 3 skipped), Server 18; no function in the
+  template files at CRAP ≥ 10 (was 10, worst `ReadOperand` 47); 118 at ≥ 10 in all.

@@ -1,7 +1,8 @@
 namespace RuleGo.Tests.Golden;
 
 /// <summary>
-/// Go text/template built-ins (printf, print, html, js, urlquery, len, index, slice, comparisons, and/or/not, truth,
+/// Go text/template: control flow, variables, pipelines, constants, trim markers, parse errors, and the built-ins
+/// (printf, print, html, js, urlquery, len, index, slice, comparisons, and/or/not, truth,
 /// value printing), replayed from gotemplate.json, which generator/gotemplate.go.txt produced by running Go.
 /// Go's error wording is not compared, only that the template fails. The fmt section calls GoFmt.Sprintf directly
 /// with the generator's named values.
@@ -47,7 +48,7 @@ public class GoTemplateTests
     public static TheoryData<string, int> Cases()
     {
         var data = new TheoryData<string, int>();
-        foreach (var section in new[] { "printf", "builtins", "float" })
+        foreach (var section in new[] { "printf", "builtins", "float", "control" })
             for (var i = 0; i < ((List<object?>)Oracle[section]!).Count; i++) data.Add(section, i);
         return data;
     }

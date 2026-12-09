@@ -1,4 +1,4 @@
-// Oracle for tests/RuleGo.Tests/Golden/gotemplate.json: Go text/template and fmt.Sprintf run on the cases below.
+// Oracle for tests/RuleGo.Tests/Golden/gotemplate.json: Go text/template run on the cases below.
 // Regenerate: copy to main.go in an empty module, go run . > gotemplate.json
 package main
 
@@ -69,7 +69,30 @@ func main() {
 		`{{.f}}`, `{{.nil}}`, `{{.missing}}`, `{{.big}}`, `{{.l}}`, `{{.m}}`, `{{.t}}`,
 		`{{nosuch 1}}`, `{{printf}}`,
 	}
+	control := []string{
+		"a {{- 1 -}} b", "a {{-1}}", "{{/* c */}}x", "a {{- /* c */ -}} b", " {{\"x\" -}} \n y", "a\n{{- \"b\"}}",
+		"{{range .l}}{{.}},{{end}}", "{{range .m}}{{.}}{{end}}", "{{range 3}}{{.}}{{end}}", "{{range $i, $v := .l}}{{$i}}={{$v}};{{end}}",
+		"{{range $v := .l}}{{$v}}{{end}}", "{{range $k, $v := .m}}{{$k}}{{$v}}{{end}}", "{{range .e}}x{{else}}empty{{end}}", "{{range .nil}}x{{else}}none{{end}}",
+		"{{range .l}}{{if eq . 2}}{{break}}{{end}}{{.}}{{end}}", "{{range .l}}{{if eq . 2}}{{continue}}{{end}}{{.}}{{end}}", "{{range .s}}{{.}}{{end}}",
+		"{{range 0}}x{{else}}zero{{end}}", "{{range $i, $v := .l}}{{end}}{{$i}}", "{{break}}", "{{range .l}}{{.}}{{else}}e{{end}}",
+		"{{with .m}}{{.k}}{{end}}", "{{with .e}}x{{else}}y{{end}}", "{{with .e}}x{{else with .m}}{{.k}}{{end}}", "{{with $x := .n}}{{$x}}{{.}}{{end}}",
+		"{{if .z}}a{{else if .t}}b{{else}}c{{end}}", "{{if .z}}a{{else if .e}}b{{end}}", "{{if $x := .n}}{{$x}}{{end}}",
+		"{{$x := 1}}{{$x}}", "{{$x := 1}}{{$x = 2}}{{$x}}", "{{$x := 1}}{{if .t}}{{$x = 2}}{{end}}{{$x}}", "{{$x := 1}}{{if .t}}{{$x := 2}}{{end}}{{$x}}",
+		"{{$.n}}", "{{with .m}}{{$.n}}{{end}}", "{{$y}}", "{{$y = 1}}", "{{$a, $b := 1}}",
+		"{{.n | printf \"%d!\"}}", "{{\"a\" | printf \"%s-%s\" \"b\"}}", "{{(len .l) | print}}", "{{len .l | printf \"%03d\"}}", "{{.m.k}}", "{{.m.k.x}}",
+		"{{.missing.x}}", "{{.nil.x}}", "{{.l.x}}", "{{.n.x}}",
+		"{{define \"x\"}}X{{.}}{{end}}{{template \"x\" 1}}", "{{template \"x\"}}", "{{block \"b\" .n}}B{{.}}{{end}}", "{{define \"y\"}}{{.}}{{end}}{{template \"y\"}}",
+		"{{define \"z\"}}{{$}}{{end}}{{template \"z\" .n}}", "{{template \"x\" 1}}{{define \"x\"}}late{{end}}",
+		"{{(print 1)}}", "{{print (len .l) (index .l 0)}}", "{{print (print (print \"deep\"))}}", "{{(1)}}",
+		"{{if}}", "{{end}}", "{{if .t}}x", "{{range}}", "{{.n 1}}", "{{1 | 2}}", "{{\"unterminated}}", "{{", "{{)}}", "{{(1}}", "{{else}}", "{{nosuch}}",
+		"{{1.5}}", "{{-3}}", "{{\"a\\tb\"}}", "{{`a\\n`}}", "{{'a'}}", "{{0x10}}", "{{1e3}}", "{{true}}", "{{nil}}", "{{print nil}}", "{{+5}}", "{{1_000}}",
+		"{{and .z (index .l 9)}}", "{{or .t (index .l 9)}}", "{{and}}", "{{.l | and 1}}",
+		"{{ .n }}", "{{\n.n\n}}", "{{.n}}{{/* x */}}{{.n}}", "{{\"}}\"}}", "{{\"{{\"}}", "x{{\"a\"}}y{{.n}}z",
+	}
 	out := map[string][]R{}
+	for _, c := range control {
+		out["control"] = append(out["control"], run(c, data(), "data"))
+	}
 	for _, c := range printf {
 		out["printf"] = append(out["printf"], run(c, data(), "data"))
 	}
@@ -81,7 +104,7 @@ func main() {
 		r.D = strings.TrimSpace(strings.ReplaceAll(jsonFloat(f), "\n", ""))
 		out["float"] = append(out["float"], r)
 	}
-	all := map[string]any{"printf": out["printf"], "builtins": out["builtins"], "float": out["float"], "fmt": fmtCases()}
+	all := map[string]any{"printf": out["printf"], "builtins": out["builtins"], "float": out["float"], "control": out["control"], "fmt": fmtCases()}
 	e := json.NewEncoder(os.Stdout)
 	e.SetEscapeHTML(false)
 	e.SetIndent("", " ")

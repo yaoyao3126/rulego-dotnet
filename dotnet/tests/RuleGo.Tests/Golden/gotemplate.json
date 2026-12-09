@@ -314,6 +314,462 @@
    "err": "template: t:1:2: executing \"t\" at <printf>: wrong number of args for printf: want at least 1 got 0"
   }
  ],
+ "control": [
+  {
+   "t": "a {{- 1 -}} b",
+   "d": "data",
+   "out": "a1b"
+  },
+  {
+   "t": "a {{-1}}",
+   "d": "data",
+   "out": "a -1"
+  },
+  {
+   "t": "{{/* c */}}x",
+   "d": "data",
+   "out": "x"
+  },
+  {
+   "t": "a {{- /* c */ -}} b",
+   "d": "data",
+   "out": "ab"
+  },
+  {
+   "t": " {{\"x\" -}} \n y",
+   "d": "data",
+   "out": " xy"
+  },
+  {
+   "t": "a\n{{- \"b\"}}",
+   "d": "data",
+   "out": "ab"
+  },
+  {
+   "t": "{{range .l}}{{.}},{{end}}",
+   "d": "data",
+   "out": "1,2,3,"
+  },
+  {
+   "t": "{{range .m}}{{.}}{{end}}",
+   "d": "data",
+   "out": "v"
+  },
+  {
+   "t": "{{range 3}}{{.}}{{end}}",
+   "d": "data",
+   "out": "012"
+  },
+  {
+   "t": "{{range $i, $v := .l}}{{$i}}={{$v}};{{end}}",
+   "d": "data",
+   "out": "0=1;1=2;2=3;"
+  },
+  {
+   "t": "{{range $v := .l}}{{$v}}{{end}}",
+   "d": "data",
+   "out": "123"
+  },
+  {
+   "t": "{{range $k, $v := .m}}{{$k}}{{$v}}{{end}}",
+   "d": "data",
+   "out": "kv"
+  },
+  {
+   "t": "{{range .e}}x{{else}}empty{{end}}",
+   "d": "data",
+   "err": "template: t:1:8: executing \"t\" at <.e>: range can't iterate over "
+  },
+  {
+   "t": "{{range .nil}}x{{else}}none{{end}}",
+   "d": "data",
+   "out": "none"
+  },
+  {
+   "t": "{{range .l}}{{if eq . 2}}{{break}}{{end}}{{.}}{{end}}",
+   "d": "data",
+   "out": "1"
+  },
+  {
+   "t": "{{range .l}}{{if eq . 2}}{{continue}}{{end}}{{.}}{{end}}",
+   "d": "data",
+   "out": "13"
+  },
+  {
+   "t": "{{range .s}}{{.}}{{end}}",
+   "d": "data",
+   "err": "template: t:1:8: executing \"t\" at <.s>: range can't iterate over a<b>&'\"="
+  },
+  {
+   "t": "{{range 0}}x{{else}}zero{{end}}",
+   "d": "data",
+   "out": "zero"
+  },
+  {
+   "t": "{{range $i, $v := .l}}{{end}}{{$i}}",
+   "d": "data",
+   "err": "template: t:1: undefined variable \"$i\""
+  },
+  {
+   "t": "{{break}}",
+   "d": "data",
+   "err": "template: t:1: {{break}} outside {{range}}"
+  },
+  {
+   "t": "{{range .l}}{{.}}{{else}}e{{end}}",
+   "d": "data",
+   "out": "123"
+  },
+  {
+   "t": "{{with .m}}{{.k}}{{end}}",
+   "d": "data",
+   "out": "v"
+  },
+  {
+   "t": "{{with .e}}x{{else}}y{{end}}",
+   "d": "data",
+   "out": "y"
+  },
+  {
+   "t": "{{with .e}}x{{else with .m}}{{.k}}{{end}}",
+   "d": "data",
+   "out": "v"
+  },
+  {
+   "t": "{{with $x := .n}}{{$x}}{{.}}{{end}}",
+   "d": "data",
+   "out": "33"
+  },
+  {
+   "t": "{{if .z}}a{{else if .t}}b{{else}}c{{end}}",
+   "d": "data",
+   "out": "b"
+  },
+  {
+   "t": "{{if .z}}a{{else if .e}}b{{end}}",
+   "d": "data"
+  },
+  {
+   "t": "{{if $x := .n}}{{$x}}{{end}}",
+   "d": "data",
+   "out": "3"
+  },
+  {
+   "t": "{{$x := 1}}{{$x}}",
+   "d": "data",
+   "out": "1"
+  },
+  {
+   "t": "{{$x := 1}}{{$x = 2}}{{$x}}",
+   "d": "data",
+   "out": "2"
+  },
+  {
+   "t": "{{$x := 1}}{{if .t}}{{$x = 2}}{{end}}{{$x}}",
+   "d": "data",
+   "out": "2"
+  },
+  {
+   "t": "{{$x := 1}}{{if .t}}{{$x := 2}}{{end}}{{$x}}",
+   "d": "data",
+   "out": "1"
+  },
+  {
+   "t": "{{$.n}}",
+   "d": "data",
+   "out": "3"
+  },
+  {
+   "t": "{{with .m}}{{$.n}}{{end}}",
+   "d": "data",
+   "out": "3"
+  },
+  {
+   "t": "{{$y}}",
+   "d": "data",
+   "err": "template: t:1: undefined variable \"$y\""
+  },
+  {
+   "t": "{{$y = 1}}",
+   "d": "data",
+   "err": "template: t:1:7: executing \"t\" at <1>: undefined variable: $y"
+  },
+  {
+   "t": "{{$a, $b := 1}}",
+   "d": "data",
+   "err": "template: t:1: too many declarations in command"
+  },
+  {
+   "t": "{{.n | printf \"%d!\"}}",
+   "d": "data",
+   "out": "3!"
+  },
+  {
+   "t": "{{\"a\" | printf \"%s-%s\" \"b\"}}",
+   "d": "data",
+   "out": "b-a"
+  },
+  {
+   "t": "{{(len .l) | print}}",
+   "d": "data",
+   "out": "3"
+  },
+  {
+   "t": "{{len .l | printf \"%03d\"}}",
+   "d": "data",
+   "out": "003"
+  },
+  {
+   "t": "{{.m.k}}",
+   "d": "data",
+   "out": "v"
+  },
+  {
+   "t": "{{.m.k.x}}",
+   "d": "data",
+   "err": "template: t:1:4: executing \"t\" at <.m.k.x>: can't evaluate field x in type interface {}"
+  },
+  {
+   "t": "{{.missing.x}}",
+   "d": "data",
+   "out": "<no value>"
+  },
+  {
+   "t": "{{.nil.x}}",
+   "d": "data",
+   "err": "template: t:1:6: executing \"t\" at <.nil.x>: nil pointer evaluating interface {}.x"
+  },
+  {
+   "t": "{{.l.x}}",
+   "d": "data",
+   "err": "template: t:1:4: executing \"t\" at <.l.x>: can't evaluate field x in type interface {}"
+  },
+  {
+   "t": "{{.n.x}}",
+   "d": "data",
+   "err": "template: t:1:4: executing \"t\" at <.n.x>: can't evaluate field x in type interface {}"
+  },
+  {
+   "t": "{{define \"x\"}}X{{.}}{{end}}{{template \"x\" 1}}",
+   "d": "data",
+   "out": "X1"
+  },
+  {
+   "t": "{{template \"x\"}}",
+   "d": "data",
+   "err": "template: t:1:11: executing \"t\" at <{{template \"x\"}}>: template \"x\" not defined"
+  },
+  {
+   "t": "{{block \"b\" .n}}B{{.}}{{end}}",
+   "d": "data",
+   "out": "B3"
+  },
+  {
+   "t": "{{define \"y\"}}{{.}}{{end}}{{template \"y\"}}",
+   "d": "data",
+   "out": "<no value>"
+  },
+  {
+   "t": "{{define \"z\"}}{{$}}{{end}}{{template \"z\" .n}}",
+   "d": "data",
+   "out": "3"
+  },
+  {
+   "t": "{{template \"x\" 1}}{{define \"x\"}}late{{end}}",
+   "d": "data",
+   "out": "late"
+  },
+  {
+   "t": "{{(print 1)}}",
+   "d": "data",
+   "out": "1"
+  },
+  {
+   "t": "{{print (len .l) (index .l 0)}}",
+   "d": "data",
+   "out": "3 1"
+  },
+  {
+   "t": "{{print (print (print \"deep\"))}}",
+   "d": "data",
+   "out": "deep"
+  },
+  {
+   "t": "{{(1)}}",
+   "d": "data",
+   "out": "1"
+  },
+  {
+   "t": "{{if}}",
+   "d": "data",
+   "err": "template: t:1: missing value for if"
+  },
+  {
+   "t": "{{end}}",
+   "d": "data",
+   "err": "template: t:1: unexpected {{end}}"
+  },
+  {
+   "t": "{{if .t}}x",
+   "d": "data",
+   "err": "template: t:1: unexpected EOF"
+  },
+  {
+   "t": "{{range}}",
+   "d": "data",
+   "err": "template: t:1: missing value for range"
+  },
+  {
+   "t": "{{.n 1}}",
+   "d": "data",
+   "err": "template: t:1:2: executing \"t\" at <.n>: n is not a method but has arguments"
+  },
+  {
+   "t": "{{1 | 2}}",
+   "d": "data",
+   "err": "template: t:1: non executable command in pipeline stage 2"
+  },
+  {
+   "t": "{{\"unterminated}}",
+   "d": "data",
+   "err": "template: t:1: unterminated quoted string"
+  },
+  {
+   "t": "{{",
+   "d": "data",
+   "err": "template: t:1: unclosed action"
+  },
+  {
+   "t": "{{)}}",
+   "d": "data",
+   "err": "template: t:1: unexpected right paren"
+  },
+  {
+   "t": "{{(1}}",
+   "d": "data",
+   "err": "template: t:1: unclosed left paren"
+  },
+  {
+   "t": "{{else}}",
+   "d": "data",
+   "err": "template: t:1: unexpected {{else}}"
+  },
+  {
+   "t": "{{nosuch}}",
+   "d": "data",
+   "err": "template: t:1: function \"nosuch\" not defined"
+  },
+  {
+   "t": "{{1.5}}",
+   "d": "data",
+   "out": "1.5"
+  },
+  {
+   "t": "{{-3}}",
+   "d": "data",
+   "out": "-3"
+  },
+  {
+   "t": "{{\"a\\tb\"}}",
+   "d": "data",
+   "out": "a\tb"
+  },
+  {
+   "t": "{{`a\\n`}}",
+   "d": "data",
+   "out": "a\\n"
+  },
+  {
+   "t": "{{'a'}}",
+   "d": "data",
+   "out": "97"
+  },
+  {
+   "t": "{{0x10}}",
+   "d": "data",
+   "out": "16"
+  },
+  {
+   "t": "{{1e3}}",
+   "d": "data",
+   "out": "1000"
+  },
+  {
+   "t": "{{true}}",
+   "d": "data",
+   "out": "true"
+  },
+  {
+   "t": "{{nil}}",
+   "d": "data",
+   "err": "template: t:1:2: executing \"t\" at <nil>: nil is not a command"
+  },
+  {
+   "t": "{{print nil}}",
+   "d": "data",
+   "out": "<nil>"
+  },
+  {
+   "t": "{{+5}}",
+   "d": "data",
+   "out": "5"
+  },
+  {
+   "t": "{{1_000}}",
+   "d": "data",
+   "out": "1000"
+  },
+  {
+   "t": "{{and .z (index .l 9)}}",
+   "d": "data",
+   "out": "0"
+  },
+  {
+   "t": "{{or .t (index .l 9)}}",
+   "d": "data",
+   "out": "true"
+  },
+  {
+   "t": "{{and}}",
+   "d": "data",
+   "err": "template: t:1:2: executing \"t\" at <and>: wrong number of args for and: want at least 1 got 0"
+  },
+  {
+   "t": "{{.l | and 1}}",
+   "d": "data",
+   "out": "[1 2 3]"
+  },
+  {
+   "t": "{{ .n }}",
+   "d": "data",
+   "out": "3"
+  },
+  {
+   "t": "{{\n.n\n}}",
+   "d": "data",
+   "out": "3"
+  },
+  {
+   "t": "{{.n}}{{/* x */}}{{.n}}",
+   "d": "data",
+   "out": "33"
+  },
+  {
+   "t": "{{\"}}\"}}",
+   "d": "data",
+   "out": "}}"
+  },
+  {
+   "t": "{{\"{{\"}}",
+   "d": "data",
+   "out": "{{"
+  },
+  {
+   "t": "x{{\"a\"}}y{{.n}}z",
+   "d": "data",
+   "out": "xay3z"
+  }
+ ],
  "float": [
   {
    "t": "{{.}}",
