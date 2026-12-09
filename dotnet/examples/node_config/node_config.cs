@@ -90,7 +90,7 @@ msg = RuleMsg.New("TEST_MSG_TYPE1", DataTypes.Json, metaData, """{"temperature":
 await ruleEngine.OnMsgAndWaitAsync(msg, Options.OnEnd((ctx, msg, err, _) =>
     Console.WriteLine($"第二次执行 {Show(msg)} {err?.Message}")));
 
-record MyEntity(string Id, string Name);
+sealed record MyEntity(string Id, string Name);
 
 partial class Program
 {

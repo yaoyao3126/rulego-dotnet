@@ -31,7 +31,7 @@ var over = rows.Count(r => r.Crap >= options.Threshold);
 Console.WriteLine($"{rows.Count} functions, {over} at CRAP >= {options.Threshold}, max {(rows.Count > 0 ? rows[0].Crap : 0):F1}");
 return options.Gate && over > 0 ? 1 : 0;
 
-record Options(double Threshold, bool Gate, bool All, IReadOnlyList<string> SourceDirs, IReadOnlyList<string> Reports)
+sealed record Options(double Threshold, bool Gate, bool All, IReadOnlyList<string> SourceDirs, IReadOnlyList<string> Reports)
 {
     public static Options Parse(string[] args)
     {
@@ -79,7 +79,7 @@ static class Coverage
     }
 }
 
-record Function(string Name, string File, int Line, int Complexity, double Coverage)
+sealed record Function(string Name, string File, int Line, int Complexity, double Coverage)
 {
     public double Crap => Complexity * Complexity * Math.Pow(1 - Coverage, 3) + Complexity;
 }

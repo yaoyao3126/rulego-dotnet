@@ -27,3 +27,7 @@ dotnet_diagnostic.CA1707.severity = none
 # Performance advice (cache constant arrays, prefer concrete types) buys nothing in a test that runs once.
 dotnet_diagnostic.CA1861.severity = none
 dotnet_diagnostic.CA1859.severity = none
+
+[examples/**.cs]
+# A file-based app's assembly is named after its file, and the files keep the Go examples' snake_case folder names.
+dotnet_diagnostic.CA1707.severity = none

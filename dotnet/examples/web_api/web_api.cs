@@ -73,7 +73,7 @@ using (PosixSignalRegistration.Create(PosixSignal.SIGTERM, c => { c.Cancel = tru
     await stop.Task;
 restEndpoint.Destroy();
 
-record User(string Id, string Name);
+sealed record User(string Id, string Name);
 
 partial class Program
 {

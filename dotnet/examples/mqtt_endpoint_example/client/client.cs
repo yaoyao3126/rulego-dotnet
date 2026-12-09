@@ -97,12 +97,12 @@ async Task Publish(string topic, byte[] payload)
     await Task.Delay(TimeSpan.FromSeconds(1));
 }
 
-record SensorData(string SensorId, double Temperature, double Humidity, long Timestamp, string Location, double BatteryLevel);
-record SystemMessage(string MessageId, string Level, string Source, string Content, long Timestamp);
-record DeviceCommand(ushort DeviceId, byte Command, uint Value);
+sealed record SensorData(string SensorId, double Temperature, double Humidity, long Timestamp, string Location, double BatteryLevel);
+sealed record SystemMessage(string MessageId, string Level, string Source, string Content, long Timestamp);
+sealed record DeviceCommand(ushort DeviceId, byte Command, uint Value);
 
 // Source-generated serializers with camelCase names, matching the Go struct tags.
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 [JsonSerializable(typeof(SensorData))]
 [JsonSerializable(typeof(SystemMessage))]
-partial class ClientJson : JsonSerializerContext;
+sealed partial class ClientJson : JsonSerializerContext;
