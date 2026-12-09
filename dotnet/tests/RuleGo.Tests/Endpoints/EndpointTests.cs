@@ -186,6 +186,29 @@ public class RestEndpointTests
         await T.Until(() => d.ConnectionStatus().Status == NodeStatus.Connected);
         d.Destroy();
     }
+
+    [Fact]
+    public async Task DynamicEndpoint_Dispose_EndsTheRetry()
+    {
+        var port = Port();
+        DynamicEndpoint.StartRetryInterval = TimeSpan.FromMilliseconds(50);
+        var blocker = new System.Net.Sockets.TcpListener(IPAddress.Loopback, port);
+        blocker.Start();
+        var d = DynamicEndpoint.FromDsl($$$"""{"id":"retry_dispose","type":"rest","configuration":{"server":"127.0.0.1:{{{port}}}"}}""");
+        using (d)
+        {
+            await d.StartAsync();
+            Assert.Equal(NodeStatus.Reconnecting, d.ConnectionStatus().Status);
+        }
+        blocker.Stop();
+        // Several retry intervals pass with the port free: a retry still running would take it.
+        await Task.Delay(300, TestContext.Current.CancellationToken);
+        Assert.NotEqual(NodeStatus.Connected, d.ConnectionStatus().Status);
+        var probe = new System.Net.Sockets.TcpListener(IPAddress.Loopback, port);
+        probe.Start();
+        probe.Stop();
+        d.Dispose();
+    }
 }
 
 public class ScheduleTests

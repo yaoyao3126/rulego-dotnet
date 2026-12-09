@@ -170,7 +170,7 @@ public sealed class ComponentExecutor(INode? component, Config config) : IExecut
     }
 }
 
-public abstract class EndpointBase : IEndpoint
+public abstract class EndpointBase : IEndpoint, ICategory, IDisposable
 {
     private readonly Lock _lock = new();
     private Process[] _interceptors = [];
@@ -194,6 +194,13 @@ public abstract class EndpointBase : IEndpoint
     {
         lock (_lock) _interceptors = [];
         RouterStorage.Clear();
+    }
+
+    /// <summary>Same as <see cref="Destroy"/>, so an endpoint can live in a <c>using</c>; calling it again is harmless.</summary>
+    public void Dispose()
+    {
+        Destroy();
+        GC.SuppressFinalize(this);
     }
 
     protected static string EnsureRouterId(Router router) { if (router.Id.Length == 0) router.Id = router.FromPath; return router.Id; }

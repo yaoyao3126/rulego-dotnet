@@ -20,7 +20,7 @@ public sealed class Session
     public void SetKey(string key) { if (key.Length == 0) return; lock (_lock) (_key, _resolved) = (key, true); }
 }
 
-public sealed class SessionRegistry
+public sealed class SessionRegistry : IDisposable
 {
     private readonly ConcurrentDictionary<string, Session> _sessions = new();
     private readonly Lock _lock = new();
@@ -64,6 +64,7 @@ public sealed class SessionRegistry
             var cts = _sweep = new();
             _sweepTask = Task.Run(async () =>
             {
+                using var owned = cts; // only StopSweeping ends the loop, after clearing _sweep under the lock
                 using var timer = new PeriodicTimer(interval);
                 try { while (await timer.WaitForNextTickAsync(cts.Token).ConfigureAwait(false)) Sweep(DateTime.UtcNow, ttl); }
                 catch (OperationCanceledException) { }
@@ -77,6 +78,9 @@ public sealed class SessionRegistry
         lock (_lock) { _sweep?.Cancel(); _sweep = null; t = _sweepTask; }
         t.GetAwaiter().GetResult();
     }
+
+    /// <summary>Stops sweeping; the registered sessions stay. Calling it again is harmless.</summary>
+    public void Dispose() => StopSweeping();
 
     internal int Sweep(DateTime now, TimeSpan ttl)
     {

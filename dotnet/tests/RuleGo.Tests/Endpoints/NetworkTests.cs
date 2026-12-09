@@ -205,6 +205,21 @@ public class NetEndpointTests
         again.Destroy();
     }
 
+    [Fact]
+    public async Task Dispose_StopsListening_AndCanRepeat()
+    {
+        var port = Net.Port();
+        var ep = Server(port);
+        using (ep)
+        {
+            await ep.StartAsync();
+            using var c = await Net.Dial(port);
+        }
+        Assert.Equal(NodeStatus.Disconnected, ep.ConnectionStatus().Status);
+        await Assert.ThrowsAnyAsync<SocketException>(() => Net.Dial(port));
+        ep.Dispose();
+    }
+
     /// <summary>Go TestRouterId, TestNetEndpointConfig, TestConfigDefaults, TestBoundaryConditions, TestNetMetaMethods, TestNetMessageUnitBranches.</summary>
     [Fact]
     public async Task Config_Defaults_Meta_RouterIds()

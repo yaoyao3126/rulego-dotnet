@@ -36,7 +36,7 @@ public sealed class EndpointRegistry
 }
 
 /// <summary>An endpoint defined by DSL: hot-reloadable, and retried in the background when it cannot start.</summary>
-public sealed class DynamicEndpoint : IDynamicEndpoint, INodeCtx, IConnectionStatus
+public sealed class DynamicEndpoint : IDynamicEndpoint, INodeCtx, IConnectionStatus, IDisposable
 {
     internal static TimeSpan StartRetryInterval = TimeSpan.FromSeconds(2), StartRetryMaxInterval = TimeSpan.FromSeconds(60);
 
@@ -202,6 +202,9 @@ public sealed class DynamicEndpoint : IDynamicEndpoint, INodeCtx, IConnectionSta
             var cts = _retry = new();
             _retryTask = Task.Run(async () =>
             {
+                // The loop owns its token source. Whoever ends it (success here, or CancelRetry) clears _retry under the
+                // lock first, so nobody cancels it after this dispose.
+                using var owned = cts;
                 var interval = StartRetryInterval;
                 while (true)
                 {
@@ -241,6 +244,9 @@ public sealed class DynamicEndpoint : IDynamicEndpoint, INodeCtx, IConnectionSta
         _started = false;
         _endpoint?.Destroy();
     }
+
+    /// <summary>Same as <see cref="Destroy"/>; calling it again is harmless.</summary>
+    public void Dispose() => Destroy();
 
     public StatusInfo ConnectionStatus()
     {

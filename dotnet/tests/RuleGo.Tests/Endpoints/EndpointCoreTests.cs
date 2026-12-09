@@ -612,6 +612,19 @@ public class EndpointCoreTests
     }
 
     [Fact]
+    public async Task SessionRegistry_Dispose_StopsSweeping()
+    {
+        var r = new SessionRegistry();
+        using (r) r.StartSweeping(TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10));
+        var stale = new Session("stale", new Sender());
+        stale.TouchAt(DateTime.UtcNow.AddHours(-1));
+        r.Add(stale);
+        await Task.Delay(200, TestContext.Current.CancellationToken);
+        Assert.Equal(1, r.Count);
+        r.Dispose();
+    }
+
+    [Fact]
     public async Task SessionRegistry_All()
     {
         var r = new SessionRegistry();
