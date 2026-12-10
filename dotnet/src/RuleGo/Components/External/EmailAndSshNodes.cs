@@ -49,7 +49,7 @@ public sealed class SendEmailNode : NodeBase, IDesc
     public override async ValueTask OnMsgAsync(IRuleContext ctx, RuleMsg msg)
     {
         try { await DeliverAsync(Compose(_hasVar ? NodeUtils.GetEnvAndMetadata(ctx, msg) : null), ctx.Context.Token).ConfigureAwait(false); }
-        catch (Exception e) { await ctx.TellFailure(msg, e as RuleGoException ?? new RuleGoException(e.Message, e)); return; }
+        catch (Exception e) { await ctx.TellFailure(msg, Errors.From(e)); return; }
         await ctx.TellSuccess(msg);
     }
 
@@ -219,7 +219,7 @@ public sealed class SshNode : NodeBase, ISharedNode, IDesc, IConnectionStatus
             _shared.Close();
             _shared.SetStatus(NodeStatus.Reconnecting, e.Message);
         }
-        return e as RuleGoException ?? new RuleGoException(e.Message, e);
+        return Errors.From(e);
     }
 
     public override void Destroy() => _shared.Close();

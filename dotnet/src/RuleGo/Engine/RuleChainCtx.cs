@@ -188,34 +188,25 @@ public sealed class RuleChainCtx : IChainCtx, IChainStatuses, IParentProvider
             return result;
         });
 
-    private List<string> JoinAncestorsOf(RuleNodeId id)
-    {
-        var joins = new List<string>();
-        var visited = new HashSet<RuleNodeId> { id };
-        var queue = new Queue<RuleNodeId>([id]);
-        while (queue.TryDequeue(out var cur))
-            foreach (var p in GetParentNodeIds(cur) ?? [])
-            {
-                if (!visited.Add(p)) continue;
-                if (GetNodeById(p)?.Type == "join") joins.Add(p.Id);
-                queue.Enqueue(p);
-            }
-        return joins;
-    }
+    private List<string> JoinAncestorsOf(RuleNodeId id) =>
+        [.. Reachable(id, n => GetParentNodeIds(n) ?? []).Where(p => p != id && GetNodeById(p)?.Type == "join").Select(p => p.Id)];
 
-    public bool HasEndDescendant(RuleNodeId start)
+    public bool HasEndDescendant(RuleNodeId start) =>
+        Reachable(start, n => (GetNodeRoutes(n) ?? []).Select(r => r.OutId)).Any(id => GetNodeById(id) is var node
+            && (node?.Type == Keys.NodeTypeEnd || node is RuleChainCtx { HasEndNode: true }));
+
+    /// <summary>Every node reachable from <paramref name="start"/> through <paramref name="next"/>, breadth first, each once (start too, if a path leads back to it).</summary>
+    private static IEnumerable<RuleNodeId> Reachable(RuleNodeId start, Func<RuleNodeId, IEnumerable<RuleNodeId>> next)
     {
         var visited = new HashSet<RuleNodeId>();
         var queue = new Queue<RuleNodeId>([start]);
         while (queue.TryDequeue(out var cur))
-            foreach (var rel in GetNodeRoutes(cur) ?? [])
+            foreach (var n in next(cur))
             {
-                if (!visited.Add(rel.OutId)) continue;
-                var node = GetNodeById(rel.OutId);
-                if (node?.Type == Keys.NodeTypeEnd || node is RuleChainCtx { HasEndNode: true }) return true;
-                queue.Enqueue(rel.OutId);
+                if (!visited.Add(n)) continue;
+                yield return n;
+                queue.Enqueue(n);
             }
-        return false;
     }
 
     public Dictionary<string, StatusInfo> Statuses()

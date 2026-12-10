@@ -6,7 +6,9 @@ public sealed class BusinessLogAspect : IBeforeAspect, IAfterAspect, IEndAspect,
     public const string MetaScope = "scope", MetaChainId = "chainId", MetaNodeId = "nodeId", MetaNodeName = "nodeName", MetaMsgId = "msgId", MetaPhase = "phase",
         MetaRelation = "relationType", MetaError = "error", MetaTs = "ts", MetaEventFlag = "_logEvent", MetaRenderError = "renderError";
 
-    private sealed record NodeLog(string Name, Template? Before, string BeforeRaw, Template? After, string AfterRaw);
+    /// <summary>A compiled log template and its source, which is logged as is when rendering fails.</summary>
+    private sealed record LogTemplate(Template Compiled, string Raw);
+    private sealed record NodeLog(string Name, LogTemplate? Before, LogTemplate? After);
     private sealed record State(string HandlerId, bool ChainEnd, System.Collections.Immutable.ImmutableDictionary<string, NodeLog> Nodes);
 
     private State? _state;
@@ -26,13 +28,7 @@ public sealed class BusinessLogAspect : IBeforeAspect, IAfterAspect, IEndAspect,
     public void OnNodeBeforeInit(Config config, RuleNode def)
     {
         if (def.LogConfig is not { } lc || (lc.Before.Length == 0 && lc.After.Length == 0)) return;
-        Template? Compile(string t)
-        {
-            if (t.Length == 0) return null;
-            try { return Template.Create(t); }
-            catch (RuleGoException e) { config.Logger?.Warn("business log template compile failed, skipped: " + e.Message); return null; }
-        }
-        var log = new NodeLog(def.Name, Compile(lc.Before), lc.Before, Compile(lc.After), lc.After);
+        var log = new NodeLog(def.Name, Compile(lc.Before, config.Logger), Compile(lc.After, config.Logger));
         if (log.Before is null && log.After is null) return;
         var s = _state ?? new("", false, System.Collections.Immutable.ImmutableDictionary<string, NodeLog>.Empty);
         _state = s with { Nodes = s.Nodes.SetItem(def.Id, log) };
@@ -43,24 +39,32 @@ public sealed class BusinessLogAspect : IBeforeAspect, IAfterAspect, IEndAspect,
 
     private static bool IsLogEvent(RuleMsg msg) => msg.Metadata.GetValue(MetaEventFlag).Length > 0;
 
+    /// <summary>An empty template is no template; one that does not compile is skipped with a warning.</summary>
+    private static LogTemplate? Compile(string source, ILogger? logger)
+    {
+        if (source.Length == 0) return null;
+        try { return new(Template.Create(source), source); }
+        catch (RuleGoException e) { logger?.Warn("business log template compile failed, skipped: " + e.Message); return null; }
+    }
+
     public RuleMsg Before(IRuleContext ctx, RuleMsg msg, string relationType)
     {
-        if (_state is { } s && s.Nodes.TryGetValue(ctx.GetSelfId(), out var l) && l.Before is not null && !IsLogEvent(msg))
-        {
-            var (content, renderErr) = Render(l.Before, l.BeforeRaw, ctx, msg);
-            Emit(ctx, s, msg, "node", ctx.GetSelfId(), l.Name, "in", content, renderErr, "", null);
-        }
+        LogNode(ctx, msg, l => l.Before, "in", "", null);
         return msg;
     }
 
     public RuleMsg After(IRuleContext ctx, RuleMsg msg, Exception? err, string relationType)
     {
-        if (_state is { } s && s.Nodes.TryGetValue(ctx.GetSelfId(), out var l) && l.After is not null && !IsLogEvent(msg))
-        {
-            var (content, renderErr) = Render(l.After, l.AfterRaw, ctx, msg);
-            Emit(ctx, s, msg, "node", ctx.GetSelfId(), l.Name, "out", content, renderErr, relationType, err);
-        }
+        LogNode(ctx, msg, l => l.After, "out", relationType, err);
         return msg;
+    }
+
+    /// <summary>Emits the node's event for one phase when it has a template for it; log events themselves are never logged.</summary>
+    private void LogNode(IRuleContext ctx, RuleMsg msg, Func<NodeLog, LogTemplate?> phaseTemplate, string phase, string relation, Exception? err)
+    {
+        if (_state is not { } s || !s.Nodes.TryGetValue(ctx.GetSelfId(), out var l) || phaseTemplate(l) is not { } t || IsLogEvent(msg)) return;
+        var (content, renderErr) = Render(t.Compiled, t.Raw, ctx, msg);
+        Emit(ctx, s, msg, "node", ctx.GetSelfId(), l.Name, phase, content, renderErr, relation, err);
     }
 
     public RuleMsg End(IRuleContext ctx, RuleMsg msg, Exception? err, string relationType)

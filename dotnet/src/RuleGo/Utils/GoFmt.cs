@@ -29,22 +29,8 @@ public static class GoFmt
 
     public static string Sprintf(string format, IReadOnlyList<object?> args) => new Printer(format, args).Run();
 
-    private static readonly Dictionary<Type, string> ScalarTypeNames = new()
-    {
-        [typeof(long)] = "int", [typeof(int)] = "int", [typeof(double)] = "float64", [typeof(float)] = "float32",
-        [typeof(string)] = "string", [typeof(bool)] = "bool", [typeof(byte[])] = "[]uint8",
-    };
-
     /// <summary>The Go type name %T prints for a value.</summary>
-    public static string TypeName(object? v) => v switch
-    {
-        null => "<nil>",
-        _ when ScalarTypeNames.TryGetValue(v.GetType(), out var name) => name,
-        IReadOnlyDictionary<string, string> => "map[string]string",
-        IDictionary => "map[string]interface {}",
-        IList => "[]interface {}",
-        _ => v.GetType().Name,
-    };
+    public static string TypeName(object? v) => v is null ? "<nil>" : GoTypes.OfValue(v);
 
     /// <summary>One verb's flags, width and precision; -1 means absent.</summary>
     internal readonly record struct Spec(char Verb, bool Plus = false, bool Minus = false, bool Sharp = false, bool Space = false,

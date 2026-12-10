@@ -27,7 +27,7 @@ public sealed class ScheduleEndpoint : EndpointBase, IComponentDef, ICategory
         Desc = "Scheduled task endpoint that triggers rule chains at specified times. from.path must be a full 6-field cron expression (Seconds Minutes Hours Day-of-month Month Day-of-week), e.g. `*/5 * * * * *` runs every 5 seconds. A bare `*` is NOT a valid cron expression.",
         RouterForm = new()
         {
-            From = new() { Path = new() { Name = "path", Type = "string", Label = "Cron", Desc = "6-field cron expression, e.g. */5 * * * * *", Required = true } },
+            From = RouterFormField.RequiredPath("Cron", "6-field cron expression, e.g. */5 * * * * *"),
             Params = new() { Name = "params", Type = "array", Desc = "message body + data type emitted on each scheduled tick (no external input), e.g. [\"{}\",\"JSON\"]; do not leave null", Required = true },
         },
     };

@@ -156,9 +156,15 @@ internal sealed class TemplateParser
     private IfNode ParseBranch(string cond, bool with)
     {
         var pipe = ParsePipe(cond, maxVars: 1);
-        var then = ParseList(out var end);
-        if (end.Length == 0) throw new RuleGoException("template: unexpected EOF");
+        var then = ParseBody(out var end);
         return new(pipe, then, end == "end" ? null : ParseElse(end["else".Length..].Trim()), with);
+    }
+
+    /// <summary>A body up to its {{end}} or {{else ...}}; running out of template first is an error.</summary>
+    private List<TemplateNode> ParseBody(out string end)
+    {
+        var body = ParseList(out end);
+        return end.Length > 0 ? body : throw new RuleGoException("template: unexpected EOF");
     }
 
     /// <summary>{{else}}, {{else if ...}} or {{else with ...}}; a chain shares the one {{end}}.</summary>
@@ -173,9 +179,8 @@ internal sealed class TemplateParser
     {
         var over = ParsePipe(rest, maxVars: 2);
         _rangeDepth++;
-        var body = ParseList(out var end);
+        var body = ParseBody(out var end);
         _rangeDepth--;
-        if (end.Length == 0) throw new RuleGoException("template: unexpected EOF");
         return new(over, body, end == "end" ? null : ParseUntilEnd("range"));
     }
 

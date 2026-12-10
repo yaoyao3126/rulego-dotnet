@@ -46,6 +46,24 @@ internal static class GoTypes
         return t.IsEnum ? "string" : "struct";
     }
 
+    /// <summary>Runtime values come from JSON, templates and expressions, where long stands for Go's int.</summary>
+    private static readonly Dictionary<Type, string> ValueNames = new()
+    {
+        [typeof(bool)] = "bool", [typeof(string)] = "string", [typeof(long)] = "int", [typeof(int)] = "int", [typeof(double)] = "float64",
+        [typeof(float)] = "float32", [typeof(byte[])] = "[]uint8", [typeof(long[])] = "[]int",
+    };
+
+    /// <summary>The Go type of a runtime value, as fmt's %T prints it and expr-lang reports it; callers spell nil their own way.</summary>
+    public static string OfValue(object v) => v switch
+    {
+        _ when ValueNames.TryGetValue(v.GetType(), out var name) => name,
+        IReadOnlyDictionary<string, string> => "map[string]string",
+        IDictionary => "map[string]interface {}",
+        IList => "[]interface {}",
+        Delegate => "func",
+        _ => v.GetType().Name,
+    };
+
     /// <summary>The type as Go spells it in errors: "[]int", "map[string]int", a struct by its name (Go adds its package).</summary>
     public static string Spelled(Type type)
     {

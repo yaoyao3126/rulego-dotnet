@@ -132,21 +132,9 @@ public sealed partial class RestEndpoint : EndpointBase, IHttpEndpoint, ISharedN
     bool IBorrower.IsBorrower => _shared.IsBorrower;
     string IBorrower.RefTarget => Config.Server;
 
-    public ComponentForm Def() => new()
-    {
-        Desc = "HTTP/REST server endpoint for receiving and processing HTTP requests",
-        RouterForm = new()
-        {
-            From = new()
-            {
-                Path = new()
-                {
-                    Name = "path", Type = "string", Label = "Path", Required = true,
-                    Desc = "HTTP route path pattern; supports {param} (e.g. /api/device/{deviceId}) and *filepath catch-all. HTTP method is set via router params, not here",
-                },
-            },
-        },
-    };
+    public ComponentForm Def() => ComponentForm.ForEndpoint(
+        "HTTP/REST server endpoint for receiving and processing HTTP requests",
+        "Path", "HTTP route path pattern; supports {param} (e.g. /api/device/{deviceId}) and *filepath catch-all. HTTP method is set via router params, not here");
 
     public override void Init(Config ruleConfig, Configuration configuration)
     {

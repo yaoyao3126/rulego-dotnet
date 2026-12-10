@@ -49,12 +49,9 @@ public sealed class MqttEndpoint : EndpointBase, ISharedNode, IComponentDef, ICa
     bool IBorrower.IsBorrower => _shared.IsBorrower;
     string IBorrower.RefTarget => Config.Server;
 
-    public ComponentForm Def() => new()
-    {
-        Desc = "MQTT client endpoint: connects to an MQTT broker, subscribes to topics (supports + / # wildcards), and processes each incoming message",
-        RouterForm = new() { From = new() { Path = new() { Name = "path", Type = "string", Label = "Topic", Required = true,
-            Desc = "MQTT topic filter to subscribe; supports wildcards + (single level, e.g. sensors/+/temp) and # (multi level, e.g. sensors/#), e.g. devices/msg" } } },
-    };
+    public ComponentForm Def() => ComponentForm.ForEndpoint(
+        "MQTT client endpoint: connects to an MQTT broker, subscribes to topics (supports + / # wildcards), and processes each incoming message",
+        "Topic", "MQTT topic filter to subscribe; supports wildcards + (single level, e.g. sensors/+/temp) and # (multi level, e.g. sensors/#), e.g. devices/msg");
 
     public override void Init(Config ruleConfig, Configuration configuration)
     {

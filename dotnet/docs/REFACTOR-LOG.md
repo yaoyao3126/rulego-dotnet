@@ -257,3 +257,26 @@ mutants, behaviour pinned by tests before structure changes. One entry per commi
   `[]`, matching Go's unmarshal of an empty array.
 - **Proof:** existing tests unchanged and green: 1638 + 21. **3220 functions, 0 at CRAP ≥ 10, max 9.9** (from
   96 at ≥ 10 and max 59.6 when this refactor began).
+
+### 23. Dryer: a duplication lever for C#, and the real copies merged
+- **Built:** `tools/dryer.cs`, the C# counterpart of unclebob/dryer (which has no C# support). Roslyn reads every
+  function body; tokens are normalized (identifiers → ID, literals → LIT) and pairs are scored 2·LCS/(|a|+|b|),
+  with a token-bag bound to skip hopeless pairs. A second column, RAW, scores the same pair with names kept: real
+  copies are high on both, functions that only share a shape are high on SIM alone. Run:
+  `dotnet run tools/dryer.cs -- src` (`--gate` fails on any pair; `--min-tokens 40` by default).
+- **First run:** 871 functions of 40+ tokens, 42 pairs ≥ 0.80.
+- **Merged (one decision, one place):** the five endpoint router forms → `ComponentForm.ForEndpoint` and
+  `RouterFormField.RequiredPath` (also used by the schedule endpoint); `GoFmt.TypeName` and
+  `ExprRuntime.TypeName` → `GoTypes.OfValue` (callers keep their own nil spelling; side effect: %T of a float now
+  says float32 in expressions too, and a delegate says func in fmt, both as Go does); business-log Before/After →
+  `LogNode` with a `LogTemplate` record (compiled template + source travel together); For/While "do is required"
+  → `LoopTarget.Required`; TCP server/client framing defaults → `FramingDefaults`; template if/range bodies →
+  `ParseBody`; the two chain-graph searches → one `Reachable` walk; seven spellings of "wrap as RuleGoException" →
+  `Errors.From`.
+- **Accepted (28 pairs left):** two-line `Init`s that decode configuration and compile a list (switch, cache
+  get/set/delete), node `Init`s with their own defaults (net/ws node, chain/ref node), type switches with different
+  answers (`Cast`/`Maps` bool vs duration, `ExprBuiltins.TypeOf` kind names vs Go type names), Go-vs-JS escaping,
+  and shape-only matches with RAW 0.56-0.67 (e.g. `RunLogStore.Get` ~ `ConfigKey.Of`). Merging these would couple
+  unrelated components or hide differences that are the point.
+- **Proof:** 1638 + 21 tests pass (component-form and template golden tests included); still 0 functions at CRAP ≥
+  10, max 9.9; dryer 42 → 28 pairs, none of the remaining with a shared decision.

@@ -39,6 +39,9 @@ internal static class LoopTarget
     public const string KeyLoopIndex = "_loopIndex", KeyLoopKey = "_loopKey", KeyLoopItem = "_loopItem";
     public const int DoNotProcess = 0, MergeValues = 1, ReplaceValues = 2, AsyncProcess = 3;
 
+    /// <summary>The "do" setting, which every loop requires.</summary>
+    public static RuleNodeId Required(string doSpec) => doSpec.Length > 0 ? Parse(doSpec) : throw new RuleGoException("do is empty");
+
     public static RuleNodeId Parse(string target) => target.Split(':') switch
     {
         [var id] => new(id.Trim()),
@@ -116,8 +119,7 @@ public sealed class ForNode : NodeBase, IDesc
             try { _range = new(Config.Range); } catch (RuleGoException e) { throw Errors.Wrap("failed to create range template", e); }
         }
         Config.Do = Config.Do.Trim();
-        if (Config.Do.Length == 0) throw new RuleGoException("do is empty");
-        _do = LoopTarget.Parse(Config.Do);
+        _do = LoopTarget.Required(Config.Do);
     }
 
     public override async ValueTask OnMsgAsync(IRuleContext ctx, RuleMsg msg)
@@ -137,7 +139,7 @@ public sealed class ForNode : NodeBase, IDesc
                 index++;
             }
         }
-        catch (Exception e) { await ctx.TellFailure(msg, e as RuleGoException ?? new RuleGoException(e.Message, e)); return; }
+        catch (Exception e) { await ctx.TellFailure(msg, Errors.From(e)); return; }
         Finish(msg, input, results);
         await ctx.TellSuccess(msg);
     }
@@ -220,8 +222,7 @@ public sealed class WhileNode : NodeBase, IDesc
         if (Config.Condition.Length == 0) throw new RuleGoException("condition is empty");
         try { _condition = new(Config.Condition); } catch (RuleGoException e) { throw Errors.Wrap("failed to create condition template", e); }
         Config.Do = Config.Do.Trim();
-        if (Config.Do.Length == 0) throw new RuleGoException("do is empty");
-        _do = LoopTarget.Parse(Config.Do);
+        _do = LoopTarget.Required(Config.Do);
     }
 
     private static bool Truthy(object? v) => v switch
@@ -248,7 +249,7 @@ public sealed class WhileNode : NodeBase, IDesc
                 if (LoopTarget.TakeBreak(msg)) break;
             }
         }
-        catch (Exception e) { await ctx.TellFailure(msg, e as RuleGoException ?? new RuleGoException(e.Message, e)); return; }
+        catch (Exception e) { await ctx.TellFailure(msg, Errors.From(e)); return; }
         await ctx.TellSuccess(Finish(msg, original, results));
     }
 

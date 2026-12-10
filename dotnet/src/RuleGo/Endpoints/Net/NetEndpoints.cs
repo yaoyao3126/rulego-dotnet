@@ -119,6 +119,10 @@ public abstract class NetEndpointBase : EndpointBase
         catch (RegexMatchTimeoutException) { return false; }
     }
 
+    /// <summary>Server and client alike: TCP, one packet per line, at most 64 KiB, unless configured otherwise.</summary>
+    private protected static (string Protocol, string PacketMode, int MaxPacketSize) FramingDefaults(string protocol, string packetMode, int maxPacketSize) =>
+        (protocol.Length > 0 ? protocol : "tcp", packetMode.Length > 0 ? packetMode : PacketSplitter.Line, maxPacketSize > 0 ? maxPacketSize : 65536);
+
     /// <summary>The ways a connection ends: closed, reset, cancelled or disposed.</summary>
     private protected static bool IsDisconnect(Exception e) => e is IOException or OperationCanceledException or ObjectDisposedException or SocketException;
 
@@ -146,12 +150,8 @@ public abstract class NetEndpointBase : EndpointBase
 
     internal static Socket CreateSocket(string protocol, EndPoint ep) => new(ep.AddressFamily, IsUdp(protocol) ? SocketType.Dgram : SocketType.Stream, IsUdp(protocol) ? ProtocolType.Udp : IsUnix(protocol) ? ProtocolType.Unspecified : ProtocolType.Tcp);
 
-    private protected static ComponentForm NetForm(string desc) => new()
-    {
-        Desc = desc,
-        RouterForm = new() { From = new() { Path = new() { Name = "path", Type = "string", Label = "Route Pattern", Required = true,
-            Desc = "Regex applied to incoming data to select a router; empty / * / .* matches all (recommended: single default router)" } } },
-    };
+    private protected static ComponentForm NetForm(string desc) => ComponentForm.ForEndpoint(desc,
+        "Route Pattern", "Regex applied to incoming data to select a router; empty / * / .* matches all (recommended: single default router)");
 }
 
 public sealed class NetConfiguration
@@ -207,9 +207,7 @@ public sealed class NetEndpoint : NetEndpointBase, ISharedNode, ITargetSender, I
     public override void Init(Config ruleConfig, Configuration configuration)
     {
         Maps.Decode(configuration, Config);
-        if (Config.Protocol.Length == 0) Config.Protocol = "tcp";
-        if (Config.PacketMode.Length == 0) Config.PacketMode = PacketSplitter.Line;
-        if (Config.MaxPacketSize <= 0) Config.MaxPacketSize = 65536;
+        (Config.Protocol, Config.PacketMode, Config.MaxPacketSize) = FramingDefaults(Config.Protocol, Config.PacketMode, Config.MaxPacketSize);
         if (Config.SessionTtl <= 0) Config.SessionTtl = 1800;
         Logger = ruleConfig.Logger;
         _keys = new(Config.SessionKey);
@@ -356,9 +354,7 @@ public sealed class NetClientEndpoint : NetEndpointBase, IComponentDef, ICategor
     public override void Init(Config ruleConfig, Configuration configuration)
     {
         Maps.Decode(configuration, Config);
-        if (Config.Protocol.Length == 0) Config.Protocol = "tcp";
-        if (Config.PacketMode.Length == 0) Config.PacketMode = PacketSplitter.Line;
-        if (Config.MaxPacketSize <= 0) Config.MaxPacketSize = 65536;
+        (Config.Protocol, Config.PacketMode, Config.MaxPacketSize) = FramingDefaults(Config.Protocol, Config.PacketMode, Config.MaxPacketSize);
         if (Config.ConnectTimeout <= 0) Config.ConnectTimeout = 5;
         Logger = ruleConfig.Logger;
     }

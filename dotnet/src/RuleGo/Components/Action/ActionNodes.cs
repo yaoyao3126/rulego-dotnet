@@ -165,7 +165,7 @@ public sealed class ExecCommandNode : NodeBase, IDesc
             var output = await RunAsync(ctx, msg, command, args).ConfigureAwait(false);
             if (Config.ReplaceData) msg.SetData(output);
         }
-        catch (Exception e) { await ctx.TellFailure(msg, e as RuleGoException ?? new RuleGoException(e.Message, e)); return; }
+        catch (Exception e) { await ctx.TellFailure(msg, Errors.From(e)); return; }
         await ctx.TellSuccess(msg);
     }
 

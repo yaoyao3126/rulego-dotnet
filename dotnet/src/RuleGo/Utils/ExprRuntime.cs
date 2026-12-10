@@ -4,22 +4,8 @@ namespace RuleGo.Utils;
 /// <summary>expr-lang's runtime semantics: numbers, comparison, equality, membership, member access, slicing, calls.</summary>
 internal static class ExprRuntime
 {
-    private static readonly Dictionary<Type, string> ScalarNames = new()
-    {
-        [typeof(bool)] = "bool", [typeof(string)] = "string", [typeof(long)] = "int", [typeof(int)] = "int", [typeof(double)] = "float64", [typeof(long[])] = "[]int",
-    };
-
     /// <summary>The Go type name expr-lang reports in errors.</summary>
-    public static string TypeName(object? v) => v switch
-    {
-        null => "nil",
-        _ when ScalarNames.TryGetValue(v.GetType(), out var name) => name,
-        IReadOnlyDictionary<string, string> => "map[string]string",
-        IDictionary => "map[string]interface {}",
-        IList => "[]interface {}",
-        Delegate => "func",
-        _ => v.GetType().Name,
-    };
+    public static string TypeName(object? v) => v is null ? "nil" : GoTypes.OfValue(v);
     private static string GoNil(object? v) => v is null ? "<nil>" : TypeName(v);
 
     public static bool IsInt(object? v) => v is long or int or short or byte or sbyte or ushort or uint or ulong;
@@ -193,7 +179,7 @@ internal static class ExprRuntime
         if (!variadic && ps.Length != argv.Count) throw new RuleGoException($"invalid number of arguments for {name}: expected {ps.Length}, got {argv.Count}");
         object?[] call = variadic ? [argv.ToArray()] : [.. argv.Select((v, i) => Maps.ConvertTo(v, ps[i].ParameterType))];
         try { return d.DynamicInvoke(call); }
-        catch (System.Reflection.TargetInvocationException e) { throw e.InnerException as RuleGoException ?? new RuleGoException(e.InnerException!.Message, e.InnerException); }
+        catch (System.Reflection.TargetInvocationException e) { throw Errors.From(e.InnerException!); }
     }
 
     public static object? InvokeMember(object? v, string name, List<ExprProgram.Eval> args, ExprProgram.Scope s)

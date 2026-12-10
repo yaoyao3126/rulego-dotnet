@@ -295,7 +295,7 @@ public sealed class DbClientNode : NodeBase, ISharedNode, IDesc, IConnectionStat
         catch (Exception e) when (IsStatementFailure(e))
         {
             if (e is DbException { IsTransient: true }) _shared.SetStatus(NodeStatus.Reconnecting, e.Message);
-            await ctx.TellFailure(msg, e as RuleGoException ?? new RuleGoException(e.Message, e));
+            await ctx.TellFailure(msg, Errors.From(e));
             return;
         }
         await ctx.TellSuccess(msg);

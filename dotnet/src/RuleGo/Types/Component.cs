@@ -36,6 +36,10 @@ public sealed class ComponentForm
     public string Version { get; set; } = "";
     public string ComponentKind { get; set; } = "";
     [JsonName("router"), OmitEmpty] public RouterForm? RouterForm { get; set; }
+
+    /// <summary>An endpoint's form: its description and a router whose From is one required "path" field.</summary>
+    public static ComponentForm ForEndpoint(string desc, string pathLabel, string pathDesc) =>
+        new() { Desc = desc, RouterForm = new() { From = RouterFormField.RequiredPath(pathLabel, pathDesc) } };
 }
 
 public sealed class RouterForm
@@ -51,6 +55,10 @@ public sealed class RouterFormField
 {
     public ComponentFormField Path { get; set; } = new();
     [OmitEmpty] public RouterProcessorsField? Processors { get; set; }
+
+    /// <summary>A required string field named "path".</summary>
+    public static RouterFormField RequiredPath(string label, string desc) =>
+        new() { Path = new() { Name = "path", Type = "string", Label = label, Desc = desc, Required = true } };
 }
 
 public sealed class RouterProcessorsField { [OmitEmpty] public bool Hide { get; set; } }

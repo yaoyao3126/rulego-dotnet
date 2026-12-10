@@ -110,11 +110,9 @@ public sealed class WebSocketEndpoint : EndpointBase, ISharedNode, ITargetSender
     /// <summary>Restarts the underlying HTTP server; upgrade routes stay registered.</summary>
     public Task RestartAsync() => _rest.RestartAsync();
 
-    public ComponentForm Def() => new()
-    {
-        Desc = "WebSocket server endpoint: upgrades HTTP requests (GET) to WebSocket and processes incoming frames; shares HTTP server config (server/cert/cors/timeouts) with the rest endpoint",
-        RouterForm = new() { From = new() { Path = new() { Name = "path", Type = "string", Label = "Path", Desc = "WebSocket upgrade path, e.g. /api/ws (method is fixed to GET)", Required = true } } },
-    };
+    public ComponentForm Def() => ComponentForm.ForEndpoint(
+        "WebSocket server endpoint: upgrades HTTP requests (GET) to WebSocket and processes incoming frames; shares HTTP server config (server/cert/cors/timeouts) with the rest endpoint",
+        "Path", "WebSocket upgrade path, e.g. /api/ws (method is fixed to GET)");
 
     public override void Init(Config ruleConfig, Configuration configuration)
     {
@@ -267,11 +265,9 @@ public sealed class WebSocketClientEndpoint : EndpointBase, IComponentDef, ICate
     public StatusInfo ConnectionStatus() { lock (_lock) return _status; }
     private void SetStatus(NodeStatus s, string m = "") { lock (_lock) _status = new(s, m); }
 
-    public ComponentForm Def() => new()
-    {
-        Desc = "WebSocket client endpoint for connecting to remote WebSocket servers",
-        RouterForm = new() { From = new() { Path = new() { Name = "path", Type = "string", Label = "Path", Desc = "Route key only; no matching is performed — every received frame is delivered to all routers, e.g. default", Required = true } } },
-    };
+    public ComponentForm Def() => ComponentForm.ForEndpoint(
+        "WebSocket client endpoint for connecting to remote WebSocket servers",
+        "Path", "Route key only; no matching is performed — every received frame is delivered to all routers, e.g. default");
 
     public override void Init(Config ruleConfig, Configuration configuration)
     {

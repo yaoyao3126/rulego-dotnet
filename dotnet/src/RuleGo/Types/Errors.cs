@@ -33,4 +33,7 @@ public static class Errors
 
     /// <summary>Equivalent of fmt.Errorf("prefix: %w", err).</summary>
     public static RuleGoException Wrap(string prefix, Exception inner) => new($"{prefix}: {inner.Message}", inner);
+
+    /// <summary>The exception itself when it is already a RuleGoException, else one carrying its message (and it as the cause).</summary>
+    public static RuleGoException From(Exception e) => e as RuleGoException ?? new RuleGoException(e.Message, e);
 }
