@@ -61,25 +61,24 @@ public sealed partial class JsEngine : IJsEngine
         foreach (var (k, v) in _vars ?? new Dict()) engine.SetValue(k, ToJs(engine, v));
         var props = _config.Properties.Values();
         if (props.Count > 0) engine.SetValue(Keys.Global, ToJs(engine, props));
-        foreach (var (k, v) in _config.Udf ?? [])
-        {
-            try
-            {
-                if (_udfs.TryGetValue(k, out var p)) engine.Execute(p);
-                else if (v is Script s)
-                {
-                    if (s.Type is ScriptTypes.Js or ScriptTypes.All && s.Content is not null)
-                        Register(engine, k.Replace(ScriptTypes.Js + ScriptTypes.FuncSeparator, ""), s.Content);
-                }
-                else Register(engine, k, v);
-            }
-            catch (Exception e) when (e is JavaScriptException or RuleGoException) { _config.Logger?.Error($"parse js script={k} error: {e.Message}"); }
-        }
+        foreach (var (k, v) in _config.Udf ?? []) LoadUdf(engine, k, v);
         deadline.Start(_config.ScriptMaxExecutionTime);
         try { engine.Execute(_script); }
         catch (Exception e) when (e is JavaScriptException or RuleGoException) { _config.Logger?.Error($"js vm error: {e.Message}"); }
         finally { deadline.Stop(); }
         return new(engine, deadline);
+    }
+
+    /// <summary>A user-defined function: a prepared script, a JS script entry under its bare name, or a CLR value. Failures are logged, not fatal.</summary>
+    private void LoadUdf(JsVm engine, string key, object? value)
+    {
+        try
+        {
+            if (_udfs.TryGetValue(key, out var prepared)) engine.Execute(prepared);
+            else if (value is not Script s) Register(engine, key, value);
+            else if (s.Type is ScriptTypes.Js or ScriptTypes.All && s.Content is not null) Register(engine, key.Replace(ScriptTypes.Js + ScriptTypes.FuncSeparator, ""), s.Content);
+        }
+        catch (Exception e) when (e is JavaScriptException or RuleGoException) { _config.Logger?.Error($"parse js script={key} error: {e.Message}"); }
     }
 
     private static void Register(JsVm engine, string name, object? value)
@@ -123,56 +122,79 @@ public sealed partial class JsEngine : IJsEngine
 
     public void Stop() { }
 
+    private static readonly HashSet<Type> NumberTypes = [typeof(int), typeof(long), typeof(float), typeof(short), typeof(byte), typeof(uint), typeof(ulong)];
+
     /// <summary>Plain data becomes native JS objects, so scripts mutate copies and array methods work.</summary>
-    internal static JsValue ToJs(JsVm engine, object? value)
+    internal static JsValue ToJs(JsVm engine, object? value) => value switch
     {
-        switch (value)
-        {
-            case null: return JsValue.Null;
-            case JsValue v: return v;
-            case string s: return new JsString(s);
-            case bool b: return b ? JsBoolean.True : JsBoolean.False;
-            case double d: return new JsNumber(d);
-            case int or long or float or short or byte or uint or ulong: return new JsNumber(Convert.ToDouble(value, CultureInfo.InvariantCulture));
-            case byte[] bytes: return engine.Intrinsics.Uint8Array.Construct([.. bytes]);
-            case IEnumerable<KeyValuePair<string, object?>> m:
-                var obj = new JsObject(engine);
-                foreach (var (k, v) in m) obj.FastSetDataProperty(k, ToJs(engine, v));
-                return obj;
-            case IEnumerable<KeyValuePair<string, string>> m:
-                var so = new JsObject(engine);
-                foreach (var (k, v) in m) so.FastSetDataProperty(k, new JsString(v));
-                return so;
-            case IList l: return new JsArray(engine, [.. l.Cast<object?>().Select(x => ToJs(engine, x))]);
-            default: return JsValue.FromObject(engine, value);
-        }
+        null => JsValue.Null,
+        JsValue v => v,
+        string s => new JsString(s),
+        bool b => b ? JsBoolean.True : JsBoolean.False,
+        double d => new JsNumber(d),
+        _ when NumberTypes.Contains(value.GetType()) => new JsNumber(Convert.ToDouble(value, CultureInfo.InvariantCulture)),
+        _ => Composite(engine, value),
+    };
+
+    /// <summary>Bytes as a Uint8Array, maps as objects, lists as arrays; any other CLR object wrapped.</summary>
+    private static JsValue Composite(JsVm engine, object value) => value switch
+    {
+        byte[] bytes => engine.Intrinsics.Uint8Array.Construct([.. bytes]),
+        IEnumerable<KeyValuePair<string, object?>> m => Object(engine, m.Select(p => (p.Key, ToJs(engine, p.Value)))),
+        IEnumerable<KeyValuePair<string, string>> m => Object(engine, m.Select(p => (p.Key, (JsValue)new JsString(p.Value)))),
+        IList l => new JsArray(engine, [.. l.Cast<object?>().Select(x => ToJs(engine, x))]),
+        _ => JsValue.FromObject(engine, value),
+    };
+
+    private static JsObject Object(JsVm engine, IEnumerable<(string Key, JsValue Value)> properties)
+    {
+        var obj = new JsObject(engine);
+        foreach (var (k, v) in properties) obj.FastSetDataProperty(k, v);
+        return obj;
     }
 
     internal static object? FromJs(JsValue v, int depth = 0)
     {
         if (depth > 200) throw new RuleGoException("cyclic or too deeply nested JavaScript value");
-        if (v.IsNull() || v.IsUndefined()) return null;
-        if (v.IsBoolean()) return v.AsBoolean();
-        if (v.IsString()) return v.AsString();
-        if (v.IsNumber())
+        return v.Type switch
         {
-            var d = v.AsNumber();
-            // goja exports integral numbers as int64.
-            return d == Math.Truncate(d) && Math.Abs(d) < 9.007199254740992E15 && !(d == 0 && double.IsNegative(d)) ? (long)d : d;
-        }
-        if (v.IsDate()) return new DateTimeOffset(v.AsDate().ToDateTime().ToUniversalTime());
-        if (v is JsArray a) return a.Select(x => FromJs(x, depth + 1)).ToList();
-        if (v is JsTypedArray ta) { var r = new byte[ta.Length]; for (uint i = 0; i < ta.Length; i++) r[i] = (byte)ta[i].AsNumber(); return r; }
-        if (v is Function) return v;
-        if (v is ObjectWrapper w) return w.Target;
-        if (v is Jint.Native.Object.ObjectInstance o)
-        {
-            var m = new Dict();
-            foreach (var (k, p) in o.GetOwnProperties())
-                if (p.Enumerable && k.IsString()) m[k.AsString()] = FromJs(o.Get(k), depth + 1);
-            return m;
-        }
-        return v.ToObject();
+            Jint.Runtime.Types.Null or Jint.Runtime.Types.Undefined => null,
+            Jint.Runtime.Types.Boolean => v.AsBoolean(),
+            Jint.Runtime.Types.String => v.AsString(),
+            Jint.Runtime.Types.Number when Integral(v.AsNumber()) => (long)v.AsNumber(),
+            Jint.Runtime.Types.Number => v.AsNumber(),
+            _ => FromObject(v, depth),
+        };
+    }
+
+    /// <summary>goja exports integral numbers within 2^53 as int64; -0 and fractions stay double.</summary>
+    private static bool Integral(double d) => d == Math.Truncate(d) && Math.Abs(d) < 9.007199254740992E15 && !(d == 0 && double.IsNegative(d));
+
+    private static object? FromObject(JsValue v, int depth) => v switch
+    {
+        _ when v.IsDate() => new DateTimeOffset(v.AsDate().ToDateTime().ToUniversalTime()),
+        JsArray a => a.Select(x => FromJs(x, depth + 1)).ToList(),
+        JsTypedArray ta => Bytes(ta),
+        Function => v,
+        ObjectWrapper w => w.Target,
+        Jint.Native.Object.ObjectInstance o => Properties(o, depth),
+        _ => v.ToObject(),
+    };
+
+    private static byte[] Bytes(JsTypedArray ta)
+    {
+        var r = new byte[ta.Length];
+        for (uint i = 0; i < ta.Length; i++) r[i] = (byte)ta[i].AsNumber();
+        return r;
+    }
+
+    /// <summary>Own enumerable string-keyed properties as a map.</summary>
+    private static Dict Properties(Jint.Native.Object.ObjectInstance o, int depth)
+    {
+        var m = new Dict();
+        foreach (var (k, p) in o.GetOwnProperties())
+            if (p.Enumerable && k.IsString()) m[k.AsString()] = FromJs(o.Get(k), depth + 1);
+        return m;
     }
 
     [GeneratedRegex(@"\(anonymous\): Line (\d+):(\d+)")]

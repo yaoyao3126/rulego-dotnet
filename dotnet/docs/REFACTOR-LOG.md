@@ -167,3 +167,14 @@ mutants, behaviour pinned by tests before structure changes. One entry per commi
 - **Proof:** `CallbackFuncTests` pins the previously untested `GetCallbackFunc` (set by option, read back by name,
   null for unknown, as in test_rule_context_test.go). Engine, branch/join and replay tests unchanged and green:
   RuleGo.Tests 1624, Server 18.
+
+### 16. JavaScript engine: conversions by kind; integral numbers really are int64
+- **What:** `ToJs` became scalars plus `Composite` (bytes, maps through one `Object` builder, lists); `FromJs`
+  switches on the JS type, with `FromObject`, `Bytes` and `Properties` for objects; VM setup's user-function loop
+  is `LoadUdf`.
+- **Why:** two 20-arm conversions and a setup loop with nested branches.
+- **Proof:** splitting exposed a bug the old shape hid: `d == Math.Truncate(d) ? (long)d : d` is a `double`
+  expression, so integral JS numbers came back as float64, not int64 as the comment (and goja) said. The analyzer
+  then suggested narrowing the return to `double`, which would have restored the bug; the int64 choice now sits in
+  its own switch arm instead. `JsValueTests` (5) pins it. RuleGo.Tests 1629, Server 18. One test failed once under
+  coverage load and passed on rerun (the known timing flake).
