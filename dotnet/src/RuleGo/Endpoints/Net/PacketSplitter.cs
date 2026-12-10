@@ -7,20 +7,39 @@ public abstract class PacketSplitter
     public const string Line = "line", Fixed = "fixed", Delimiter = "delimiter";
     public abstract Task<byte[]?> ReadPacketAsync(BufferedStream stream, CancellationToken ct);
 
+    private delegate PacketSplitter Factory(string mode, int packetSize, string delimiter, int maxPacketSize);
+
+    private static readonly Dictionary<string, Factory> Modes = new(StringComparer.Ordinal)
+    {
+        [Line] = (_, _, _, max) => new DelimiterSplitter([(byte)'\n'], max, trimLine: true),
+        [Fixed] = (_, size, _, _) => size > 0 ? new FixedSplitter(size) : throw new RuleGoException("packetSize must be greater than 0 for fixed mode"),
+        [Delimiter] = (_, _, d, max) => d.Length > 0 ? new DelimiterSplitter(ParseDelimiter(d), max, trimLine: false) : throw new RuleGoException("delimiter must be specified for delimiter mode"),
+        ["length_prefix_le"] = LengthPrefix, ["length_prefix_be"] = LengthPrefix, ["length_prefix_le_inc"] = LengthPrefix, ["length_prefix_be_inc"] = LengthPrefix,
+    };
+
     public static PacketSplitter Create(string mode, int packetSize, string delimiter, int maxPacketSize)
     {
         mode = mode.Length == 0 ? Line : mode.ToLowerInvariant();
-        switch (mode)
+        return Modes.TryGetValue(mode, out var create) ? create(mode, packetSize, delimiter, maxPacketSize) : throw new RuleGoException($"unsupported packet mode: {mode}");
+    }
+
+    /// <summary>A 1-4 byte length header, little or big endian, counting itself when the mode ends in _inc.</summary>
+    private static LengthPrefixSplitter LengthPrefix(string mode, int packetSize, string _, int maxPacketSize)
+    {
+        if (packetSize is < 1 or > 4) throw new RuleGoException("packetSize must be between 1 and 4 for length_prefix mode");
+        return new LengthPrefixSplitter(packetSize, mode.Contains("_be", StringComparison.Ordinal), mode.EndsWith("_inc", StringComparison.Ordinal), maxPacketSize);
+    }
+
+    /// <summary>Every packet until the stream ends; each read is cancelled after <paramref name="readTimeout"/> seconds (plus 5s grace) when positive.</summary>
+    public async Task ReadAllAsync(System.Net.Sockets.Socket socket, int readTimeout, Func<byte[], Task> onPacket, CancellationToken ct)
+    {
+        await using var stream = new BufferedStream(new System.Net.Sockets.NetworkStream(socket));
+        while (true)
         {
-            case Line: return new DelimiterSplitter([(byte)'\n'], maxPacketSize, trimLine: true);
-            case Fixed: return packetSize > 0 ? new FixedSplitter(packetSize) : throw new RuleGoException("packetSize must be greater than 0 for fixed mode");
-            case Delimiter:
-                if (delimiter.Length == 0) throw new RuleGoException("delimiter must be specified for delimiter mode");
-                return new DelimiterSplitter(ParseDelimiter(delimiter), maxPacketSize, trimLine: false);
-            case "length_prefix_le" or "length_prefix_be" or "length_prefix_le_inc" or "length_prefix_be_inc":
-                if (packetSize is < 1 or > 4) throw new RuleGoException("packetSize must be between 1 and 4 for length_prefix mode");
-                return new LengthPrefixSplitter(packetSize, mode.Contains("_be"), mode.EndsWith("_inc", StringComparison.Ordinal), maxPacketSize);
-            default: throw new RuleGoException($"unsupported packet mode: {mode}");
+            using var read = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            if (readTimeout > 0) read.CancelAfter(TimeSpan.FromSeconds(readTimeout + 5));
+            if (await ReadPacketAsync(stream, read.Token).ConfigureAwait(false) is not { } packet) return;
+            await onPacket(packet).ConfigureAwait(false);
         }
     }
 
@@ -56,13 +75,16 @@ public abstract class PacketSplitter
                 // Go leaves line and delimiter packets unbounded, letting a peer exhaust memory.
                 if (max > 0 && packet.Count > max) throw new RuleGoException($"packet too large: {packet.Count} > {max}");
                 if (packet.Count < delimiter.Length || !EndsWith(packet)) continue;
-                if (trimLine)
-                {
-                    packet.RemoveAt(packet.Count - 1);
-                    if (packet.Count > 0 && packet[^1] == '\r') packet.RemoveAt(packet.Count - 1);
-                }
+                if (trimLine) TrimLineEnd(packet);
                 return [.. packet];
             }
+        }
+
+        /// <summary>Drops the "\n" and a "\r" before it.</summary>
+        private static void TrimLineEnd(List<byte> packet)
+        {
+            packet.RemoveAt(packet.Count - 1);
+            if (packet.Count > 0 && packet[^1] == '\r') packet.RemoveAt(packet.Count - 1);
         }
 
         private bool EndsWith(List<byte> p)

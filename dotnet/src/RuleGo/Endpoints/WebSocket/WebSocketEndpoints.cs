@@ -29,6 +29,9 @@ internal sealed class WsSender(Socket socket) : ISender, IDisposable
 internal static class WsReader
 {
     /// <summary>One complete message, or null once the peer closes.</summary>
+    /// <summary>How a socket's life ends: a protocol error, cancellation or disposal.</summary>
+    public static bool IsClosed(Exception e) => e is WebSocketException or OperationCanceledException or ObjectDisposedException;
+
     public static async Task<(WebSocketMessageType Type, byte[] Data)?> ReadAsync(Socket s, CancellationToken ct)
     {
         using var ms = new MemoryStream();
@@ -76,7 +79,7 @@ internal sealed class WsResponse(WsSender sender, WebSocketMessageType type, str
     public override void SetBody(byte[] body)
     {
         base.SetBody(body);
-        try { sender.Send(body, type); } catch (Exception e) when (e is WebSocketException or OperationCanceledException or ObjectDisposedException or InvalidOperationException) { Error = e; }
+        try { sender.Send(body, type); } catch (Exception e) when (WsReader.IsClosed(e) || e is InvalidOperationException) { Error = e; }
     }
     public void Close() => sender.Dispose();
 }
@@ -159,42 +162,61 @@ public sealed class WebSocketEndpoint : EndpointBase, ISharedNode, ITargetSender
 
     private async Task HandleAsync(Router router, HttpContext http, IReadOnlyDictionary<string, string> args)
     {
-        if (router.IsDisabled) { http.Response.StatusCode = 404; return; }
-        if (!http.WebSockets.IsWebSocketRequest) { http.Response.StatusCode = 400; return; }
-        if (!OriginAllowed(http.Request)) { http.Response.StatusCode = 403; return; }
+        if (Refusal(router, http) is { } status) { http.Response.StatusCode = status; return; }
         using var socket = await http.WebSockets.AcceptWebSocketAsync().ConfigureAwait(false);
-        var sender = new WsSender(socket);
-        var from = http.Request.Path.ToUriComponent() + http.Request.QueryString;
-        Exchange New(byte[] body, WebSocketMessageType type)
+        var peer = new Peer(http, args, new WsSender(socket));
+        var connect = peer.ExchangeFor([], WebSocketMessageType.Text);
+        OnEventHandler?.Invoke(EndpointEvents.Connect, connect);
+        var session = new Session($"{http.Connection.RemoteIpAddress}:{http.Connection.RemotePort}", peer.Sender);
+        Sessions.Add(session);
+        try { await ServeAsync(router, socket, peer, session, http.RequestAborted).ConfigureAwait(false); }
+        finally
+        {
+            Sessions.Remove(session.Key);
+            OnEventHandler?.Invoke(EndpointEvents.Disconnect, connect);
+        }
+    }
+
+    /// <summary>The status that turns the request away: a disabled route, not an upgrade, or a foreign origin; null to accept.</summary>
+    private int? Refusal(Router router, HttpContext http) =>
+        router.IsDisabled ? 404 : !http.WebSockets.IsWebSocketRequest ? 400 : !OriginAllowed(http.Request) ? 403 : null;
+
+    /// <summary>Routes each frame until the peer closes, the request aborts, the endpoint stops or the route is disabled.</summary>
+    private async Task ServeAsync(Router router, Socket socket, Peer peer, Session session, CancellationToken aborted)
+    {
+        using var life = CancellationTokenSource.CreateLinkedTokenSource(aborted, _cts.Token);
+        try
+        {
+            while (await WsReader.ReadAsync(socket, life.Token).ConfigureAwait(false) is { } frame && !router.IsDisabled)
+                await OnFrameAsync(router, peer, session, frame, life.Token).ConfigureAwait(false);
+            if (socket.State == WebSocketState.CloseReceived) await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception e) when (WsReader.IsClosed(e)) { }
+    }
+
+    /// <summary>The first frame that yields a session key renames the session; a failing route is logged, not fatal.</summary>
+    private async Task OnFrameAsync(Router router, Peer peer, Session session, (WebSocketMessageType Type, byte[] Data) frame, CancellationToken ct)
+    {
+        session.Touch();
+        var ex = peer.ExchangeFor(frame.Data, frame.Type);
+        if (!session.IsResolved && _keys.Resolve(ex.In.GetMsg()!, frame.Data) is { Length: > 0 } key) Sessions.Rekey(session, key);
+        try { await DoProcessAsync(Context.FromToken(ct), router, ex).ConfigureAwait(false); }
+        catch (Exception e) when (e is not OperationCanceledException) { Logger?.Error($"ws endpoint handler err :{e}"); }
+    }
+
+    /// <summary>One accepted connection: each frame's exchange carries the route arguments and query as metadata.</summary>
+    private sealed class Peer(HttpContext http, IReadOnlyDictionary<string, string> args, WsSender sender)
+    {
+        private readonly string _from = http.Request.Path.ToUriComponent() + http.Request.QueryString;
+        public WsSender Sender => sender;
+
+        public Exchange ExchangeFor(byte[] body, WebSocketMessageType type)
         {
             var md = new Metadata();
             foreach (var (k, v) in args) md[k] = v;
             foreach (var (k, v) in http.Request.Query) md[k] = v.Count > 1 ? GoJson.Serialize(v.ToList()) : v.ToString();
             md["messageType"] = WsReader.TypeNumber(type);
-            return new(new WsRequest(body, type, from, http, args, md), new WsResponse(sender, type, from));
-        }
-        var connect = New([], WebSocketMessageType.Text);
-        OnEventHandler?.Invoke(EndpointEvents.Connect, connect);
-        var session = new Session($"{http.Connection.RemoteIpAddress}:{http.Connection.RemotePort}", sender);
-        Sessions.Add(session);
-        using var life = CancellationTokenSource.CreateLinkedTokenSource(http.RequestAborted, _cts.Token);
-        try
-        {
-            while (await WsReader.ReadAsync(socket, life.Token).ConfigureAwait(false) is { } frame && !router.IsDisabled)
-            {
-                session.Touch();
-                var ex = New(frame.Data, frame.Type);
-                if (!session.IsResolved && _keys.Resolve(ex.In.GetMsg()!, frame.Data) is { Length: > 0 } key) Sessions.Rekey(session, key);
-                try { await DoProcessAsync(Context.FromToken(life.Token), router, ex).ConfigureAwait(false); }
-                catch (Exception e) when (e is not OperationCanceledException) { Logger?.Error($"ws endpoint handler err :{e}"); }
-            }
-            if (socket.State == WebSocketState.CloseReceived) await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (Exception e) when (e is WebSocketException or OperationCanceledException or ObjectDisposedException) { }
-        finally
-        {
-            Sessions.Remove(session.Key);
-            OnEventHandler?.Invoke(EndpointEvents.Disconnect, connect);
+            return new(new WsRequest(body, type, _from, http, args, md), new WsResponse(sender, type, _from));
         }
     }
 
@@ -271,14 +293,24 @@ public sealed class WebSocketClientEndpoint : EndpointBase, IComponentDef, ICate
         if (!RouterStorage.TryRemove(routerId, out _)) throw new RuleGoException($"router: {routerId} not found");
     }
 
-    public override async Task StartAsync()
+    /// <summary>A heartbeat with a payload of its own, sent by <see cref="HeartbeatAsync"/> rather than as protocol pings.</summary>
+    private bool CustomHeartbeat => Config.HeartbeatData.Length > 0 || OnHeartbeat is not null;
+
+    /// <summary>The configured headers, after OnDial has had its say.</summary>
+    private Dictionary<string, string> DialHeaders()
     {
         var headers = new Dictionary<string, string>(Config.Headers ?? []);
-        try { OnDial?.Invoke(headers); } catch (Exception e) { throw new RuleGoException($"ws client OnDial callback failed: {e.Message}", e); }
+        try { OnDial?.Invoke(headers); }
+        catch (Exception e) { throw new RuleGoException($"ws client OnDial callback failed: {e.Message}", e); }
+        return headers;
+    }
+
+    public override async Task StartAsync()
+    {
         var ws = new ClientWebSocket();
-        foreach (var (k, v) in headers) ws.Options.SetRequestHeader(k, v);
+        foreach (var (k, v) in DialHeaders()) ws.Options.SetRequestHeader(k, v);
         // The runtime sends protocol pings itself when no custom heartbeat payload is configured.
-        if (Config is { HeartbeatInterval: > 0, HeartbeatData: "" } && OnHeartbeat is null) ws.Options.KeepAliveInterval = TimeSpan.FromSeconds(Config.HeartbeatInterval);
+        if (Config.HeartbeatInterval > 0 && !CustomHeartbeat) ws.Options.KeepAliveInterval = TimeSpan.FromSeconds(Config.HeartbeatInterval);
         try { await ws.ConnectAsync(new Uri(Config.Server), _cts.Token).ConfigureAwait(false); }
         catch (Exception e) when (e is WebSocketException or OperationCanceledException or UriFormatException or ArgumentException or HttpRequestException)
         {
@@ -296,25 +328,36 @@ public sealed class WebSocketClientEndpoint : EndpointBase, IComponentDef, ICate
     private async Task ReadLoopAsync(ClientWebSocket ws, WsSender sender)
     {
         using var life = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
-        if (Config.HeartbeatInterval > 0 && (Config.HeartbeatData.Length > 0 || OnHeartbeat is not null)) _ = HeartbeatAsync(sender, life.Token);
+        if (Config.HeartbeatInterval > 0 && CustomHeartbeat) _ = HeartbeatAsync(sender, life.Token);
         try
         {
             while (await WsReader.ReadAsync(ws, life.Token).ConfigureAwait(false) is { } f)
-            {
-                if (f.Type == WebSocketMessageType.Binary ? !Config.AllowBinary : !Config.AllowText) continue;
-                foreach (var r in RouterStorage.Values)
-                {
-                    var ex = new Exchange(new WsClientRequest(f.Data, f.Type, Config.Server, new Metadata { ["messageType"] = WsReader.TypeNumber(f.Type) }), new WsResponse(sender, f.Type, Config.Server));
-                    try { await DoProcessAsync(Context.Background, r, ex).ConfigureAwait(false); }
-                    catch (Exception e) { Logger?.Error($"ws client handler err :{e}"); }
-                }
-            }
+                if (Accepts(f.Type)) await RouteAsync(f.Type, f.Data, sender).ConfigureAwait(false);
         }
-        catch (Exception e) when (e is WebSocketException or OperationCanceledException or ObjectDisposedException) { if (!_cts.IsCancellationRequested) Logger?.Warn($"ws client read error: {e.Message}"); }
+        catch (Exception e) when (WsReader.IsClosed(e)) { if (!_cts.IsCancellationRequested) Logger?.Warn($"ws client read error: {e.Message}"); }
         finally { await life.CancelAsync().ConfigureAwait(false); ws.Dispose(); _sender = null; }
         if (_cts.IsCancellationRequested) return;
         SetStatus(NodeStatus.Reconnecting, "connection lost");
         OnEventHandler?.Invoke(EndpointEvents.Disconnect);
+        await ReconnectAsync().ConfigureAwait(false);
+    }
+
+    private bool Accepts(WebSocketMessageType type) => type == WebSocketMessageType.Binary ? Config.AllowBinary : Config.AllowText;
+
+    /// <summary>Every router sees the frame, each with its own exchange; a failing router is logged.</summary>
+    private async Task RouteAsync(WebSocketMessageType type, byte[] data, WsSender sender)
+    {
+        foreach (var r in RouterStorage.Values)
+        {
+            var ex = new Exchange(new WsClientRequest(data, type, Config.Server, new Metadata { ["messageType"] = WsReader.TypeNumber(type) }), new WsResponse(sender, type, Config.Server));
+            try { await DoProcessAsync(Context.Background, r, ex).ConfigureAwait(false); }
+            catch (Exception e) { Logger?.Error($"ws client handler err :{e}"); }
+        }
+    }
+
+    /// <summary>Redials every ReconnectInterval seconds until connected or destroyed.</summary>
+    private async Task ReconnectAsync()
+    {
         while (!_cts.IsCancellationRequested)
         {
             try { await Task.Delay(TimeSpan.FromSeconds(Config.ReconnectInterval), _cts.Token).ConfigureAwait(false); await StartAsync().ConfigureAwait(false); return; }

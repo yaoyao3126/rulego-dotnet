@@ -208,3 +208,20 @@ mutants, behaviour pinned by tests before structure changes. One entry per commi
 - **Why:** the same numeric-kind decision written per method; CRAP 12 on functions at 0% coverage.
 - **Proof:** existing Cast tests unchanged; new tests pass. RuleGo.Tests 1632, Server 21; 44 functions at CRAP ≥
   10, none of them uncovered; max 18.8.
+
+### 20. Network endpoints and nodes: one packet loop, named steps, the reconnect path tested
+- **What:** `PacketSplitter` modes are a factory table, and `ReadAllAsync` is the one read-until-end loop the TCP
+  server and client both used to write out. `NetEndpointBase.Matches` became `WithinFilters` + `PatternMatches`;
+  `Resolve` delegates to `Address`; the server's `Listen` and the client's `ReceiveDatagramsAsync` are separate
+  steps; `IsDisconnect` and `WsReader.IsClosed` name the "connection ended" exception sets. `NetNode.OnMsg` became
+  `Frame`, `TrySend`, `SendOnce` and `RetryAfterReconnect`; `WsNode` gained `Configure`, `ReconnectAsync`,
+  `FrameType` and `TrySendAsync`. The WebSocket server's handler became `Refusal`, `ServeAsync`, `OnFrameAsync`
+  and a `Peer` class (replacing a capturing local function); the client's loop became `Accepts`, `RouteAsync`,
+  `ReconnectAsync`, `DialHeaders` and `CustomHeartbeat`.
+- **Why:** reading, dispatching, error handling and reconnecting were interleaved (CC 13-17), and the same packet
+  loop and exception filters were written several times.
+- **Found:** splitting exposed that `NetNode`'s immediate reconnect on a dropped connection was never exercised
+  by any test, and nor was the DNS branch of address resolution.
+- **Proof:** new tests: the node reconnects at once and delivers after the server resets the connection (run 3×,
+  stable); `Resolve` for listen-any, dial-loopback, IPv6 literal, DNS name, IPv6 preference and a missing port.
+  All 1638 + 21 pass; no function in these files at CRAP ≥ 10; 30 overall, max 16.

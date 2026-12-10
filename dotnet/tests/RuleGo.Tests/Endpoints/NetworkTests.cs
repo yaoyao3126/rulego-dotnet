@@ -864,6 +864,49 @@ public class SendNodeTests
     }
 
     [Fact]
+    public async Task NetNode_ReconnectsOnceAtOnce_WhenTheServerDroppedTheConnection()
+    {
+        var port = Net.Port();
+        var l = new TcpListener(IPAddress.Loopback, port);
+        l.Start();
+        var n = new NetNode();
+        n.Init(Net.Cfg(), new() { ["server"] = $"127.0.0.1:{port}", ["heartbeatInterval"] = 0 });
+        var accept = l.AcceptSocketAsync(TestContext.Current.CancellationToken).AsTask();
+        Assert.Equal("Success", (await Net.RunNode(n, T.Msg("M", "one"))).Relation);
+        using (var s1 = await accept)
+        {
+            Assert.Equal("one\n", await Net.Read(s1));
+            s1.LingerState = new LingerOption(true, 0); // reset, so the node's next write fails
+        }
+        await Task.Delay(200, TestContext.Current.CancellationToken);
+        accept = l.AcceptSocketAsync(TestContext.Current.CancellationToken).AsTask();
+        Assert.Equal("Success", (await Net.RunNode(n, T.Msg("M", "two"))).Relation);
+        using var s2 = await accept.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        Assert.Equal("two\n", await Net.Read(s2));
+        n.Destroy();
+        l.Stop();
+    }
+
+    [Theory]
+    [InlineData("tcp", ":80", true, "0.0.0.0")]
+    [InlineData("tcp", "0.0.0.0:80", false, "127.0.0.1")]
+    [InlineData("tcp", "[::1]:80", false, "::1")]
+    [InlineData("tcp", "localhost:80", false, "127.0.0.1")]
+    public void Resolve_ListenAnyDialLoopbackLiteralOrDns(string protocol, string server, bool listen, string address)
+    {
+        var ep = Assert.IsType<IPEndPoint>(RuleGo.Endpoints.Net.NetEndpointBase.Resolve(protocol, server, listen));
+        Assert.Equal((IPAddress.Parse(address), 80), (ep.Address, ep.Port));
+    }
+
+    [Fact]
+    public void Resolve_Ipv6Protocol_PrefersAnIpv6Address()
+    {
+        var ep = (IPEndPoint)RuleGo.Endpoints.Net.NetEndpointBase.Resolve("tcp6", "localhost:80", false);
+        Assert.True(IPAddress.IsLoopback(ep.Address));
+        Assert.Throws<RuleGoException>(() => RuleGo.Endpoints.Net.NetEndpointBase.Resolve("tcp", "localhost", false));
+    }
+
+    [Fact]
     public async Task WsNode_DialSendHeadersSubprotocolReconnect()
     {
         var port = Net.Port();

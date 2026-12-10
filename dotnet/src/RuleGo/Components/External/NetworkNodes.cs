@@ -120,28 +120,42 @@ public sealed class NetNode : NodeBase, ISharedNode, IDesc, IConnectionStatus, I
 
     protected override void OnMsg(IRuleContext ctx, RuleMsg msg)
     {
-        var data = msg.DataType == DataTypes.Binary ? msg.GetBytes() : [.. msg.GetBytes(), (byte)'\n'];
+        var data = Frame(msg);
         if (_shared.IsBorrower && EndpointPush.Try(ctx, msg, _target, _rule.NodePool, _shared.InstanceId, data, _rule.Logger)) return;
+        if (TrySend(data) is { } error) ctx.TellFailure(msg, error);
+        else ctx.TellSuccess(msg);
+    }
+
+    /// <summary>Binary goes as is; anything else is one line.</summary>
+    private static byte[] Frame(RuleMsg msg) => msg.DataType == DataTypes.Binary ? msg.GetBytes() : [.. msg.GetBytes(), (byte)'\n'];
+
+    /// <summary>Writes <paramref name="data"/>; null on success, else why it failed.</summary>
+    private RuleGoException? TrySend(byte[] data)
+    {
         for (var attempt = 0; ; attempt++)
         {
             try
             {
-                Write(_shared.Get(), data);
-                if (!_shared.IsBorrower) ScheduleHeartbeat(Config.HeartbeatInterval);
-                break;
+                SendOnce(data);
+                return null;
             }
             catch (Exception e) when (e is SocketException or ObjectDisposedException)
             {
                 if (!_shared.IsBorrower) MarkLost();
-                // One immediate reconnect hides a server restart from the chain.
-                if (attempt == 0 && !_shared.IsBorrower && Reconnect()) continue;
-                ctx.TellFailure(msg, new RuleGoException(e.Message, e));
-                return;
+                if (!RetryAfterReconnect(attempt)) return new RuleGoException(e.Message, e);
             }
-            catch (RuleGoException e) { ctx.TellFailure(msg, e); return; }
+            catch (RuleGoException e) { return e; }
         }
-        ctx.TellSuccess(msg);
     }
+
+    private void SendOnce(byte[] data)
+    {
+        Write(_shared.Get(), data);
+        if (!_shared.IsBorrower) ScheduleHeartbeat(Config.HeartbeatInterval);
+    }
+
+    /// <summary>One immediate reconnect hides a server restart from the chain; a borrower leaves reconnecting to the owner.</summary>
+    private bool RetryAfterReconnect(int attempt) => attempt == 0 && !_shared.IsBorrower && Reconnect();
 
     public override void Destroy()
     {
@@ -201,10 +215,7 @@ public sealed class WsNode : NodeBase, ISharedNode, IDesc, ICategory, IConnectio
     private async Task<Connection> DialAsync()
     {
         var ws = new ClientWebSocket();
-        foreach (var (k, v) in Config.Headers ?? []) ws.Options.SetRequestHeader(k, v);
-        if (Config.Subprotocol.Length > 0) ws.Options.AddSubProtocol(Config.Subprotocol);
-        ws.Options.RemoteCertificateValidationCallback = Tls.ServerCertificateCheck(Config.InsecureSkipVerify);
-        ws.Options.KeepAliveInterval = TimeSpan.FromSeconds(Config.HeartbeatInterval);
+        Configure(ws.Options);
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(Config.ConnectTimeout > 0 ? Config.ConnectTimeout : 45));
         try { await ws.ConnectAsync(new Uri(Config.Server), cts.Token).ConfigureAwait(false); }
         catch (Exception e) when (e is WebSocketException or OperationCanceledException or UriFormatException or ArgumentException or HttpRequestException)
@@ -217,14 +228,29 @@ public sealed class WsNode : NodeBase, ISharedNode, IDesc, ICategory, IConnectio
         return c;
     }
 
+    /// <summary>Handshake headers, subprotocol, TLS check and keep-alive from the configuration.</summary>
+    private void Configure(ClientWebSocketOptions options)
+    {
+        foreach (var (k, v) in Config.Headers ?? []) options.SetRequestHeader(k, v);
+        if (Config.Subprotocol.Length > 0) options.AddSubProtocol(Config.Subprotocol);
+        options.RemoteCertificateValidationCallback = Tls.ServerCertificateCheck(Config.InsecureSkipVerify);
+        options.KeepAliveInterval = TimeSpan.FromSeconds(Config.HeartbeatInterval);
+    }
+
     /// <summary>Drains incoming frames so closure is noticed, then reconnects.</summary>
     private async Task WatchAsync(Connection c)
     {
         try { while (await WsReader.ReadAsync(c.Socket, CancellationToken.None).ConfigureAwait(false) is not null) { } }
-        catch (Exception e) when (e is WebSocketException or OperationCanceledException or ObjectDisposedException) { }
+        catch (Exception e) when (WsReader.IsClosed(e)) { }
         if (_closed || !ReferenceEquals(_shared.Instance, c)) return;
         _shared.SetStatus(NodeStatus.Reconnecting, "connection lost");
         c.Dispose();
+        await ReconnectAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>Dials every second until it connects or the node is destroyed.</summary>
+    private async Task ReconnectAsync()
+    {
         while (!_closed)
         {
             try
@@ -241,22 +267,28 @@ public sealed class WsNode : NodeBase, ISharedNode, IDesc, ICategory, IConnectio
 
     public override async ValueTask OnMsgAsync(IRuleContext ctx, RuleMsg msg)
     {
-        if (_shared.IsBorrower)
-        {
-            if (EndpointPush.Try(ctx, msg, _target, _rule.NodePool, _shared.InstanceId, msg.GetBytes(), _rule.Logger)) return;
-        }
+        if (_shared.IsBorrower && EndpointPush.Try(ctx, msg, _target, _rule.NodePool, _shared.InstanceId, msg.GetBytes(), _rule.Logger)) return;
+        if (await TrySendAsync(msg).ConfigureAwait(false) is { } error) await ctx.TellFailure(msg, error);
+        else await ctx.TellSuccess(msg);
+    }
+
+    private WebSocketMessageType FrameType(RuleMsg msg) =>
+        Config.MessageType == "binary" || msg.DataType == DataTypes.Binary ? WebSocketMessageType.Binary : WebSocketMessageType.Text;
+
+    /// <summary>Null on success. Without a heartbeat nothing else notices a dead connection, so a send error drops it.</summary>
+    private async Task<RuleGoException?> TrySendAsync(RuleMsg msg)
+    {
         try
         {
-            var type = Config.MessageType == "binary" || msg.DataType == DataTypes.Binary ? WebSocketMessageType.Binary : WebSocketMessageType.Text;
-            await _shared.Get().Sender.SendAsync(msg.GetBytes(), type).ConfigureAwait(false);
+            await _shared.Get().Sender.SendAsync(msg.GetBytes(), FrameType(msg)).ConfigureAwait(false);
+            return null;
         }
-        catch (Exception e) when (e is WebSocketException or OperationCanceledException or ObjectDisposedException or InvalidOperationException or RuleGoException)
+        catch (RuleGoException e) { return e; }
+        catch (Exception e) when (WsReader.IsClosed(e) || e is InvalidOperationException)
         {
-            if (Config.HeartbeatInterval <= 0 && e is not RuleGoException) _shared.Close();
-            await ctx.TellFailure(msg, e as RuleGoException ?? new RuleGoException(e.Message, e));
-            return;
+            if (Config.HeartbeatInterval <= 0) _shared.Close();
+            return new RuleGoException(e.Message, e);
         }
-        await ctx.TellSuccess(msg);
     }
 
     public override void Destroy() { _closed = true; _shared.Close(); }

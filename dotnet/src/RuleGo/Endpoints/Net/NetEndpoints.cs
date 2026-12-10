@@ -100,15 +100,27 @@ public abstract class NetEndpointBase : EndpointBase
 
     private static bool Matches(Entry e, byte[] raw, byte[] encoded, string type)
     {
-        if (e.Options is { } o)
-        {
-            if ((o.MinDataLength > 0 && raw.Length < o.MinDataLength) || (o.MaxDataLength > 0 && raw.Length > o.MaxDataLength)) return false;
-            if (o.DataTypeFilter.Length > 0 && !o.DataTypeFilter.Equals(type, StringComparison.OrdinalIgnoreCase)) return false;
-        }
-        if (e.Pattern is null) return true;
-        try { return e.Pattern.IsMatch(Encoding.Latin1.GetString(e.Options is { MatchRawData: true } ? raw : encoded)) || e.Pattern.IsMatch(Encoding.UTF8.GetString(e.Options is { MatchRawData: true } ? raw : encoded)); }
+        if (e.Options is { } o && !WithinFilters(o, raw.Length, type)) return false;
+        return e.Pattern is null || PatternMatches(e.Pattern, e.Options is { MatchRawData: true } ? raw : encoded);
+    }
+
+    /// <summary>Length bounds (0 = unbounded) and the data type filter.</summary>
+    private static bool WithinFilters(RouterMatchOptions o, int length, string type)
+    {
+        if (o.MinDataLength > 0 && length < o.MinDataLength) return false;
+        if (o.MaxDataLength > 0 && length > o.MaxDataLength) return false;
+        return o.DataTypeFilter.Length == 0 || o.DataTypeFilter.Equals(type, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>The pattern against the bytes read as Latin-1 or as UTF-8; a match that times out is no match.</summary>
+    private static bool PatternMatches(Regex pattern, byte[] data)
+    {
+        try { return pattern.IsMatch(Encoding.Latin1.GetString(data)) || pattern.IsMatch(Encoding.UTF8.GetString(data)); }
         catch (RegexMatchTimeoutException) { return false; }
     }
+
+    /// <summary>The ways a connection ends: closed, reset, cancelled or disposed.</summary>
+    private protected static bool IsDisconnect(Exception e) => e is IOException or OperationCanceledException or ObjectDisposedException or SocketException;
 
     internal static bool IsUdp(string protocol) => protocol.StartsWith("udp", StringComparison.Ordinal);
     internal static bool IsUnix(string protocol) => protocol.StartsWith("unix", StringComparison.Ordinal);
@@ -119,11 +131,17 @@ public abstract class NetEndpointBase : EndpointBase
         if (IsUnix(protocol)) return new UnixDomainSocketEndPoint(server);
         var i = server.LastIndexOf(':');
         if (i < 0 || !int.TryParse(server.AsSpan(i + 1), out var port)) throw new RuleGoException($"address {server}: missing port in address");
-        var host = server[..i].Trim('[', ']');
-        if (host is "" or "0.0.0.0") return new IPEndPoint(listen ? IPAddress.Any : IPAddress.Loopback, port);
-        if (IPAddress.TryParse(host, out var ip)) return new IPEndPoint(ip, port);
+        return new IPEndPoint(Address(protocol, server[..i].Trim('[', ']'), listen), port);
+    }
+
+    /// <summary>No host or 0.0.0.0: any address to listen, loopback to dial; else a literal, else DNS preferring the protocol's family.</summary>
+    private static IPAddress Address(string protocol, string host, bool listen)
+    {
+        if (host is "" or "0.0.0.0") return listen ? IPAddress.Any : IPAddress.Loopback;
+        if (IPAddress.TryParse(host, out var ip)) return ip;
+        var family = protocol.EndsWith('6') ? AddressFamily.InterNetworkV6 : AddressFamily.InterNetwork;
         var all = Dns.GetHostAddresses(host);
-        return new IPEndPoint(all.FirstOrDefault(a => a.AddressFamily == (protocol.EndsWith('6') ? AddressFamily.InterNetworkV6 : AddressFamily.InterNetwork)) ?? all[0], port);
+        return all.FirstOrDefault(a => a.AddressFamily == family) ?? all[0];
     }
 
     internal static Socket CreateSocket(string protocol, EndPoint ep) => new(ep.AddressFamily, IsUdp(protocol) ? SocketType.Dgram : SocketType.Stream, IsUdp(protocol) ? ProtocolType.Udp : IsUnix(protocol) ? ProtocolType.Unspecified : ProtocolType.Tcp);
@@ -200,16 +218,7 @@ public sealed class NetEndpoint : NetEndpointBase, ISharedNode, ITargetSender, I
     public override Task StartAsync()
     {
         if (!IsTcp(Config.Protocol) && !IsUdp(Config.Protocol) && !IsUnix(Config.Protocol)) throw new RuleGoException($"unsupported protocol: {Config.Protocol}");
-        var ep = Resolve(Config.Protocol, Config.Server, listen: true);
-        if (ep is UnixDomainSocketEndPoint && File.Exists(Config.Server)) File.Delete(Config.Server);
-        var s = CreateSocket(Config.Protocol, ep);
-        try
-        {
-            if (IsTcp(Config.Protocol)) s.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, !OperatingSystem.IsWindows());
-            s.Bind(ep);
-            if (!IsUdp(Config.Protocol)) s.Listen(512);
-        }
-        catch (SocketException e) { s.Dispose(); throw new RuleGoException($"listen {Config.Protocol} {Config.Server}: {e.Message}", e); }
+        var s = Listen(Resolve(Config.Protocol, Config.Server, listen: true));
         _cts = new();
         _socket = s;
         _ = IsUdp(Config.Protocol) ? ReceiveUdpAsync(s, _cts.Token) : AcceptAsync(s, _cts.Token);
@@ -217,6 +226,25 @@ public sealed class NetEndpoint : NetEndpointBase, ISharedNode, ITargetSender, I
         if (!IsUdp(Config.Protocol)) Sessions.StartSweeping(TimeSpan.FromSeconds(Config.SessionTtl), TimeSpan.FromSeconds(Config.SessionTtl / 2.0));
         Logger?.Info($"started {Config.Protocol.ToUpperInvariant()} server on {Config.Server}");
         return Task.CompletedTask;
+    }
+
+    /// <summary>A bound socket (listening unless UDP); a stale Unix socket file is removed first.</summary>
+    private Socket Listen(EndPoint ep)
+    {
+        if (ep is UnixDomainSocketEndPoint && File.Exists(Config.Server)) File.Delete(Config.Server);
+        var s = CreateSocket(Config.Protocol, ep);
+        try
+        {
+            if (IsTcp(Config.Protocol)) s.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, !OperatingSystem.IsWindows());
+            s.Bind(ep);
+            if (!IsUdp(Config.Protocol)) s.Listen(512);
+            return s;
+        }
+        catch (SocketException e)
+        {
+            s.Dispose();
+            throw new RuleGoException($"listen {Config.Protocol} {Config.Server}: {e.Message}", e);
+        }
     }
 
     private async Task AcceptAsync(Socket listener, CancellationToken ct)
@@ -241,20 +269,16 @@ public sealed class NetEndpoint : NetEndpointBase, ISharedNode, ITargetSender, I
         try
         {
             var splitter = PacketSplitter.Create(Config.PacketMode, Config.PacketSize, Config.Delimiter, Config.MaxPacketSize);
-            await using var stream = new BufferedStream(new NetworkStream(client));
-            while (!ct.IsCancellationRequested)
+            await splitter.ReadAllAsync(client, Config.ReadTimeout, packet =>
             {
-                using var read = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                if (Config.ReadTimeout > 0) read.CancelAfter(TimeSpan.FromSeconds(Config.ReadTimeout + 5));
-                if (await splitter.ReadPacketAsync(stream, read.Token).ConfigureAwait(false) is not { } packet) break;
                 session.Touch();
-                await DispatchAsync(packet, Config.Encode, from, sender.Send, msg =>
+                return DispatchAsync(packet, Config.Encode, from, sender.Send, msg =>
                 {
                     if (!session.IsResolved && _keys.Resolve(msg, packet) is { Length: > 0 } key) Sessions.Rekey(session, key);
-                }).ConfigureAwait(false);
-            }
+                });
+            }, ct).ConfigureAwait(false);
         }
-        catch (Exception e) when (e is IOException or OperationCanceledException or ObjectDisposedException or SocketException) { }
+        catch (Exception e) when (IsDisconnect(e)) { }
         catch (Exception e) { Logger?.Error($"net endpoint handler err :{e.Message}"); }
         finally
         {
@@ -372,30 +396,34 @@ public sealed class NetClientEndpoint : NetEndpointBase, IComponentDef, ICategor
         var from = s.RemoteEndPoint?.ToString() ?? "";
         try
         {
-            if (IsUdp(Config.Protocol))
+            if (IsUdp(Config.Protocol)) await ReceiveDatagramsAsync(s, from, ct).ConfigureAwait(false);
+            else
             {
-                var buffer = new byte[Math.Max(Config.MaxPacketSize, 65536)];
-                while (true)
-                {
-                    int n;
-                    try { n = await s.ReceiveAsync(buffer, ct).ConfigureAwait(false); }
-                    catch (SocketException e) { Logger?.Warn($"net client UDP read error: {e.Message}"); await Task.Delay(1000, ct).ConfigureAwait(false); continue; }
-                    await DispatchAsync(buffer[..n], Config.Encode, from, Send).ConfigureAwait(false);
-                }
-            }
-            var splitter = PacketSplitter.Create(Config.PacketMode, Config.PacketSize, Config.Delimiter, Config.MaxPacketSize);
-            await using var stream = new BufferedStream(new NetworkStream(s));
-            while (true)
-            {
-                using var read = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                if (Config.ReadTimeout > 0) read.CancelAfter(TimeSpan.FromSeconds(Config.ReadTimeout + 5));
-                if (await splitter.ReadPacketAsync(stream, read.Token).ConfigureAwait(false) is not { } packet) break;
-                await DispatchAsync(packet, Config.Encode, from, Send).ConfigureAwait(false);
+                var splitter = PacketSplitter.Create(Config.PacketMode, Config.PacketSize, Config.Delimiter, Config.MaxPacketSize);
+                await splitter.ReadAllAsync(s, Config.ReadTimeout, packet => DispatchAsync(packet, Config.Encode, from, Send), ct).ConfigureAwait(false);
             }
         }
-        catch (Exception e) when (e is IOException or OperationCanceledException or ObjectDisposedException or SocketException or RuleGoException) { if (e is RuleGoException) Logger?.Error(e.Message); }
+        catch (Exception e) when (IsDisconnect(e) || e is RuleGoException) { if (e is RuleGoException) Logger?.Error(e.Message); }
         finally { await life.CancelAsync().ConfigureAwait(false); s.Dispose(); }
         if (!_cts.IsCancellationRequested) await ReconnectAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>UDP has no end of stream: read errors are logged and retried after a second until cancelled.</summary>
+    private async Task ReceiveDatagramsAsync(Socket s, string from, CancellationToken ct)
+    {
+        var buffer = new byte[Math.Max(Config.MaxPacketSize, 65536)];
+        while (true)
+        {
+            int n;
+            try { n = await s.ReceiveAsync(buffer, ct).ConfigureAwait(false); }
+            catch (SocketException e)
+            {
+                Logger?.Warn($"net client UDP read error: {e.Message}");
+                await Task.Delay(1000, ct).ConfigureAwait(false);
+                continue;
+            }
+            await DispatchAsync(buffer[..n], Config.Encode, from, Send).ConfigureAwait(false);
+        }
     }
 
     private async Task ReconnectAsync()
