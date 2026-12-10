@@ -35,38 +35,58 @@ public sealed class CacheGetNode : NodeBase, IDesc
     {
         try
         {
-            var env = NodeUtils.GetEnvAndMetadata(ctx, msg);
-            var values = new Dict();
-            foreach (var (level, template) in _keys)
-            {
-                var key = template.ExecuteAsString(env);
-                var cache = LevelKey.Cache(ctx, level);
-                if (key.EndsWith('*')) foreach (var (k, v) in cache.GetByPrefix(key[..^1])) values[k] = v;
-                else
-                {
-                    try { values[key] = cache.Get(key); }
-                    catch (RuleGoException e) when (ReferenceEquals(e, Errors.CacheMiss)) { values[key] = null; }
-                }
-            }
-            if (values.Values.All(v => v is null))
-            {
-                var when = Config.WhenKeyNotFound.ToLowerInvariant();
-                if (when == "failure" || (when != "success" && Config.OutputMode == NewMsg)) throw Errors.CacheMiss;
-            }
-            switch (Config.OutputMode)
-            {
-                case MergeToMetadata: foreach (var (k, v) in values) msg.Metadata.PutValue(k, Str.ToString(v)); break;
-                case MergeToMsg:
-                    if (msg.DataType != DataTypes.Json) throw new RuleGoException("data type must be JSON type");
-                    if (!GoJson.TryParse(msg.GetData(), out var parsed) || parsed is not Dict map) throw new RuleGoException("data must be able to be serialized into a map structure");
-                    foreach (var (k, v) in values) map[k] = v;
-                    msg.SetData(Str.ToString(map));
-                    break;
-                default: msg.SetData(Str.ToString(values)); break;
-            }
+            var values = Lookup(ctx, NodeUtils.GetEnvAndMetadata(ctx, msg));
+            if (values.Values.All(v => v is null) && MissIsFailure()) throw Errors.CacheMiss;
+            Output(msg, values);
         }
         catch (RuleGoException e) { ctx.TellFailure(msg, e); return; }
         ctx.TellSuccess(msg);
+    }
+
+    /// <summary>Every configured key at its level; a key ending in '*' takes all keys with that prefix; a miss is null.</summary>
+    private Dict Lookup(IRuleContext ctx, Dict env)
+    {
+        var values = new Dict();
+        foreach (var (level, template) in _keys)
+        {
+            var key = template.ExecuteAsString(env);
+            var cache = LevelKey.Cache(ctx, level);
+            if (key.EndsWith('*')) foreach (var (k, v) in cache.GetByPrefix(key[..^1])) values[k] = v;
+            else values[key] = GetOrNull(cache, key);
+        }
+        return values;
+    }
+
+    private static object? GetOrNull(ICache cache, string key)
+    {
+        try { return cache.Get(key); }
+        catch (RuleGoException e) when (ReferenceEquals(e, Errors.CacheMiss)) { return null; }
+    }
+
+    /// <summary>whenKeyNotFound: "failure" fails, "success" succeeds, otherwise only the new-message mode fails.</summary>
+    private bool MissIsFailure()
+    {
+        var when = Config.WhenKeyNotFound.ToLowerInvariant();
+        return when == "failure" || (when != "success" && Config.OutputMode == NewMsg);
+    }
+
+    private void Output(RuleMsg msg, Dict values)
+    {
+        switch (Config.OutputMode)
+        {
+            case MergeToMetadata: foreach (var (k, v) in values) msg.Metadata.PutValue(k, Str.ToString(v)); break;
+            case MergeToMsg: msg.SetData(Str.ToString(MergeInto(msg, values))); break;
+            default: msg.SetData(Str.ToString(values)); break;
+        }
+    }
+
+    /// <summary>The values set into the message's JSON object.</summary>
+    private static Dict MergeInto(RuleMsg msg, Dict values)
+    {
+        if (msg.DataType != DataTypes.Json) throw new RuleGoException("data type must be JSON type");
+        if (!GoJson.TryParse(msg.GetData(), out var parsed) || parsed is not Dict map) throw new RuleGoException("data must be able to be serialized into a map structure");
+        foreach (var (k, v) in values) map[k] = v;
+        return map;
     }
 }
 

@@ -188,3 +188,13 @@ mutants, behaviour pinned by tests before structure changes. One entry per commi
 - **Proof:** `MarketplaceTests` pins the proxy first, with a second server process as the marketplace (search and
   root filter passed on, results returned) and an unreachable one (error, not 200). Server tests 20, RuleGo.Tests
   1629, 0 failed; no Api.cs function at CRAP ≥ 10; 59 at ≥ 10 overall.
+
+### 18. REST call, cache get and cron: steps named
+- **What:** `RestApiCallNode.OnMsgAsync` (CC 20) became `BuildRequest`, `IsRequestFailure`, `FailAsync` and
+  `RespondAsync`. `CacheGetNode.OnMsg` (CC 17) became `Lookup`, `GetOrNull`, `MissIsFailure`, `Output` and
+  `MergeInto`. `Cron.Parse` uses a descriptor table and `Every`; `Field` delegates to `Range` and `Bounds`; `Next`
+  asks `Skip`/`DayMatches` which unit to jump.
+- **Why:** request building, error mapping and response routing in one method; parsing rules and their checks
+  interleaved.
+- **Proof:** existing REST call, SSE, cache and cron tests (81–100% coverage) unchanged and green: 1629 + 20; no
+  function in these files at CRAP ≥ 10; 54 at ≥ 10 overall, max 18.8.

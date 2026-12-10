@@ -92,43 +92,62 @@ public sealed class RestApiCallNode : NodeBase, IDesc
         string? body = null;
         try
         {
-            var env = _hasVar ? NodeUtils.GetEnvAndMetadata(ctx, msg) : null;
-            using var request = new HttpRequestMessage(new HttpMethod(Config.RequestMethod), _url.ExecuteAsString(env));
-            if (!Config.WithoutRequestBody)
-                request.Content = new ByteArrayContent(_body is not null ? Encoding.UTF8.GetBytes(_body.ExecuteAsString(env)) : msg.GetBytes());
-            foreach (var (k, v) in _headers)
-            {
-                var (key, value) = (k.ExecuteAsString(env), v.ExecuteAsString(env));
-                if (!request.Headers.TryAddWithoutValidation(key, value)) request.Content?.Headers.TryAddWithoutValidation(key, value);
-            }
+            using var request = BuildRequest(_hasVar ? NodeUtils.GetEnvAndMetadata(ctx, msg) : null, msg);
             response = await _client!.SendAsync(request, _stream ? HttpCompletionOption.ResponseHeadersRead : HttpCompletionOption.ResponseContentRead, ctx.Context.Token).ConfigureAwait(false);
             if (!_stream || response.StatusCode != HttpStatusCode.OK) body = await response.Content.ReadAsStringAsync(ctx.Context.Token).ConfigureAwait(false);
         }
-        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or InvalidOperationException or UriFormatException or FormatException or IOException or ArgumentException)
+        catch (Exception e) when (IsRequestFailure(e))
         {
             response?.Dispose();
-            var err = new RuleGoException(e is TaskCanceledException { InnerException: TimeoutException t } ? t.Message : e.Message, e);
-            msg.Metadata.PutValue("errorBody", err.Message);
-            await ctx.TellFailure(msg, err);
+            await FailAsync(ctx, msg, new RuleGoException(e is TaskCanceledException { InnerException: TimeoutException t } ? t.Message : e.Message, e));
             return;
         }
-        using (response)
+        using (response) await RespondAsync(ctx, msg, response, body).ConfigureAwait(false);
+    }
+
+    private static bool IsRequestFailure(Exception e) =>
+        e is HttpRequestException or OperationCanceledException or InvalidOperationException or UriFormatException or FormatException or IOException or ArgumentException;
+
+    private static Task FailAsync(IRuleContext ctx, RuleMsg msg, RuleGoException err)
+    {
+        msg.Metadata.PutValue("errorBody", err.Message);
+        return ctx.TellFailure(msg, err);
+    }
+
+    /// <summary>Method and URL, the body (the template, else the message bytes) unless disabled, and headers on the request or its content.</summary>
+    private HttpRequestMessage BuildRequest(Dict? env, RuleMsg msg)
+    {
+        var request = new HttpRequestMessage(new HttpMethod(Config.RequestMethod), _url.ExecuteAsString(env));
+        if (!Config.WithoutRequestBody)
+            request.Content = new ByteArrayContent(_body is not null ? Encoding.UTF8.GetBytes(_body.ExecuteAsString(env)) : msg.GetBytes());
+        foreach (var (k, v) in _headers)
         {
-            var code = (int)response.StatusCode;
-            msg.Metadata.PutValue("status", $"{code} {response.ReasonPhrase}");
-            msg.Metadata.PutValue("statusCode", code.ToString(CultureInfo.InvariantCulture));
-            if (code != 200)
-            {
-                msg.Metadata.PutValue("errorBody", body!);
-                if (_stream) await ctx.TellNext(msg, RelationTypes.Failure); else await ctx.TellFailure(msg, new RuleGoException(body!));
-            }
-            else if (_stream) await ReadStreamAsync(ctx, msg, response).ConfigureAwait(false);
-            else
-            {
-                msg.SetData(body!);
-                await ctx.TellSuccess(msg);
-            }
+            var (key, value) = (k.ExecuteAsString(env), v.ExecuteAsString(env));
+            if (!request.Headers.TryAddWithoutValidation(key, value)) request.Content?.Headers.TryAddWithoutValidation(key, value);
         }
+        return request;
+    }
+
+    /// <summary>Status into metadata; non-200 fails (streams route Failure without an error); 200 sets the body or streams events.</summary>
+    private async Task RespondAsync(IRuleContext ctx, RuleMsg msg, HttpResponseMessage response, string? body)
+    {
+        var code = (int)response.StatusCode;
+        msg.Metadata.PutValue("status", $"{code} {response.ReasonPhrase}");
+        msg.Metadata.PutValue("statusCode", code.ToString(CultureInfo.InvariantCulture));
+        if (code != 200)
+        {
+            msg.Metadata.PutValue("errorBody", body!);
+            if (_stream) await ctx.TellNext(msg, RelationTypes.Failure);
+            else await ctx.TellFailure(msg, new RuleGoException(body!));
+            return;
+        }
+        if (_stream)
+        {
+            await ReadStreamAsync(ctx, msg, response).ConfigureAwait(false);
+            return;
+        }
+        msg.SetData(body!);
+        await ctx.TellSuccess(msg);
     }
 
     internal static async Task ReadStreamAsync(IRuleContext ctx, RuleMsg msg, HttpResponseMessage response)

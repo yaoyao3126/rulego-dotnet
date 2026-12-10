@@ -24,54 +24,66 @@ public sealed class Cron
         _dowStar = f[5][0] is '*' or '?';
     }
 
+    private static readonly Dictionary<string, string> Descriptors = new(StringComparer.Ordinal)
+    {
+        ["@yearly"] = "0 0 0 1 1 *", ["@annually"] = "0 0 0 1 1 *", ["@monthly"] = "0 0 0 1 * *", ["@weekly"] = "0 0 0 * * 0",
+        ["@daily"] = "0 0 0 * * *", ["@midnight"] = "0 0 0 * * *", ["@hourly"] = "0 0 * * * *",
+    };
+
+    /// <summary>robfig/cron with seconds: six fields, a descriptor such as @daily, or "@every duration".</summary>
     public static Cron Parse(string spec)
     {
         spec = spec.Trim();
         if (spec.Length == 0) throw new RuleGoException("empty spec string");
-        if (spec.StartsWith('@'))
-        {
-            var expanded = spec switch
-            {
-                "@yearly" or "@annually" => "0 0 0 1 1 *",
-                "@monthly" => "0 0 0 1 * *",
-                "@weekly" => "0 0 0 * * 0",
-                "@daily" or "@midnight" => "0 0 0 * * *",
-                "@hourly" => "0 0 * * * *",
-                _ => null,
-            };
-            if (expanded is not null) return Parse(expanded);
-            if (!spec.StartsWith("@every ", StringComparison.Ordinal)) throw new RuleGoException($"unrecognized descriptor: {spec}");
-            if (GoTime.DurationError(spec[7..], out var d) is { } error) throw new RuleGoException($"failed to parse duration {spec}: {error}");
-            return new(d < TimeSpan.FromSeconds(1) ? TimeSpan.FromSeconds(1) : TimeSpan.FromSeconds(Math.Floor(d.TotalSeconds)));
-        }
+        if (Descriptors.TryGetValue(spec, out var expanded)) return Parse(expanded);
+        if (spec.StartsWith('@')) return Every(spec);
         var f = spec.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         return f.Length == 6 ? new(f) : throw new RuleGoException($"expected exactly 6 fields, found {f.Length}: [{string.Join(' ', f)}]");
     }
 
+    /// <summary>"@every d": whole seconds, at least one.</summary>
+    private static Cron Every(string spec)
+    {
+        if (!spec.StartsWith("@every ", StringComparison.Ordinal)) throw new RuleGoException($"unrecognized descriptor: {spec}");
+        if (GoTime.DurationError(spec[7..], out var d) is { } error) throw new RuleGoException($"failed to parse duration {spec}: {error}");
+        return new(d < TimeSpan.FromSeconds(1) ? TimeSpan.FromSeconds(1) : TimeSpan.FromSeconds(Math.Floor(d.TotalSeconds)));
+    }
+
+    /// <summary>A field's comma-separated ranges as a bit set of allowed values.</summary>
     private static ulong Field(string field, int min, int max, string[] names)
     {
         ulong bits = 0;
         foreach (var expr in field.Split(','))
         {
-            var step = expr.Split('/');
-            var range = step[0].Split('-');
-            int lo, hi;
-            if (step[0] is "*" or "?") (lo, hi) = (min, max);
-            else
-            {
-                if (range.Length > 2) throw new RuleGoException($"too many hyphens: {expr}");
-                lo = Value(range[0], names, min);
-                hi = range.Length == 2 ? Value(range[1], names, min) : step.Length == 2 ? max : lo;
-            }
-            var inc = 1;
-            if (step.Length > 2) throw new RuleGoException($"too many slashes: {expr}");
-            if (step.Length == 2 && (!int.TryParse(step[1], out inc) || inc < 1)) throw new RuleGoException($"step of range should be a positive number: {expr}");
-            if (lo < min) throw new RuleGoException($"beginning of range ({lo}) below minimum ({min}): {expr}");
-            if (hi > max) throw new RuleGoException($"end of range ({hi}) above maximum ({max}): {expr}");
-            if (lo > hi) throw new RuleGoException($"beginning of range ({lo}) beyond end of range ({hi}): {expr}");
+            var (lo, hi, inc) = Range(expr, min, max, names);
             for (var i = lo; i <= hi; i += inc) bits |= 1UL << i;
         }
         return bits;
+    }
+
+    /// <summary>"*", "a", "a-b", each optionally "/step"; checked against the field's bounds in robfig's order and words.</summary>
+    private static (int Lo, int Hi, int Inc) Range(string expr, int min, int max, string[] names)
+    {
+        var step = expr.Split('/');
+        var (lo, hi) = Bounds(expr, step, min, max, names);
+        if (step.Length > 2) throw new RuleGoException($"too many slashes: {expr}");
+        var inc = 1;
+        if (step.Length == 2 && (!int.TryParse(step[1], out inc) || inc < 1)) throw new RuleGoException($"step of range should be a positive number: {expr}");
+        if (lo < min) throw new RuleGoException($"beginning of range ({lo}) below minimum ({min}): {expr}");
+        if (hi > max) throw new RuleGoException($"end of range ({hi}) above maximum ({max}): {expr}");
+        if (lo > hi) throw new RuleGoException($"beginning of range ({lo}) beyond end of range ({hi}): {expr}");
+        return (lo, hi, inc);
+    }
+
+    /// <summary>A star is the whole field; "a" alone is one value, or a to the maximum when stepped.</summary>
+    private static (int Lo, int Hi) Bounds(string expr, string[] step, int min, int max, string[] names)
+    {
+        if (step[0] is "*" or "?") return (min, max);
+        var range = step[0].Split('-');
+        if (range.Length > 2) throw new RuleGoException($"too many hyphens: {expr}");
+        var lo = Value(range[0], names, min);
+        if (range.Length == 2) return (lo, Value(range[1], names, min));
+        return (lo, step.Length == 2 ? max : lo);
     }
 
     private static int Value(string s, string[] names, int min)
@@ -91,15 +103,27 @@ public sealed class Cron
         var limit = t.Year + 5;
         while (t.Year <= limit)
         {
-            if (!Has(_month, t.Month)) { t = new DateTime(t.Year, t.Month, 1, 0, 0, 0, t.Kind).AddMonths(1); continue; }
-            var (dom, dow) = (Has(_dom, t.Day), Has(_dow, (int)t.DayOfWeek));
-            if (!(_domStar || _dowStar ? dom && dow : dom || dow)) { t = t.Date.AddDays(1); continue; }
-            if (!Has(_hour, t.Hour)) { t = t.Date.AddHours(t.Hour + 1); continue; }
-            if (!Has(_min, t.Minute)) { t = t.Date.AddHours(t.Hour).AddMinutes(t.Minute + 1); continue; }
-            if (!Has(_sec, t.Second)) { t = t.AddSeconds(1); continue; }
-            return t;
+            if (Skip(t) is not { } next) return t;
+            t = next;
         }
         return null;
+    }
+
+    /// <summary>The first time worth trying after a non-matching <paramref name="t"/>, skipping the whole unit that fails; null when t matches.</summary>
+    private DateTime? Skip(DateTime t)
+    {
+        if (!Has(_month, t.Month)) return new DateTime(t.Year, t.Month, 1, 0, 0, 0, t.Kind).AddMonths(1);
+        if (!DayMatches(t)) return t.Date.AddDays(1);
+        if (!Has(_hour, t.Hour)) return t.Date.AddHours(t.Hour + 1);
+        if (!Has(_min, t.Minute)) return t.Date.AddHours(t.Hour).AddMinutes(t.Minute + 1);
+        return Has(_sec, t.Second) ? null : t.AddSeconds(1);
+    }
+
+    /// <summary>Day of month and day of week must both match when either is a star, else either may.</summary>
+    private bool DayMatches(DateTime t)
+    {
+        var (dom, dow) = (Has(_dom, t.Day), Has(_dow, (int)t.DayOfWeek));
+        return _domStar || _dowStar ? dom && dow : dom || dow;
     }
 
     private static DateTime Truncate(DateTime t) => new(t.Ticks - t.Ticks % TimeSpan.TicksPerSecond, t.Kind);
