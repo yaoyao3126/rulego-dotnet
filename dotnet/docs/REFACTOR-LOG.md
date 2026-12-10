@@ -157,3 +157,13 @@ mutants, behaviour pinned by tests before structure changes. One entry per commi
 - **Why:** seven functions at CRAP 11–22 in one file, each a long switch or loop doing several jobs.
 - **Proof:** covered at 97–100% by the existing SQLite, DSN and placeholder tests, unchanged and green; no function
   in the file at CRAP ≥ 10. RuleGo.Tests 1623, Server 18.
+
+### 15. Engine dispatch: routes, admission and lifecycle steps named
+- **What:** `DefaultRuleContext.TellOrElse` (CC 22) became `Routes` (after-advice per relation, default-relation
+  fallback via `Targets`), the child count, and `Dispatch` with `RunsInline`. `RuleEngine.Process` (CC 20) became
+  `RejectUninitialized`, `AdmitAsync` (shutdown and reload gate), `Start` and the `WrapEnd`/`WrapCompleted` hooks;
+  `ReloadLocked` split into `ReloadRunning` and `Load`; the run snapshot's output recording is `RecordOut`.
+- **Why:** the engine's hot path read as one block of interleaved concerns; each step now has a name and a reason.
+- **Proof:** `CallbackFuncTests` pins the previously untested `GetCallbackFunc` (set by option, read back by name,
+  null for unknown, as in test_rule_context_test.go). Engine, branch/join and replay tests unchanged and green:
+  RuleGo.Tests 1624, Server 18.

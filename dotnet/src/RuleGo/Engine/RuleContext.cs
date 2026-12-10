@@ -83,18 +83,20 @@ internal sealed class RunSnapshot(string msgId, RuleChainCtx chainCtx, long star
             var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             switch (flowType)
             {
-                case FlowTypes.In: log.InMsg = msg; log.StartTs = now; break;
-                case FlowTypes.Out:
-                    log.OutMsg = msg;
-                    log.RelationType = relationType;
-                    if (err is not null) log.Err = err.Message;
-                    log.EndTs = now;
-                    if (OnNodeCompletedFunc is not null) completed = log.Clone();
-                    break;
+                case FlowTypes.In: (log.InMsg, log.StartTs) = (msg, now); break;
+                case FlowTypes.Out: completed = RecordOut(log, msg, relationType, err, now); break;
                 case FlowTypes.Log: (log.LogItems ??= []).Add(msg.GetData()); break;
             }
         }
         if (completed is not null) OnNodeCompletedFunc!(ctx, completed);
+    }
+
+    /// <summary>The node's output into its log; a copy for the node-completed callback when one is set.</summary>
+    private RuleNodeRunLog? RecordOut(RuleNodeRunLog log, RuleMsg msg, string relationType, Exception? err, long now)
+    {
+        (log.OutMsg, log.RelationType, log.EndTs) = (msg, relationType, now);
+        if (err is not null) log.Err = err.Message;
+        return OnNodeCompletedFunc is null ? null : log.Clone();
     }
 
     private RuleChainRunSnapshot Create()
@@ -462,33 +464,54 @@ public sealed class DefaultRuleContext : IRuleContext
         Err = err;
         if (IsFirst) return TellSelfNode(msg, err, relationTypes is [var first, ..] ? first : "");
         if (relationTypes is null or []) return DoOnEnd(msg, WrapEndErr(err), "");
-
-        var items = new (string Relation, INodeCtx[] Nodes, RuleMsg Msg)[relationTypes.Length];
-        var m = msg;
-        for (var i = 0; i < items.Length; i++)
-        {
-            m = ExecuteAfterAop(m, err, relationTypes[i]);
-            var nodes = _skipTellNext ? [] : NextNodes(relationTypes[i]);
-            if (nodes.Length == 0 && defaultRelationType.Length > 0 && !_skipTellNext) nodes = NextNodes(defaultRelationType);
-            items[i] = (relationTypes[i], nodes, m);
-        }
+        var routes = Routes(msg, err, defaultRelationType, relationTypes);
         // Count every child before dispatching any, so a fast child cannot complete this context early.
-        foreach (var it in items)
-            for (var i = 0; i < Math.Max(1, it.Nodes.Length); i++) ChildReady(it.Msg, it.Relation);
+        foreach (var route in routes)
+            for (var i = 0; i < Math.Max(1, route.Nodes.Length); i++) ChildReady(route.Msg, route.Relation);
+        return Dispatch(routes, err);
+    }
 
-        var inlineTasks = new List<Task>();
-        foreach (var (relation, nodes, itMsg) in items)
+    /// <summary>One relation's targets and the message after-advice produced for it.</summary>
+    private readonly record struct Route(string Relation, INodeCtx[] Nodes, RuleMsg Msg);
+
+    /// <summary>Each relation in order through after-advice; with no target for it, the default relation's targets.</summary>
+    private Route[] Routes(RuleMsg msg, Exception? err, string defaultRelationType, string[] relationTypes)
+    {
+        var routes = new Route[relationTypes.Length];
+        for (var i = 0; i < routes.Length; i++)
         {
-            if (nodes.Length == 0) { DoOnEnd(itMsg, WrapEndErr(err), relation); continue; }
+            msg = ExecuteAfterAop(msg, err, relationTypes[i]);
+            routes[i] = new(relationTypes[i], Targets(relationTypes[i], defaultRelationType), msg);
+        }
+        return routes;
+    }
+
+    private INodeCtx[] Targets(string relation, string defaultRelationType)
+    {
+        if (_skipTellNext) return [];
+        var nodes = NextNodes(relation);
+        return nodes.Length == 0 && defaultRelationType.Length > 0 ? NextNodes(defaultRelationType) : nodes;
+    }
+
+    /// <summary>A copy to every target; a relation without targets ends here. Returns the deliveries run inline.</summary>
+    private Task Dispatch(Route[] routes, Exception? err)
+    {
+        var inlineTasks = new List<Task>();
+        foreach (var (relation, nodes, msg) in routes)
+        {
+            if (nodes.Length == 0) { DoOnEnd(msg, WrapEndErr(err), relation); continue; }
             foreach (var node in nodes)
             {
-                var copy = itMsg.Copy();
-                if (relation == RelationTypes.Stream || (SyncWait && nodes.Length == 1 && relationTypes.Length == 1)) inlineTasks.Add(Deliver(copy, node, relation));
+                var copy = msg.Copy();
+                if (RunsInline(relation, nodes.Length, routes.Length)) inlineTasks.Add(Deliver(copy, node, relation));
                 else SubmitTask(() => Deliver(copy, node, relation));
             }
         }
         return inlineTasks.Count switch { 0 => Task.CompletedTask, 1 => inlineTasks[0], _ => Task.WhenAll(inlineTasks) };
     }
+
+    /// <summary>Stream relations always, and a synchronous call's single target of a single relation, run on this thread.</summary>
+    private bool RunsInline(string relation, int targets, int relations) => relation == RelationTypes.Stream || (SyncWait && targets == 1 && relations == 1);
 
     private Task TellSelfNode(RuleMsg msg, Exception? err, string relationType)
     {

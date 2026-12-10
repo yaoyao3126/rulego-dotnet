@@ -85,32 +85,40 @@ public sealed class RuleEngine : IRuleEngine
         if (IsShuttingDown) throw Errors.EngineShuttingDown;
         try
         {
-            if (Initialized)
-            {
-                _shutdown.IsReloading = true;
-                try
-                {
-                    _shutdown.WaitForActiveOperationsAsync(DefaultTimeout).GetAwaiter().GetResult();
-                    if (_customAspects is not null) _aspects = new(_customAspects);
-                    _customAspects = null;
-                    _root!.SetConfigAndAspects(Config, _aspects);
-                    _root.ReloadSelf(dsl);
-                    OnUpdated?.Invoke(Id, Id, dsl);
-                }
-                finally { _shutdown.IsReloading = false; }
-                return;
-            }
-            InitAspects();
-            var def = Config.Parser!.DecodeRuleChain(dsl);
-            if (def.Info.Disabled) throw Errors.EngineDisabled;
-            var ctx = RuleChainCtx.Init(Config, _aspects, def, _pool);
-            if (_root is not null) ctx.Id = _root.Id;
-            else if (Id.Length > 0 && def.Info.Id.Length == 0) ctx.Id = new(Id, ComponentType.Chain);
-            _root = ctx;
-            foreach (var a in _aspects.Of<IOnCreatedAspect>()) a.OnCreated(ctx);
-            _initialized = true;
+            if (Initialized) ReloadRunning(dsl);
+            else Load(dsl);
         }
         finally { _chainAspects = new(_aspects.Of<IStartAspect>(), _aspects.Of<IEndAspect>(), _aspects.Of<ICompletedAspect>()); }
+    }
+
+    /// <summary>A loaded engine reloads in place once running messages finish; new ones wait meanwhile.</summary>
+    private void ReloadRunning(string dsl)
+    {
+        _shutdown.IsReloading = true;
+        try
+        {
+            _shutdown.WaitForActiveOperationsAsync(DefaultTimeout).GetAwaiter().GetResult();
+            if (_customAspects is not null) _aspects = new(_customAspects);
+            _customAspects = null;
+            _root!.SetConfigAndAspects(Config, _aspects);
+            _root.ReloadSelf(dsl);
+            OnUpdated?.Invoke(Id, Id, dsl);
+        }
+        finally { _shutdown.IsReloading = false; }
+    }
+
+    /// <summary>First load: parse, build the chain under the engine's id (the definition's own, else the engine's), announce it.</summary>
+    private void Load(string dsl)
+    {
+        InitAspects();
+        var def = Config.Parser!.DecodeRuleChain(dsl);
+        if (def.Info.Disabled) throw Errors.EngineDisabled;
+        var ctx = RuleChainCtx.Init(Config, _aspects, def, _pool);
+        if (_root is not null) ctx.Id = _root.Id;
+        else if (Id.Length > 0 && def.Info.Id.Length == 0) ctx.Id = new(Id, ComponentType.Chain);
+        _root = ctx;
+        foreach (var a in _aspects.Of<IOnCreatedAspect>()) a.OnCreated(ctx);
+        _initialized = true;
     }
 
     public void ReloadChild(string ruleNodeId, string dsl)
@@ -184,50 +192,87 @@ public sealed class RuleEngine : IRuleEngine
 
     private async Task Process(RuleMsg msg, bool wait, RuleContextOption[] opts)
     {
-        if (_root is null)
-        {
-            var temp = new DefaultRuleContext(Context.Background, Config, null, null, null, null, null, null);
-            foreach (var o in opts) o(temp);
-            temp.EndFunc?.Invoke(null, msg, Errors.EngineNotInitialized, RelationTypes.Failure);
-            return;
-        }
-        if (IsShuttingDown) { Reject(msg, CreateRootContext(msg, opts), Errors.EngineShuttingDown, false); return; }
-        if (_shutdown.IsReloading)
-        {
-            if (!TryAddReloadWaiter())
-            {
-                Config.Logger?.Warn("RuleEngine: " + Errors.EngineReloadBackpressureLimit.Message);
-                Reject(msg, CreateRootContext(msg, opts), Errors.EngineReloadBackpressureLimit, false);
-                return;
-            }
-            try
-            {
-                if (!await _shutdown.WaitForReloadCompleteAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false))
-                {
-                    Reject(msg, CreateRootContext(msg, opts), Errors.EngineReloadTimeout, false);
-                    return;
-                }
-            }
-            finally { if (_maxReloadWaiters > 0) Interlocked.Decrement(ref _reloadWaiters); }
-        }
+        if (_root is null) { RejectUninitialized(msg, opts); return; }
+        if (!await AdmitAsync(msg, opts).ConfigureAwait(false)) return;
         _shutdown.Increment();
         var ctx = CreateRootContext(msg, opts);
-        if (IsShuttingDown) { Reject(msg, ctx, Errors.EngineShuttingDown, true); return; }
-        ApplyShutdownContext(ctx);
-        if ((_root.IsEmpty ? Errors.RuleChainHasNoNodes : ctx.Err) is { } invalid) { Reject(msg, ctx, invalid, true); return; }
-        try { msg = OnStart(ctx, msg); }
-        catch (Exception e) { Reject(msg, ctx, e, true); return; }
+        if (Start(ctx, msg) is not { } started) return;
+        msg = started;
+        var done = wait ? new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously) : null;
+        ctx.SyncWait = wait;
+        WrapEnd(ctx);
+        WrapCompleted(ctx, msg, done);
+        var dispatch = ctx.RestoreNodes is not null ? Restore(ctx, msg) : ctx.TellOrElse(msg, null, "", ctx.RelationTypeList);
+        if (done is null) return;
+        await done.Task.ConfigureAwait(false);
+        _ = dispatch;
+    }
 
+    /// <summary>The message after start-advice, or null when the run was rejected (shutdown, empty chain, invalid context, advice failure).</summary>
+    private RuleMsg? Start(DefaultRuleContext ctx, RuleMsg msg)
+    {
+        if (IsShuttingDown) return RejectCounted(msg, ctx, Errors.EngineShuttingDown);
+        ApplyShutdownContext(ctx);
+        if ((_root!.IsEmpty ? Errors.RuleChainHasNoNodes : ctx.Err) is { } invalid) return RejectCounted(msg, ctx, invalid);
+        try { return OnStart(ctx, msg); }
+        catch (Exception e) { return RejectCounted(msg, ctx, e); }
+    }
+
+    private RuleMsg? RejectCounted(RuleMsg msg, DefaultRuleContext ctx, Exception reason)
+    {
+        Reject(msg, ctx, reason, true);
+        return null;
+    }
+
+    /// <summary>No chain loaded: the caller's end callback hears it, through a context that runs nothing.</summary>
+    private void RejectUninitialized(RuleMsg msg, RuleContextOption[] opts)
+    {
+        var temp = new DefaultRuleContext(Context.Background, Config, null, null, null, null, null, null);
+        foreach (var o in opts) o(temp);
+        temp.EndFunc?.Invoke(null, msg, Errors.EngineNotInitialized, RelationTypes.Failure);
+    }
+
+    /// <summary>
+    /// Whether the message may run: not while shutting down; during a reload it waits (up to 30s, and only as one of
+    /// the bounded waiters) for the reload to finish. A refused message has been rejected to its caller.
+    /// </summary>
+    private async Task<bool> AdmitAsync(RuleMsg msg, RuleContextOption[] opts)
+    {
+        if (IsShuttingDown) return Refuse(msg, opts, Errors.EngineShuttingDown);
+        if (!_shutdown.IsReloading) return true;
+        if (!TryAddReloadWaiter())
+        {
+            Config.Logger?.Warn("RuleEngine: " + Errors.EngineReloadBackpressureLimit.Message);
+            return Refuse(msg, opts, Errors.EngineReloadBackpressureLimit);
+        }
+        try
+        {
+            return await _shutdown.WaitForReloadCompleteAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false) || Refuse(msg, opts, Errors.EngineReloadTimeout);
+        }
+        finally { if (_maxReloadWaiters > 0) Interlocked.Decrement(ref _reloadWaiters); }
+    }
+
+    private bool Refuse(RuleMsg msg, RuleContextOption[] opts, Exception reason)
+    {
+        Reject(msg, CreateRootContext(msg, opts), reason, false);
+        return false;
+    }
+
+    /// <summary>End-advice runs on every branch's end before the caller's end callback.</summary>
+    private void WrapEnd(DefaultRuleContext ctx)
+    {
         var userEnd = ctx.EndFunc;
         ctx.EndFunc = (c, m, err, rel) =>
         {
             foreach (var a in _chainAspects!.End) if (a.PointCut(ctx, m, rel)) m = a.End(ctx, m, err, rel);
             userEnd?.Invoke(c, m, err, rel);
         };
+    }
+
+    /// <summary>When every node is done: completed-advice, the caller's callback, the run snapshot; then the run leaves the shutdown count.</summary>
+    private void WrapCompleted(DefaultRuleContext ctx, RuleMsg started, TaskCompletionSource? done)
+    {
         var userCompleted = ctx.AllNodeCompleted;
-        var done = wait ? new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously) : null;
-        ctx.SyncWait = wait;
-        var started = msg;
         ctx.AllNodeCompleted = () =>
         {
             try
@@ -244,10 +289,6 @@ public sealed class RuleEngine : IRuleEngine
                 done?.TrySetResult();
             }
         };
-        var dispatch = ctx.RestoreNodes is not null ? Restore(ctx, msg) : ctx.TellOrElse(msg, null, "", ctx.RelationTypeList);
-        if (done is null) return;
-        await done.Task.ConfigureAwait(false);
-        _ = dispatch;
     }
 
     private Task Restore(DefaultRuleContext root, RuleMsg msg)
