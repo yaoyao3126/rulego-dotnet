@@ -258,23 +258,42 @@ public sealed partial class RestEndpoint : EndpointBase, IHttpEndpoint, ISharedN
         {
             var t = new RouteTable();
             foreach (var ((method, path), handler) in _extra) t.Add(method, path, handler);
-            foreach (var r in RouterStorage.Values.Concat(_borrowed.Values))
-            {
-                if (r.IsDisabled) continue;
-                var method = r.Params is [{ } m, ..] ? Str.ToString(m).ToUpperInvariant() : "GET";
-                var path = ConvertPath(r.FromPath);
-                if (!_extra.ContainsKey((method, path))) t.Add(method, path, (h, a) => HandleAsync(r, h, a));
-            }
-            foreach (var item in _resourceMapping.Split(',', StringSplitOptions.RemoveEmptyEntries))
-            {
-                if (item.Split('=') is not [var url, var dir]) continue;
-                var basePath = url.Trim();
-                if (basePath.EndsWith("/*filepath", StringComparison.Ordinal)) basePath = basePath[..^"/*filepath".Length];
-                try { t.Add("GET", basePath.TrimEnd('/') + "/*filepath", (h, a) => ServeFile(h, dir.Trim(), a["filepath"])); }
-                catch (RuleGoException e) { Logger?.Error($"register static files {url}: {e.Message}"); }
-            }
+            AddRouters(t);
+            AddStaticFiles(t);
             _table = t;
         }
+    }
+
+    /// <summary>Enabled routers, own and borrowed; a handler registered directly for the same method and path wins.</summary>
+    private void AddRouters(RouteTable t)
+    {
+        foreach (var r in RouterStorage.Values.Concat(_borrowed.Values).Where(r => !r.IsDisabled))
+        {
+            var (method, path) = (Method(r), ConvertPath(r.FromPath));
+            if (!_extra.ContainsKey((method, path))) t.Add(method, path, (h, a) => HandleAsync(r, h, a));
+        }
+    }
+
+    /// <summary>A router's HTTP method is its first parameter, GET by default.</summary>
+    private static string Method(Router r) => r.Params is [{ } m, ..] ? Str.ToString(m).ToUpperInvariant() : "GET";
+
+    /// <summary>Each "url=dir" mapping serves dir under url; a bad mapping is logged and skipped.</summary>
+    private void AddStaticFiles(RouteTable t)
+    {
+        foreach (var item in _resourceMapping.Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (item.Split('=') is not [var url, var dir]) continue;
+            try { t.Add("GET", StaticBase(url) + "/*filepath", (h, a) => ServeFile(h, dir.Trim(), a["filepath"])); }
+            catch (RuleGoException e) { Logger?.Error($"register static files {url}: {e.Message}"); }
+        }
+    }
+
+    /// <summary>The url without a trailing "/*filepath" or slash.</summary>
+    private static string StaticBase(string url)
+    {
+        var basePath = url.Trim();
+        if (basePath.EndsWith("/*filepath", StringComparison.Ordinal)) basePath = basePath[..^"/*filepath".Length];
+        return basePath.TrimEnd('/');
     }
 
     private static readonly FileExtensionContentTypeProvider ContentTypes = new();
@@ -322,29 +341,45 @@ public sealed partial class RestEndpoint : EndpointBase, IHttpEndpoint, ISharedN
     public async Task<bool> TryHandleAsync(HttpContext http)
     {
         var path = http.Request.Path.Value ?? "/";
-        if (_globalOptions is null && Config.AllowCors && HttpMethods.IsOptions(http.Request.Method) && http.Request.Headers.ContainsKey("Access-Control-Request-Method"))
+        if (IsDefaultPreflight(http.Request))
         {
-            foreach (var h in (string[])["Methods", "Headers", "Origin"]) http.Response.Headers["Access-Control-Allow-" + h] = "*";
-            http.Response.StatusCode = 204;
+            AllowAnyCors(http.Response);
             return true;
         }
         var (handler, args, allowed) = _table.Match(http.Request.Method, path);
-        if (handler is not null) { await handler(http, args).ConfigureAwait(false); return true; }
-        if (allowed.Length > 0)
-        {
-            http.Response.Headers.Allow = string.Join(", ", allowed);
-            if (HttpMethods.IsOptions(http.Request.Method) && _globalOptions is { } custom) { await custom(http).ConfigureAwait(false); return true; }
-            http.Response.StatusCode = HttpMethods.IsOptions(http.Request.Method) ? 204 : 405;
-            return true;
-        }
-        // Same redirect httprouter performs for a missing or extra trailing slash.
-        var alt = path.Length > 1 && path.EndsWith('/') ? path[..^1] : path + "/";
-        if (path != "/" && _table.Match(http.Request.Method, alt).Handler is not null)
-        {
-            http.Response.Redirect(alt + http.Request.QueryString, permanent: true, preserveMethod: !HttpMethods.IsGet(http.Request.Method));
-            return true;
-        }
-        return false;
+        if (handler is not null) await handler(http, args).ConfigureAwait(false);
+        else if (allowed.Length > 0) await OtherMethodsAsync(http, allowed).ConfigureAwait(false);
+        else return RedirectSlash(http, path);
+        return true;
+    }
+
+    /// <summary>A CORS preflight, answered for every path when CORS is allowed and no GlobalOptions handler is set.</summary>
+    private bool IsDefaultPreflight(HttpRequest r) =>
+        _globalOptions is null && Config.AllowCors && HttpMethods.IsOptions(r.Method) && r.Headers.ContainsKey("Access-Control-Request-Method");
+
+    private static void AllowAnyCors(HttpResponse r)
+    {
+        foreach (var h in (string[])["Methods", "Headers", "Origin"]) r.Headers["Access-Control-Allow-" + h] = "*";
+        r.StatusCode = 204;
+    }
+
+    /// <summary>The path has routes for other methods: Allow lists them; OPTIONS goes to GlobalOptions or gets 204, anything else 405.</summary>
+    private async Task OtherMethodsAsync(HttpContext http, string[] allowed)
+    {
+        http.Response.Headers.Allow = string.Join(", ", allowed);
+        var options = HttpMethods.IsOptions(http.Request.Method);
+        if (options && _globalOptions is { } custom) await custom(http).ConfigureAwait(false);
+        else http.Response.StatusCode = options ? 204 : 405;
+    }
+
+    /// <summary>Same redirect httprouter performs for a missing or extra trailing slash; false when neither form has a route.</summary>
+    private bool RedirectSlash(HttpContext http, string path)
+    {
+        if (path == "/") return false;
+        var alt = path.EndsWith('/') ? path[..^1] : path + "/";
+        if (_table.Match(http.Request.Method, alt).Handler is null) return false;
+        http.Response.Redirect(alt + http.Request.QueryString, permanent: true, preserveMethod: !HttpMethods.IsGet(http.Request.Method));
+        return true;
     }
 
     public override async Task StartAsync()

@@ -210,28 +210,38 @@ public abstract class EndpointBase : IEndpoint, ICategory, IDisposable
     public async Task DoProcessAsync(Context? baseCtx, Router router, Exchange exchange)
     {
         var ctx = baseCtx ?? Context.Background;
-        if (Cancelled("")) return;
-        if (router.ContextFunc is { } f)
-        {
-            if (f(ctx, exchange) is { } custom) exchange.Context = ctx = custom;
-            else ctx = Context.Background;
-        }
-        foreach (var i in _interceptors)
-        {
-            if (Cancelled(" during interceptor")) return;
-            if (!i(router, exchange)) return;
-        }
-        if (Cancelled(" before From")) return;
+        if (Cancelled(ctx, exchange, "")) return;
+        ctx = RouterContext(router, ctx, exchange);
+        if (!PassesInterceptors(ctx, router, exchange)) return;
+        if (Cancelled(ctx, exchange, " before From")) return;
         if (router.FromFlow is not { } from || !from.ExecuteProcess(exchange)) return;
-        if (Cancelled(" before To")) return;
+        if (Cancelled(ctx, exchange, " before To")) return;
         if (from.ToFlow is { } to) await to.ExecuteAsync(ctx, exchange).ConfigureAwait(false);
+    }
 
-        bool Cancelled(string stage)
-        {
-            if (ctx.Err is not { } err) return false;
-            exchange.Out.Error = Errors.Wrap($"processing cancelled{stage}", err);
-            return true;
-        }
+    /// <summary>The router's ContextFunc may replace the context (also set on the exchange); returning null detaches it.</summary>
+    private static Context RouterContext(Router router, Context ctx, Exchange exchange)
+    {
+        if (router.ContextFunc is not { } f) return ctx;
+        if (f(ctx, exchange) is not { } custom) return Context.Background;
+        exchange.Context = custom;
+        return custom;
+    }
+
+    /// <summary>Every interceptor in order; any one returning false, or a cancellation, stops the exchange.</summary>
+    private bool PassesInterceptors(Context ctx, Router router, Exchange exchange)
+    {
+        foreach (var i in _interceptors)
+            if (Cancelled(ctx, exchange, " during interceptor") || !i(router, exchange)) return false;
+        return true;
+    }
+
+    /// <summary>True, with the error set on the response, when the context has been cancelled.</summary>
+    private static bool Cancelled(Context ctx, Exchange exchange, string stage)
+    {
+        if (ctx.Err is not { } err) return false;
+        exchange.Out.Error = Errors.Wrap($"processing cancelled{stage}", err);
+        return true;
     }
 }
 

@@ -60,15 +60,33 @@ public sealed class RuleChainCtx : IChainCtx, IChainStatuses, IParentProvider
         foreach (var a in aspects.Of<IOnChainBeforeInitAspect>()) a.OnChainBeforeInit(config, def);
         var g = _g = new Graph { Definition = def, Config = config, Aspects = aspects, NodeAspects = NodeAspects.Split(aspects) };
         g.Lca = new(this);
-        if (def.Info.Configuration is { } c)
-        {
-            g.Vars = Str.ToStringMap(c.GetValueOrDefault(Keys.Vars));
-            g.Secrets = Str.ToStringMap(c.GetValueOrDefault(Keys.Secrets)).ToDictionary(p => p.Key, p =>
-            {
-                try { return AesUtil.Decrypt(p.Value, config.SecretKey); }
-                catch (RuleGoException) { return p.Value; }
-            });
-        }
+        if (def.Info.Configuration is { } c) LoadVariables(g, c, config.SecretKey);
+        InitNodes(g, def, config, aspects);
+        g.HasEndNode = g.Nodes.Values.Any(n => n.Type == Keys.NodeTypeEnd);
+        foreach (var item in def.Metadata.Connections ?? []) AddRoute(g, item.FromId, new(item.ToId), item.Type);
+        foreach (var item in def.Metadata.RuleChainConnections ?? []) AddRoute(g, item.FromId, new(item.ToId, ComponentType.Chain), item.Type);
+
+        var first = GetFirstNode();
+        g.IsEmpty = first is null;
+        g.Root = new DefaultRuleContext(Context.Background, config, this, null, first ?? RuleNodeCtx.Placeholder(config, this), config.Pool, null, _pool);
+    }
+
+    /// <summary>The chain's vars, and its secrets decrypted with the secret key (a value that does not decrypt is kept as is).</summary>
+    private static void LoadVariables(Graph g, Configuration c, string secretKey)
+    {
+        g.Vars = Str.ToStringMap(c.GetValueOrDefault(Keys.Vars));
+        g.Secrets = Str.ToStringMap(c.GetValueOrDefault(Keys.Secrets)).ToDictionary(p => p.Key, p => Decrypt(p.Value, secretKey));
+    }
+
+    private static string Decrypt(string value, string secretKey)
+    {
+        try { return AesUtil.Decrypt(value, secretKey); }
+        catch (RuleGoException) { return value; }
+    }
+
+    /// <summary>Every node in definition order (unnamed ones become node0, node1...). One failing releases the ones already made.</summary>
+    private void InitNodes(Graph g, RuleChain def, Config config, AspectList aspects)
+    {
         try
         {
             foreach (var (index, item) in (def.Metadata.Nodes ?? []).Index())
@@ -81,17 +99,18 @@ public sealed class RuleChainCtx : IChainCtx, IChainStatuses, IParentProvider
         }
         catch
         {
-            // Release whatever the successfully initialized nodes already hold.
-            foreach (var n in g.Nodes.Values) { try { n.Destroy(); } catch (Exception e) { config.Logger?.Error($"Node.Destroy() failed: {e.Message}"); } }
+            DestroyAll(g.Nodes.Values, config.Logger);
             throw;
         }
-        g.HasEndNode = g.Nodes.Values.Any(n => n.Type == Keys.NodeTypeEnd);
-        foreach (var item in def.Metadata.Connections ?? []) AddRoute(g, item.FromId, new(item.ToId), item.Type);
-        foreach (var item in def.Metadata.RuleChainConnections ?? []) AddRoute(g, item.FromId, new(item.ToId, ComponentType.Chain), item.Type);
+    }
 
-        var first = GetFirstNode();
-        g.IsEmpty = first is null;
-        g.Root = new DefaultRuleContext(Context.Background, config, this, null, first ?? RuleNodeCtx.Placeholder(config, this), config.Pool, null, _pool);
+    private static void DestroyAll(IEnumerable<INodeCtx> nodes, ILogger? logger)
+    {
+        foreach (var n in nodes)
+        {
+            try { n.Destroy(); }
+            catch (Exception e) { logger?.Error($"Node.Destroy() failed: {e.Message}"); }
+        }
     }
 
     private static void AddRoute(Graph g, string from, RuleNodeId to, string relation)

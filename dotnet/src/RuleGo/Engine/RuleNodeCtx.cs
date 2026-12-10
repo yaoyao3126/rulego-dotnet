@@ -18,29 +18,41 @@ public class RuleNodeCtx : ISharedNodeCtx
 
     private static State Build(Config config, RuleChainCtx? chainCtx, AspectList aspects, RuleNode def, bool netResource)
     {
-        RuleGoException Fail(string what, Exception e) => new($"nodeType:{def.Type} for id:{def.Id} {what} error:{e.Message}", e);
-
-        foreach (var a in aspects.Of<IOnNodeBeforeInitAspect>())
-        {
-            try { a.OnNodeBeforeInit(config, def); }
-            catch (Exception e) { throw Fail("OnNodeBeforeInit", e); }
-        }
+        foreach (var a in aspects.Of<IOnNodeBeforeInitAspect>()) Step(def, "OnNodeBeforeInit", () => a.OnNodeBeforeInit(config, def));
         INode node;
         try { node = config.ComponentsRegistry!.NewNode(def.Type); }
-        catch (RuleGoException e) { throw Fail("new", e); }
-
+        catch (RuleGoException e) { throw Failure(def, "new", e); }
         def.Configuration ??= [];
-        var configuration = ProcessVariables(config, chainCtx, def.Configuration);
+        var configuration = NodeConfiguration(config, chainCtx, def, netResource);
+        Step(def, "init", () => node.Init(config, configuration));
+        if (chainCtx is not null) RecordDependencies(chainCtx, def);
+        return new(node, def, config);
+    }
+
+    /// <summary>Runs one build step; whatever it throws is reported against the node.</summary>
+    private static void Step(RuleNode def, string what, Action step)
+    {
+        try { step(); }
+        catch (Exception e) { throw Failure(def, what, e); }
+    }
+
+    private static RuleGoException Failure(RuleNode def, string what, Exception e) => new($"nodeType:{def.Type} for id:{def.Id} {what} error:{e.Message}", e);
+
+    /// <summary>The node's configuration with variables substituted, plus its chain, its own definition and the net-resource flag.</summary>
+    private static Configuration NodeConfiguration(Config config, RuleChainCtx? chainCtx, RuleNode def, bool netResource)
+    {
+        var configuration = ProcessVariables(config, chainCtx, def.Configuration!);
         if (netResource) configuration[Keys.IsInitNetResource] = true;
         configuration[Keys.ChainCtx] = chainCtx;
         configuration[Keys.SelfDefinition] = def;
-        try { node.Init(config, configuration); }
-        catch (Exception e) { throw Fail("init", e); }
+        return configuration;
+    }
 
-        if (chainCtx is not null)
-            foreach (var id in DslUtil.ExtractReferencedNodeIds(def.Configuration))
-                if (DslUtil.IsNodeIdDefined(chainCtx.Definition, id)) chainCtx.AddNodeDependency(def.Id, id);
-        return new(node, def, config);
+    /// <summary>Nodes of the same chain that this node's configuration refers to by id.</summary>
+    private static void RecordDependencies(RuleChainCtx chainCtx, RuleNode def)
+    {
+        foreach (var id in DslUtil.ExtractReferencedNodeIds(def.Configuration!))
+            if (DslUtil.IsNodeIdDefined(chainCtx.Definition, id)) chainCtx.AddNodeDependency(def.Id, id);
     }
 
     private static Configuration ProcessVariables(Config config, RuleChainCtx? chainCtx, Configuration configuration)

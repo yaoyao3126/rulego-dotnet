@@ -48,30 +48,51 @@ public sealed class SendEmailNode : NodeBase, IDesc
 
     public override async ValueTask OnMsgAsync(IRuleContext ctx, RuleMsg msg)
     {
-        try
-        {
-            var env = _hasVar ? NodeUtils.GetEnvAndMetadata(ctx, msg) : null;
-            var mail = new MimeMessage { Subject = _subject.ExecuteAsString(env), Body = new TextPart("html") { Text = _body.ExecuteAsString(env) } };
-            mail.From.Add(MailboxAddress.Parse(_from.ExecuteAsString(env)));
-            void Add(InternetAddressList list, Template t) { foreach (var a in t.ExecuteAsString(env).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)) list.Add(MailboxAddress.Parse(a)); }
-            Add(mail.To, _to);
-            Add(mail.Cc, _cc);
-            Add(mail.Bcc, _bcc);
-            using var client = new SmtpClient { Timeout = Config.ConnectTimeout * 1000 };
-            client.ServerCertificateValidationCallback = Tls.ServerCertificateCheck(Config.InsecureSkipVerify);
-            await client.ConnectAsync(Config.SmtpHost, Config.SmtpPort > 0 ? Config.SmtpPort : 25, Config.EnableTls ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTlsWhenAvailable, ctx.Context.Token).ConfigureAwait(false);
-            if (Config.Username.Length > 0 && client.Capabilities.Contains(SmtpCapability.Authentication))
-            {
-                // Same rule as Go's PlainAuth: no credentials over an unencrypted link, except to this machine.
-                if (!client.IsSecure && Config.SmtpHost is not ("localhost" or "127.0.0.1" or "::1")) throw new RuleGoException("unencrypted connection");
-                await client.AuthenticateAsync(Config.Username, Config.Password, ctx.Context.Token).ConfigureAwait(false);
-            }
-            await client.SendAsync(new MailKit.SendRequest(mail), ctx.Context.Token).ConfigureAwait(false);
-            await client.DisconnectAsync(true, CancellationToken.None).ConfigureAwait(false);
-        }
+        try { await DeliverAsync(Compose(_hasVar ? NodeUtils.GetEnvAndMetadata(ctx, msg) : null), ctx.Context.Token).ConfigureAwait(false); }
         catch (Exception e) { await ctx.TellFailure(msg, e as RuleGoException ?? new RuleGoException(e.Message, e)); return; }
         await ctx.TellSuccess(msg);
     }
+
+    /// <summary>An HTML mail from the templates; To, Cc and Bcc are comma-separated lists.</summary>
+    private MimeMessage Compose(IReadOnlyDictionary<string, object?>? env)
+    {
+        var mail = new MimeMessage { Subject = _subject.ExecuteAsString(env), Body = new TextPart("html") { Text = _body.ExecuteAsString(env) } };
+        mail.From.Add(MailboxAddress.Parse(_from.ExecuteAsString(env)));
+        AddAll(mail.To, _to.ExecuteAsString(env));
+        AddAll(mail.Cc, _cc.ExecuteAsString(env));
+        AddAll(mail.Bcc, _bcc.ExecuteAsString(env));
+        return mail;
+    }
+
+    private static void AddAll(InternetAddressList list, string addresses)
+    {
+        foreach (var a in addresses.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)) list.Add(MailboxAddress.Parse(a));
+    }
+
+    /// <summary>Implicit TLS when enabled, else STARTTLS when offered; port 25 by default.</summary>
+    private async Task DeliverAsync(MimeMessage mail, CancellationToken ct)
+    {
+        using var client = new SmtpClient { Timeout = Config.ConnectTimeout * 1000 };
+        client.ServerCertificateValidationCallback = Tls.ServerCertificateCheck(Config.InsecureSkipVerify);
+        var security = Config.EnableTls ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTlsWhenAvailable;
+        await client.ConnectAsync(Config.SmtpHost, Config.SmtpPort > 0 ? Config.SmtpPort : 25, security, ct).ConfigureAwait(false);
+        await AuthenticateAsync(client, ct).ConfigureAwait(false);
+        await client.SendAsync(new MailKit.SendRequest(mail), ct).ConfigureAwait(false);
+        await client.DisconnectAsync(true, CancellationToken.None).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Logs in when a username is set and the server offers it. Same rule as Go's PlainAuth: no credentials over an
+    /// unencrypted link, except to this machine.
+    /// </summary>
+    private async Task AuthenticateAsync(SmtpClient client, CancellationToken ct)
+    {
+        if (Config.Username.Length == 0 || !client.Capabilities.Contains(SmtpCapability.Authentication)) return;
+        if (!client.IsSecure && !IsLocalHost(Config.SmtpHost)) throw new RuleGoException("unencrypted connection");
+        await client.AuthenticateAsync(Config.Username, Config.Password, ct).ConfigureAwait(false);
+    }
+
+    private static bool IsLocalHost(string host) => host is "localhost" or "127.0.0.1" or "::1";
 }
 
 public sealed class SshConfiguration
@@ -103,33 +124,53 @@ public sealed class SshNode : NodeBase, ISharedNode, IDesc, IConnectionStatus
     public override void Init(Config ruleConfig, Configuration configuration)
     {
         Maps.Decode(configuration, Config);
-        if (Config.Host.Length == 0 || Config.Port == 0 || Config.Username.Length == 0 || (Config.Password.Length == 0 && Config.CertKeyFile.Length == 0)) throw ConfigEmpty;
-        if (Config.Password.Length > 0 && Config.CertKeyFile.Length > 0) throw PasswordKeyExclusive;
-        if (Config.Cmd.Length == 0) throw CmdEmpty;
+        Validate(Config);
         if (Config.CertKeyFile.Length > 0) _key = LoadKey(Config.CertKeyFile, Config.Password);
         _cmd = Template.Create(Config.Cmd);
         _shared.Init(ruleConfig, Type, $"{Config.Host}:{Config.Port}", ruleConfig.NodeClientInitNow, Connect, c => c.Dispose());
         _shared.BindChain(configuration);
     }
 
+    /// <summary>Host, port, user and one secret are required; password and key file exclude each other; a command is required.</summary>
+    private static void Validate(SshConfiguration c)
+    {
+        var hasPassword = c.Password.Length > 0;
+        var hasKey = c.CertKeyFile.Length > 0;
+        if (c.Host.Length == 0 || c.Port == 0 || c.Username.Length == 0 || !(hasPassword || hasKey)) throw ConfigEmpty;
+        if (hasPassword && hasKey) throw PasswordKeyExclusive;
+        if (c.Cmd.Length == 0) throw CmdEmpty;
+    }
+
     /// <summary>
     /// Parses PEM content or a key file path (auto-detected). The password is used as the passphrase
     /// only when the key is encrypted, as in Go's parseSigner.
     /// </summary>
-    internal static PrivateKeyFile LoadKey(string certKeyFile, string password)
+    internal static PrivateKeyFile LoadKey(string certKeyFile, string password) => ParseKey(ReadPem(certKeyFile), password);
+
+    private static byte[] ReadPem(string certKeyFile)
     {
-        byte[] pem;
-        try { pem = certKeyFile.TrimStart().StartsWith("-----BEGIN", StringComparison.Ordinal) ? Encoding.UTF8.GetBytes(certKeyFile) : File.ReadAllBytes(certKeyFile); }
+        if (certKeyFile.TrimStart().StartsWith("-----BEGIN", StringComparison.Ordinal)) return Encoding.UTF8.GetBytes(certKeyFile);
+        try { return File.ReadAllBytes(certKeyFile); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new RuleGoException($"ssh: read private key file {certKeyFile}: {e.Message}", e); }
+    }
+
+    private static PrivateKeyFile ParseKey(byte[] pem, string password)
+    {
         try { return new(new MemoryStream(pem)); }
         catch (SshPassPhraseNullOrEmptyException) when (password.Length == 0) { throw new RuleGoException("ssh: private key is encrypted, please configure password (used as passphrase)"); }
-        catch (SshPassPhraseNullOrEmptyException)
-        {
-            try { return new(new MemoryStream(pem), password); }
-            catch (Exception e) when (e is SshException or ArgumentException or FormatException or NotSupportedException or System.Security.Cryptography.CryptographicException) { throw new RuleGoException($"ssh: parse encrypted private key: {e.Message}", e); }
-        }
-        catch (Exception e) when (e is SshException or ArgumentException or FormatException or NotSupportedException or System.Security.Cryptography.CryptographicException) { throw new RuleGoException($"ssh: parse private key: {e.Message}", e); }
+        catch (SshPassPhraseNullOrEmptyException) { return ParseEncryptedKey(pem, password); }
+        catch (Exception e) when (IsKeyFormatError(e)) { throw new RuleGoException($"ssh: parse private key: {e.Message}", e); }
     }
+
+    private static PrivateKeyFile ParseEncryptedKey(byte[] pem, string password)
+    {
+        try { return new(new MemoryStream(pem), password); }
+        catch (Exception e) when (IsKeyFormatError(e)) { throw new RuleGoException($"ssh: parse encrypted private key: {e.Message}", e); }
+    }
+
+    /// <summary>The ways SSH.NET reports a key it cannot read, including a wrong passphrase.</summary>
+    private static bool IsKeyFormatError(Exception e) =>
+        e is SshException or ArgumentException or FormatException or NotSupportedException or System.Security.Cryptography.CryptographicException;
 
     private SshClient Connect()
     {
@@ -141,23 +182,44 @@ public sealed class SshNode : NodeBase, ISharedNode, IDesc, IConnectionStatus
 
     public override async ValueTask OnMsgAsync(IRuleContext ctx, RuleMsg msg)
     {
-        try
+        RuleGoException? error;
+        try { error = await RunAsync(ctx, msg).ConfigureAwait(false); }
+        catch (Exception e) when (IsSshFailure(e)) { error = Failed(e); }
+        if (error is null) await ctx.TellSuccess(msg);
+        else await ctx.TellFailure(msg, error);
+    }
+
+    /// <summary>Runs the command; its stdout then stderr become the message text. Null when it exits 0.</summary>
+    private async Task<RuleGoException?> RunAsync(IRuleContext ctx, RuleMsg msg)
+    {
+        using var cmd = ConnectedClient().CreateCommand(_cmd.ExecuteAsString(_cmd.HasVar ? NodeUtils.GetEnvAndMetadata(ctx, msg) : null));
+        await cmd.ExecuteAsync(ctx.Context.Token).ConfigureAwait(false);
+        msg.SetData(cmd.Result + cmd.Error);
+        msg.DataType = DataTypes.Text;
+        return cmd.ExitStatus is 0 or null ? null : new RuleGoException($"Process exited with status {cmd.ExitStatus}");
+    }
+
+    /// <summary>The shared client, reconnected first when the server has dropped it.</summary>
+    private SshClient ConnectedClient()
+    {
+        var client = _shared.Get();
+        if (client.IsConnected) return client;
+        _shared.Close();
+        return _shared.Get();
+    }
+
+    private static bool IsSshFailure(Exception e) =>
+        e is SshException or RuleGoException or OperationCanceledException or ObjectDisposedException or System.Net.Sockets.SocketException;
+
+    /// <summary>A lost connection is dropped so the next message redials.</summary>
+    private RuleGoException Failed(Exception e)
+    {
+        if (e is SshConnectionException)
         {
-            var client = _shared.Get();
-            if (!client.IsConnected) { _shared.Close(); client = _shared.Get(); }
-            using var cmd = client.CreateCommand(_cmd.ExecuteAsString(_cmd.HasVar ? NodeUtils.GetEnvAndMetadata(ctx, msg) : null));
-            await cmd.ExecuteAsync(ctx.Context.Token).ConfigureAwait(false);
-            msg.SetData(cmd.Result + cmd.Error);
-            msg.DataType = DataTypes.Text;
-            if (cmd.ExitStatus is not (0 or null)) { await ctx.TellFailure(msg, new RuleGoException($"Process exited with status {cmd.ExitStatus}")); return; }
+            _shared.Close();
+            _shared.SetStatus(NodeStatus.Reconnecting, e.Message);
         }
-        catch (Exception e) when (e is SshException or RuleGoException or OperationCanceledException or ObjectDisposedException or System.Net.Sockets.SocketException)
-        {
-            if (e is SshConnectionException) { _shared.Close(); _shared.SetStatus(NodeStatus.Reconnecting, e.Message); }
-            await ctx.TellFailure(msg, e as RuleGoException ?? new RuleGoException(e.Message, e));
-            return;
-        }
-        await ctx.TellSuccess(msg);
+        return e as RuleGoException ?? new RuleGoException(e.Message, e);
     }
 
     public override void Destroy() => _shared.Close();

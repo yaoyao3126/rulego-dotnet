@@ -225,3 +225,19 @@ mutants, behaviour pinned by tests before structure changes. One entry per commi
 - **Proof:** new tests: the node reconnects at once and delivers after the server resets the connection (run 3×,
   stable); `Resolve` for listen-any, dial-loopback, IPv6 literal, DNS name, IPv6 preference and a missing port.
   All 1638 + 21 pass; no function in these files at CRAP ≥ 10; 30 overall, max 16.
+
+### 21. Email, SSH, REST routing, chain/node build and endpoint dispatch: steps named
+- **What:** `SendEmailNode` became `Compose`, `AddAll`, `DeliverAsync`, `AuthenticateAsync` and `IsLocalHost`.
+  `SshNode` became `Validate`, `ReadPem`, `ParseKey`, `ParseEncryptedKey`, `IsKeyFormatError`, `RunAsync`,
+  `ConnectedClient`, `IsSshFailure` and `Failed`. `RestEndpoint.TryHandleAsync` became `IsDefaultPreflight`,
+  `AllowAnyCors`, `OtherMethodsAsync` and `RedirectSlash`; `Rebuild` became `AddRouters`, `Method`,
+  `AddStaticFiles` and `StaticBase`. `RouteTable` got `Child`/`Named` for building and `Handler`, `FindParam`
+  and `FindCatchAll` for matching. `RuleChainCtx.Build` became `LoadVariables`, `Decrypt`, `InitNodes` and
+  `DestroyAll`; `RuleNodeCtx.Build` became `Step`, `Failure`, `NodeConfiguration` and `RecordDependencies`
+  (no more capturing local functions). `EndpointBase.DoProcessAsync` became `RouterContext`,
+  `PassesInterceptors` and a static `Cancelled`.
+- **Why:** each did validation, building, I/O and error mapping together (CC 10-16), and some used local
+  functions that captured mutable state.
+- **Proof:** the existing tests (SSH against a real server, SMTP with a fake server, REST routing including
+  405/OPTIONS/redirects, chain and node init failures, interceptors and cancellation) are unchanged and pass:
+  1638 + 21. No function in these files at CRAP ≥ 10; 19 overall, max 14.
