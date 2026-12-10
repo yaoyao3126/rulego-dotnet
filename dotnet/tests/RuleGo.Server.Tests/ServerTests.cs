@@ -282,6 +282,35 @@ public class ServerTests
     }
 }
 
+public class MarketplaceTests
+{
+    private const string Chain = """
+{"ruleChain":{"id":"shared1","name":"shared chain","root":true},"metadata":{"nodes":[{"id":"s1","type":"jsTransform","configuration":{"jsScript":"return {'msg':msg,'metadata':metadata,'msgType':msgType};"}}],"connections":[]}}
+""";
+
+    [Fact]
+    public async Task ConfiguredMarketplace_IsProxied_WithQuery()
+    {
+        await using var market = await ServerProcess.Start();
+        Assert.Equal(HttpStatusCode.OK, (await market.Send("POST", "/api/v1/rules/shared1", Chain)).Code);
+        await using var s = await ServerProcess.Start($"marketplace_base_url = {market.Base}/api/v1\n");
+        var chains = await s.Json("GET", "/api/v1/marketplace/chains?keywords=shared&root=true&page=1&size=5");
+        Assert.Equal(1.0, chains["total"]);
+        Assert.Equal("shared1", ((Dict)((Dict)((List<object?>)chains["items"]!)[0]!)["ruleChain"]!)["id"]);
+        Assert.Equal(0.0, (await s.Json("GET", "/api/v1/marketplace/chains?keywords=nothing"))["total"]);
+        Assert.Equal(HttpStatusCode.OK, (await s.Send("GET", "/api/v1/marketplace/components")).Code);
+    }
+
+    [Fact]
+    public async Task UnreachableMarketplace_IsAnError()
+    {
+        await using var s = await ServerProcess.Start("marketplace_base_url = http://127.0.0.1:1\n");
+        var (code, body) = await s.Send("GET", "/api/v1/marketplace/chains");
+        Assert.NotEqual(HttpStatusCode.OK, code);
+        Assert.Contains("marketplace:", body);
+    }
+}
+
 public class ServerConfigTests
 {
     private static ServerConfig Load(string ini, Dictionary<string, string>? env = null)

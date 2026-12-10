@@ -178,3 +178,13 @@ mutants, behaviour pinned by tests before structure changes. One entry per commi
   then suggested narrowing the return to `double`, which would have restored the bug; the int64 choice now sits in
   its own switch arm instead. `JsValueTests` (5) pins it. RuleGo.Tests 1629, Server 18. One test failed once under
   coverage load and passed on rerun (the known timing flake).
+
+### 17. Server API: routes grouped by area; marketplace, run and auth steps named
+- **What:** `MapRuleGoApi` maps through `MapLogin`, the `InWorkspace` filter, `MapLogs`, `MapLocales` and
+  `MapSharedNodes`; the marketplace URL is `MarketUrl`; `Run` became `RequestMetadata`, `RunOptions` and
+  `RunAndWaitAsync`; authentication reads its header in `AuthorizationHeader` and validates JWTs in `JwtUsername`.
+- **Why:** one registration method held every area's routes; the run endpoint built metadata, options and the wait
+  in one body; `Market` (CRAP 20) was never exercised by a test.
+- **Proof:** `MarketplaceTests` pins the proxy first, with a second server process as the marketplace (search and
+  root filter passed on, results returned) and an unreachable one (error, not 200). Server tests 20, RuleGo.Tests
+  1629, 0 failed; no Api.cs function at CRAP ≥ 10; 59 at ≥ 10 overall.
