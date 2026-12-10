@@ -225,6 +225,15 @@ public class SharedResourceTests
     private static RuleNode Def(string id, string server = "S") => new() { Id = id, Type = "test/conn", Configuration = new() { ["server"] = server } };
 
     [Fact]
+    public void PoolEntries_ExposeTheirOwnersConfig()
+    {
+        var (pool, config) = Pool();
+        pool.Load("""{"ruleChain":{"id":"p"},"metadata":{"endpoints":[{"id":"ep","type":"endpoint/net","configuration":{"server":"127.0.0.1:0"}}],"nodes":[{"id":"n1","type":"test/conn","configuration":{"server":"S"}}]}}""");
+        Assert.Same(config, pool.Get("n1")!.Config);
+        Assert.NotNull(pool.Get("ep")!.Config);
+    }
+
+    [Fact]
     public async Task Pool_LoadGetDelAndEngineUse()
     {
         var (pool, config) = Pool();

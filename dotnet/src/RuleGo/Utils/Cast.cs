@@ -8,51 +8,58 @@ public static class Cast
     public static bool ToBool(object? v) => TryToBool(v, out var r) && r;
     public static string ToString(object? v) => Str.ToString(v);
 
+    private static readonly HashSet<Type> Integers = [typeof(int), typeof(long), typeof(short), typeof(byte), typeof(sbyte), typeof(uint), typeof(ushort), typeof(ulong)];
+
+    private static bool IsInteger(object? v) => v is not null && Integers.Contains(v.GetType());
+    private static bool IsNumber(object? v) => v is double or float || IsInteger(v);
+
+    /// <summary>cast.ToInt64E: decimal text, a float truncated, any integer (uint64 wrapping).</summary>
     public static bool TryToInt64(object? value, out long r)
     {
-        switch (value)
+        if (value is string s) return long.TryParse(s, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out r);
+        r = value switch
         {
-            case string s: return long.TryParse(s, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out r);
-            case double d: r = (long)d; return true;
-            case float f: r = (long)f; return true;
-            case int or long or short or byte or sbyte or uint or ushort: r = Convert.ToInt64(value, CultureInfo.InvariantCulture); return true;
-            case ulong u: r = unchecked((long)u); return true;
-            default: r = 0; return false;
-        }
+            double d => (long)d,
+            float f => (long)f,
+            ulong u => unchecked((long)u),
+            _ when IsInteger(value) => Convert.ToInt64(value, CultureInfo.InvariantCulture),
+            _ => 0,
+        };
+        return IsNumber(value);
     }
 
     public static bool TryToFloat64(object? value, out double r)
     {
-        switch (value)
-        {
-            case string s: return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out r);
-            case double or float or int or long or short or byte or sbyte or uint or ushort or ulong: r = Convert.ToDouble(value, CultureInfo.InvariantCulture); return true;
-            default: r = 0; return false;
-        }
+        if (value is string s) return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out r);
+        r = IsNumber(value) ? Convert.ToDouble(value, CultureInfo.InvariantCulture) : 0;
+        return IsNumber(value);
     }
 
     public static bool TryToBool(object? value, out bool r)
     {
-        switch (value)
+        if (value is string s) return TryParseBool(s, out r);
+        r = value switch
         {
-            case bool b: r = b; return true;
-            case string s: return TryParseBool(s, out r);
+            bool b => b,
             // Go compares the boxed value with an untyped int constant here, so any non-int numeric is "true".
-            case int i: r = i != 0; return true;
-            case double or float or long or short or byte or sbyte or uint or ushort or ulong: r = Convert.ToDouble(value, CultureInfo.InvariantCulture) != 0; return true;
-            default: r = false; return false;
-        }
+            int i => i != 0,
+            _ when IsNumber(value) => Convert.ToDouble(value, CultureInfo.InvariantCulture) != 0,
+            _ => false,
+        };
+        return value is bool || IsNumber(value);
     }
 
+    /// <summary>A TimeSpan, Go duration text, or an integer count of nanoseconds.</summary>
     public static bool TryToDuration(object? value, out TimeSpan r)
     {
-        switch (value)
+        if (value is string s) return GoTime.TryParseDuration(s, out r);
+        r = value switch
         {
-            case TimeSpan t: r = t; return true;
-            case string s: return GoTime.TryParseDuration(s, out r);
-            case int or long or short or byte or sbyte or uint or ushort or ulong: r = TimeSpan.FromTicks(Convert.ToInt64(value, CultureInfo.InvariantCulture) / 100); return true;
-            default: r = default; return false;
-        }
+            TimeSpan t => t,
+            _ when IsInteger(value) => TimeSpan.FromTicks(Convert.ToInt64(value, CultureInfo.InvariantCulture) / 100),
+            _ => default,
+        };
+        return value is TimeSpan || IsInteger(value);
     }
 
     /// <summary>
@@ -70,9 +77,12 @@ public static class Cast
     /// <summary>strconv.ParseBool.</summary>
     public static bool TryParseBool(string s, out bool r)
     {
-        r = s is "1" or "t" or "T" or "true" or "TRUE" or "True";
-        return r || s is "0" or "f" or "F" or "false" or "FALSE" or "False";
+        r = TrueWords.Contains(s);
+        return r || FalseWords.Contains(s);
     }
+
+    private static readonly HashSet<string> TrueWords = new(StringComparer.Ordinal) { "1", "t", "T", "true", "TRUE", "True" };
+    private static readonly HashSet<string> FalseWords = new(StringComparer.Ordinal) { "0", "f", "F", "false", "FALSE", "False" };
 }
 
 /// <summary>Time units of Go's time.Duration constants, for <see cref="Cast.ConvertIntToTime"/>.</summary>

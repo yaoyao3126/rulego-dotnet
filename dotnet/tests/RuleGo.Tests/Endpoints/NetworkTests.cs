@@ -1134,9 +1134,11 @@ public sealed class MqttTests : IAsyncLifetime
         Assert.Equal("Success", r.Relation);
         await T.Until(() => got.Count == 1);
         Assert.Equal(("dev/7", "payload"), (got.Single().Topic, Encoding.UTF8.GetString(got.Single().Payload)));
+        Assert.Equal(NodeStatus.Connected, n.ConnectionStatus().Status);
         n.Destroy();
         var bad = new MqttClientNode();
         bad.Init(Net.Cfg(), new() { ["server"] = "127.0.0.1:1", ["topic"] = "x" }); // soft: init does not fail
+        Assert.NotEqual(NodeStatus.Connected, bad.ConnectionStatus().Status);
         bad.Destroy();
     }
 }

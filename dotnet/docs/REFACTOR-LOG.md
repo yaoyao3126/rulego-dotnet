@@ -198,3 +198,13 @@ mutants, behaviour pinned by tests before structure changes. One entry per commi
   interleaved.
 - **Proof:** existing REST call, SSE, cache and cron tests (81–100% coverage) unchanged and green: 1629 + 20; no
   function in these files at CRAP ≥ 10; 54 at ≥ 10 overall, max 18.8.
+
+### 19. Cast on shared numeric kinds; the untested small functions get tests
+- **What:** `Cast` decides "is an integer / is a number" once (`IsInteger`, `IsNumber`) instead of five long
+  `or` patterns; `TryParseBool` uses word sets. Tests now cover five functions that had none: shared pool entries'
+  `Config`, `RuleEnginePool.Reload`, `MemoryCache.StartGc` (collects only once something can expire),
+  `MqttClientNode.ConnectionStatus` (connected vs unreachable) and `WorkspaceManager.Dispose` (stops every
+  workspace's engines).
+- **Why:** the same numeric-kind decision written per method; CRAP 12 on functions at 0% coverage.
+- **Proof:** existing Cast tests unchanged; new tests pass. RuleGo.Tests 1632, Server 21; 44 functions at CRAP ≥
+  10, none of them uncovered; max 18.8.

@@ -282,6 +282,21 @@ public class ServerTests
     }
 }
 
+public class WorkspaceManagerTests
+{
+    [Fact]
+    public void Dispose_StopsEveryCreatedWorkspacesEngines()
+    {
+        var config = new RuleGo.Server.ServerConfig { DataDir = Directory.CreateTempSubdirectory("rulego-ws").FullName };
+        var spaces = new RuleGo.Server.WorkspaceManager(config, new StdLogger(TextWriter.Null), new RuleGo.Engine.NodePool());
+        var ws = spaces.Get(config.DefaultUsername)!;
+        ws.SaveAndLoad("c1", """{"ruleChain":{"id":"c1","name":"c1"},"metadata":{"nodes":[{"id":"s1","type":"jsTransform","configuration":{"jsScript":"return {'msg':msg,'metadata':metadata,'msgType':msgType};"}}],"connections":[]}}""");
+        Assert.NotNull(ws.Pool.Get("c1"));
+        spaces.Dispose();
+        Assert.Null(ws.Pool.Get("c1"));
+    }
+}
+
 public class MarketplaceTests
 {
     private const string Chain = """
