@@ -101,15 +101,23 @@ public sealed class ChainStore
     {
         List<ChainMeta> metas;
         lock (_lock) metas = [.. _index.Rules.Values];
-        var list = new List<RuleChain>();
-        foreach (var m in metas)
-        {
-            if ((root is { } r && m.Root != r) || (disabled is { } d && m.Disabled != d)) continue;
-            if (keywords.Length > 0 && !m.Name.Contains(keywords, StringComparison.Ordinal) && !m.Id.Contains(keywords, StringComparison.Ordinal)) continue;
-            try { if (Names.IsValid(m.Id) && Get(m.Id) is { } dsl) list.Add(GoJson.Deserialize<RuleChain>(dsl)); }
-            catch (RuleGoException) { }
-        }
+        var list = metas.Where(m => Matches(m, keywords, root, disabled)).Select(Load).OfType<RuleChain>();
         return Page.Of<RuleChain>([.. list.OrderByDescending(c => Str.ToString(c.Info.GetAdditionalInfo("updateTime")), StringComparer.Ordinal)], page, size);
+    }
+
+    /// <summary>Root and disabled filter when given; keywords match the name or the id.</summary>
+    private static bool Matches(ChainMeta m, string keywords, bool? root, bool? disabled)
+    {
+        if (root is { } r && m.Root != r) return false;
+        if (disabled is { } d && m.Disabled != d) return false;
+        return keywords.Length == 0 || m.Name.Contains(keywords, StringComparison.Ordinal) || m.Id.Contains(keywords, StringComparison.Ordinal);
+    }
+
+    /// <summary>The stored chain, or null when its id is invalid, its file is gone or it does not parse.</summary>
+    private RuleChain? Load(ChainMeta m)
+    {
+        try { return Names.IsValid(m.Id) && Get(m.Id) is { } dsl ? GoJson.Deserialize<RuleChain>(dsl) : null; }
+        catch (RuleGoException) { return null; }
     }
 }
 

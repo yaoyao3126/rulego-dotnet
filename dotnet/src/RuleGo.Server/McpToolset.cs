@@ -50,14 +50,27 @@ public sealed class McpToolset(McpConfig config, Workspace workspace)
         return schema;
     }
 
-    public void AddComponent(string name, ComponentForm form) => Add(new(name, form.Desc.Length > 0 ? form.Desc : name, Schema((form.Fields ?? []).Select(f => (f.Name, f.Type switch
+    /// <summary>A component as a tool: its form fields are the arguments, and a call runs one message through a fresh node.</summary>
+    public void AddComponent(string name, ComponentForm form) => Add(new(name, form.Desc.Length > 0 ? form.Desc : name,
+        Schema((form.Fields ?? []).Select(f => (f.Name, JsonSchemaType(f.Type), f.Desc.Length > 0 ? f.Desc : f.Name, f.Required))),
+        (args, ctx) => RunComponentAsync(name, args, ctx)));
+
+    private static readonly Dictionary<string, string> SchemaTypes = new(StringComparer.Ordinal)
     {
-        "array" or "slice" => "array",
-        "map" or "object" or "struct" => "object",
-        "bool" or "boolean" => "boolean",
-        var t when t.StartsWith("int", StringComparison.Ordinal) || t.StartsWith("float", StringComparison.Ordinal) => "number",
-        _ => "string",
-    }, f.Desc.Length > 0 ? f.Desc : f.Name, f.Required))), async (args, ctx) =>
+        ["array"] = "array", ["slice"] = "array",
+        ["map"] = "object", ["object"] = "object", ["struct"] = "object",
+        ["bool"] = "boolean", ["boolean"] = "boolean",
+    };
+
+    /// <summary>The JSON Schema type for a form field's Go type; ints and floats are numbers, anything else a string.</summary>
+    internal static string JsonSchemaType(string goType)
+    {
+        if (SchemaTypes.TryGetValue(goType, out var t)) return t;
+        return goType.StartsWith("int", StringComparison.Ordinal) || goType.StartsWith("float", StringComparison.Ordinal) ? "number" : "string";
+    }
+
+    /// <summary>Initializes the component with the arguments, sends it "inMessage", and returns the data it ends with.</summary>
+    private async Task<string> RunComponentAsync(string name, Dict args, Context ctx)
     {
         var node = workspace.RuleConfig.ComponentsRegistry!.NewNode(name);
         node.Init(workspace.RuleConfig, new Configuration(args));
@@ -73,7 +86,7 @@ public sealed class McpToolset(McpConfig config, Workspace workspace)
             return await done.Task.WaitAsync(ctx.Token).ConfigureAwait(false);
         }
         finally { node.Destroy(); }
-    }));
+    }
 
     private void AddChain(string id, string dsl)
     {
@@ -121,24 +134,35 @@ public sealed class McpToolset(McpConfig config, Workspace workspace)
         if (!GoJson.TryParse(json, out var parsed) || parsed is not Dict req) return Reply(null, error: (-32700, "Parse error"));
         if (!req.TryGetValue("id", out var id)) return null;
         var args = req.GetValueOrDefault("params") as Dict ?? [];
-        switch (req.GetValueOrDefault("method"))
+        return req.GetValueOrDefault("method") switch
         {
-            case "initialize":
-                var v = Str.ToString(args.GetValueOrDefault("protocolVersion"));
-                return Reply(id, new Dict
-                {
-                    ["protocolVersion"] = SupportedVersions.Contains(v) ? v : SupportedVersions[0],
-                    ["capabilities"] = new Dict { ["tools"] = new Dict { ["listChanged"] = true } },
-                    ["serverInfo"] = new Dict { ["name"] = "RuleGo MCP Server", ["version"] = "1.0.0" },
-                });
-            case "ping": return Reply(id, new Dict());
-            case "tools/list": return Reply(id, new Dict { ["tools"] = _tools.Values.OrderBy(t => t.Name, StringComparer.Ordinal).ToList() });
-            case "tools/call":
-                if (!_tools.TryGetValue(Str.ToString(args.GetValueOrDefault("name")), out var tool)) return Reply(id, error: (-32602, $"tool '{Str.ToString(args.GetValueOrDefault("name"))}' not found"));
-                try { return Reply(id, Content(await tool.Call(args.GetValueOrDefault("arguments") as Dict ?? [], Context.FromToken(ct)).ConfigureAwait(false), false)); }
-                catch (Exception e) when (e is not OperationCanceledException) { return Reply(id, Content(e.Message, true)); }
-            default: return Reply(id, error: (-32601, "Method not found"));
-        }
+            "initialize" => Reply(id, Initialize(args)),
+            "ping" => Reply(id, new Dict()),
+            "tools/list" => Reply(id, new Dict { ["tools"] = _tools.Values.OrderBy(t => t.Name, StringComparer.Ordinal).ToList() }),
+            "tools/call" => await CallToolAsync(id, args, ct).ConfigureAwait(false),
+            _ => Reply(id, error: (-32601, "Method not found")),
+        };
+    }
+
+    /// <summary>Agrees on the client's protocol version when supported, else offers the newest.</summary>
+    private static Dict Initialize(Dict args)
+    {
+        var v = Str.ToString(args.GetValueOrDefault("protocolVersion"));
+        return new Dict
+        {
+            ["protocolVersion"] = SupportedVersions.Contains(v) ? v : SupportedVersions[0],
+            ["capabilities"] = new Dict { ["tools"] = new Dict { ["listChanged"] = true } },
+            ["serverInfo"] = new Dict { ["name"] = "RuleGo MCP Server", ["version"] = "1.0.0" },
+        };
+    }
+
+    /// <summary>An unknown tool is a protocol error; a tool that fails is a result marked isError.</summary>
+    private async Task<string> CallToolAsync(object? id, Dict args, CancellationToken ct)
+    {
+        var name = Str.ToString(args.GetValueOrDefault("name"));
+        if (!_tools.TryGetValue(name, out var tool)) return Reply(id, error: (-32602, $"tool '{name}' not found"));
+        try { return Reply(id, Content(await tool.Call(args.GetValueOrDefault("arguments") as Dict ?? [], Context.FromToken(ct)).ConfigureAwait(false), false)); }
+        catch (Exception e) when (e is not OperationCanceledException) { return Reply(id, Content(e.Message, true)); }
     }
 
     private static Dict Content(string text, bool isError)

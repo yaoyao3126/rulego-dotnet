@@ -63,14 +63,19 @@ public sealed class ServerConfig
     private static void Bind(object target, IReadOnlyDictionary<string, string> section, Func<string, string?> env)
     {
         foreach (var p in target.GetType().GetProperties())
-        {
-            if (p.GetCustomAttribute<IniAttribute>() is not { } a) continue;
-            var raw = a.Env.Length > 0 && env(a.Env) is { Length: > 0 } e ? e : section.GetValueOrDefault(a.Key);
-            if (raw is null) continue;
-            if (p.PropertyType == typeof(bool)) { if (Cast.TryParseBool(raw, out var b)) p.SetValue(target, b); }
-            else if (p.PropertyType == typeof(string)) p.SetValue(target, raw);
-            else if (long.TryParse(raw, CultureInfo.InvariantCulture, out var n)) p.SetValue(target, Convert.ChangeType(n, p.PropertyType, CultureInfo.InvariantCulture));
-        }
+            if (p.GetCustomAttribute<IniAttribute>() is { } a && Raw(a, section, env) is { } raw) Set(target, p, raw);
+    }
+
+    /// <summary>A non-empty environment variable overrides the ini key.</summary>
+    private static string? Raw(IniAttribute a, IReadOnlyDictionary<string, string> section, Func<string, string?> env) =>
+        a.Env.Length > 0 && env(a.Env) is { Length: > 0 } e ? e : section.GetValueOrDefault(a.Key);
+
+    /// <summary>Text into a bool, string or integer property; text that does not parse leaves the default.</summary>
+    private static void Set(object target, PropertyInfo p, string raw)
+    {
+        if (p.PropertyType == typeof(bool)) { if (Cast.TryParseBool(raw, out var b)) p.SetValue(target, b); }
+        else if (p.PropertyType == typeof(string)) p.SetValue(target, raw);
+        else if (long.TryParse(raw, CultureInfo.InvariantCulture, out var n)) p.SetValue(target, Convert.ChangeType(n, p.PropertyType, CultureInfo.InvariantCulture));
     }
 
     private sealed class Secrets { public string JwtSecretKey { get; set; } = ""; public string AdminPassword { get; set; } = ""; public string AdminApiKey { get; set; } = ""; }
@@ -79,27 +84,48 @@ public sealed class ServerConfig
     public void EnsureSecrets(ILogger logger)
     {
         var path = Path.Combine(DataDir, "secrets.json");
-        Secrets s;
-        try { s = GoJson.Deserialize<Secrets>(File.ReadAllBytes(path)); }
-        catch (Exception e) when (e is IOException or RuleGoException) { s = new(); }
-        var changed = false;
-        string Get(string current) { if (current.Length > 0) return current; changed = true; return Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24)); }
+        var s = ReadSecrets(path);
+        var before = GoJson.Serialize(s);
         if (JwtSecretKey.Length < 32 || PublicSecrets.Contains(JwtSecretKey))
         {
             if (JwtSecretKey.Length > 0) logger.Warn("jwt_secret_key is too short or publicly known; using a generated key instead");
-            JwtSecretKey = s.JwtSecretKey = Get(s.JwtSecretKey);
+            JwtSecretKey = s.JwtSecretKey = Generated(s.JwtSecretKey);
         }
         if (Users.Count == 0)
         {
-            Users[DefaultUsername] = (s.AdminPassword = Get(s.AdminPassword), s.AdminApiKey = Get(s.AdminApiKey));
+            Users[DefaultUsername] = (s.AdminPassword = Generated(s.AdminPassword), s.AdminApiKey = Generated(s.AdminApiKey));
             logger.Info($"no users configured; credentials for '{DefaultUsername}' are in {path}");
         }
+        WarnAboutWeakUsers(logger);
+        if (GoJson.Serialize(s) != before) WriteSecrets(path, s);
+    }
+
+    private static Secrets ReadSecrets(string path)
+    {
+        try { return GoJson.Deserialize<Secrets>(File.ReadAllBytes(path)); }
+        catch (Exception e) when (e is IOException or RuleGoException) { return new(); }
+    }
+
+    /// <summary>The stored secret, or a new random one when none is stored yet.</summary>
+    private static string Generated(string stored) => stored.Length > 0 ? stored : Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24));
+
+    /// <summary>Publicly known API keys are disabled; a password equal to its username is only warned about.</summary>
+    private void WarnAboutWeakUsers(ILogger logger)
+    {
         foreach (var (u, (p, key)) in Users.ToArray())
         {
-            if (PublicSecrets.Contains(key)) { logger.Warn($"API key of '{u}' is publicly known and has been disabled"); Users[u] = (p, ""); }
+            if (PublicSecrets.Contains(key))
+            {
+                logger.Warn($"API key of '{u}' is publicly known and has been disabled");
+                Users[u] = (p, "");
+            }
             if (p == u) logger.Warn($"password of '{u}' equals the username; change it before exposing this server");
         }
-        if (!changed) return;
+    }
+
+    /// <summary>Readable by the owner only.</summary>
+    private void WriteSecrets(string path, Secrets s)
+    {
         Directory.CreateDirectory(DataDir);
         File.WriteAllText(path, GoJson.Serialize(s, indent: true));
         if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);

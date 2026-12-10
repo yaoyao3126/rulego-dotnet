@@ -124,19 +124,29 @@ public sealed class SharedNode<T> : IRefResolver where T : class
     private T Borrow(HashSet<string>? visited)
     {
         if (visited is not null && !visited.Add(InstanceId)) throw new RuleGoException($"circular ref:// reference: {InstanceId}");
-        if (_chain is not null)
-        {
-            if (_chain.Resources.TryLookup(InstanceId, out var inst)) return Unpack(inst!, visited);
-            if (_chain.GetNodeById(new(InstanceId)) is ISharedNodeCtx target)
-            {
-                if (target.GetNode() is { } node && node is not IBorrower { IsBorrower: true })
-                {
-                    try { target.GetInstance(); }
-                    catch (Exception e) { throw Errors.Wrap($"chain node {InstanceId} init", e); }
-                }
-                if (_chain.Resources.TryLookup(InstanceId, out inst)) return Unpack(inst!, visited);
-            }
-        }
+        if (_chain is not null && FromChain(_chain, visited) is { } own) return own;
+        return FromPool();
+    }
+
+    /// <summary>A resource the chain has registered, initializing the chain node that owns it first if need be.</summary>
+    private T? FromChain(IChainCtx chain, HashSet<string>? visited)
+    {
+        if (chain.Resources.TryLookup(InstanceId, out var inst)) return Unpack(inst!, visited);
+        if (chain.GetNodeById(new(InstanceId)) is not ISharedNodeCtx target) return null;
+        InitOwner(target);
+        return chain.Resources.TryLookup(InstanceId, out inst) ? Unpack(inst!, visited) : null;
+    }
+
+    /// <summary>An owning node registers its resource when initialized; a node that only borrows has nothing to register.</summary>
+    private void InitOwner(ISharedNodeCtx target)
+    {
+        if (target.GetNode() is not { } node || node is IBorrower { IsBorrower: true }) return;
+        try { target.GetInstance(); }
+        catch (Exception e) { throw Errors.Wrap($"chain node {InstanceId} init", e); }
+    }
+
+    private T FromPool()
+    {
         if (RuleConfig.NodePool is null) throw NodeUtils.NodePoolNil;
         var p = RuleConfig.NodePool.GetInstance(InstanceId);
         return p as T ?? throw new RuleGoException($"node pool resource {InstanceId} type {p?.GetType().Name} is incompatible");

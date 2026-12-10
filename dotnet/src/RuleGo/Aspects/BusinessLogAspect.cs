@@ -82,17 +82,28 @@ public sealed class BusinessLogAspect : IBeforeAspect, IAfterAspect, IEndAspect,
     {
         var chainId = ctx.RuleChain?.GetNodeId().Id ?? "";
         var md = new Metadata { [MetaScope] = scope, [MetaChainId] = chainId };
-        if (nodeId.Length > 0) md[MetaNodeId] = nodeId;
-        if (nodeName.Length > 0) md[MetaNodeName] = nodeName;
+        SetIfAny(md, MetaNodeId, nodeId);
+        SetIfAny(md, MetaNodeName, nodeName);
         md[MetaMsgId] = src.Id;
         md[MetaPhase] = phase;
-        if (relation.Length > 0) md[MetaRelation] = relation;
+        SetIfAny(md, MetaRelation, relation);
         if (err is not null) md[MetaError] = err.Message;
         md[MetaTs] = ((DateTime.UtcNow - DateTime.UnixEpoch).Ticks * 100).ToString(CultureInfo.InvariantCulture);
         md[MetaEventFlag] = "1";
-        if (renderErr.Length > 0) md[MetaRenderError] = renderErr;
+        SetIfAny(md, MetaRenderError, renderErr);
         var evt = ctx.NewMsg(Keys.MsgTypeLog, md, content);
         ctx.OnDebug(chainId, FlowTypes.Log, nodeId, evt, relation, err);
+        Forward(ctx, s, evt);
+    }
+
+    private static void SetIfAny(Metadata md, string key, string value)
+    {
+        if (value.Length > 0) md[key] = value;
+    }
+
+    /// <summary>With a handler chain configured, the event is also sent to it, off the caller's thread.</summary>
+    private static void Forward(IRuleContext ctx, State s, RuleMsg evt)
+    {
         if (s.HandlerId.Length == 0 || ctx.RuleChain is not IChainCtx chain) return;
         var pool = chain.GetRuleEnginePool();
         ctx.SubmitTask(() =>

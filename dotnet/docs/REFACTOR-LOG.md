@@ -241,3 +241,19 @@ mutants, behaviour pinned by tests before structure changes. One entry per commi
 - **Proof:** the existing tests (SSH against a real server, SMTP with a fake server, REST routing including
   405/OPTIONS/redirects, chain and node init failures, interceptors and cancellation) are unchanged and pass:
   1638 + 21. No function in these files at CRAP ≥ 10; 19 overall, max 14.
+
+### 22. The last 19: every function under CRAP 10
+- **What:** `DynamicEndpoint` (`EndpointConfiguration`, `Processor`, `NeedsRebuild`, `Rebuild`, `SyncRouters`,
+  `BuildRouter`); `EndpointAspect` (`Register`, `Bind`, `Release`); `Forms` (`Outputs`, `Category`, `Field`,
+  `Rules`, `ParseObject`); `McpToolset` (`JsonSchemaType` table, `RunComponentAsync`, `Initialize`,
+  `CallToolAsync`, the method switch as an expression); `ServerConfig` (`Raw`, `Set`, `ReadSecrets`, `Generated`,
+  `WarnAboutWeakUsers`, `WriteSecrets`; "changed" is now a before/after comparison instead of a flag mutated by a
+  local function); `ChainStore.List` (`Matches`, `Load`); `MqttClientWrapper` (`Options`, `WithTls`,
+  `TrustChain`); `DelayNode` (`Release`, `Admit`, `Hold`); `ExecCommandNode.Refusal`; `SharedNode.Borrow`
+  (`FromChain`, `InitOwner`, `FromPool`); `GroupFilterNode` (a `Vote` class owns the counters and verdict,
+  `DecideAsync`); `CheckCycles` (`Sortable`); `ExprTemplate.Unwrap` (`Escaped`, `WrapperEnd`);
+  `BusinessLogAspect.Emit` (`SetIfAny`, `Forward`).
+- **Kept on purpose:** `Forms.Rules` still returns an empty list (not null) when an attribute's JSON rules are
+  `[]`, matching Go's unmarshal of an empty array.
+- **Proof:** existing tests unchanged and green: 1638 + 21. **3220 functions, 0 at CRAP ≥ 10, max 9.9** (from
+  96 at ≥ 10 and max 59.6 when this refactor began).

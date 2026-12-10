@@ -27,6 +27,41 @@ public sealed class EndpointAspect : IOnCreatedAspect, IOnReloadAspect, IOnDestr
         }
     }
 
+    /// <summary>
+    /// Creates one endpoint of the chain with its routes deferred: routes without a target go to this chain, an
+    /// unnamed endpoint gets a generated id, and its resource is registered with the chain.
+    /// </summary>
+    private DynamicEndpoint Register(IChainCtx chain, EndpointDsl def)
+    {
+        Expand(chain, def);
+        foreach (var r in def.Routers ?? []) if (r.To.Path.Length == 0) r.To.Path = chain.GetNodeId().Id;
+        var ep = DynamicEndpoint.FromDef(def, e => Bind(e, chain));
+        if (ep.Id.Length == 0)
+        {
+            def.Id = Guid.NewGuid().ToString();
+            ep.SetId(def.Id);
+        }
+        _endpoints[ep.Id] = ep;
+        if (ep.Target is { } target) chain.ResourceRegistry.Register(ep.Id, target);
+        return ep;
+    }
+
+    private static void Bind(IDynamicEndpoint e, IChainCtx chain)
+    {
+        e.Config = chain.Config;
+        e.RouterOptions = r => { r.RuleEnginePool = chain.GetRuleEnginePool(); r.Config = chain.Config; };
+        e.RuleChain = chain.Definition;
+        e.ChainCtx = chain;
+        e.DeferredRouters = true;
+    }
+
+    private void Release(IChainCtx chain, IDynamicEndpoint ep)
+    {
+        chain.ResourceRegistry.Unregister(ep.Id);
+        _endpoints.Remove(ep.Id);
+        ep.Destroy();
+    }
+
     private void Apply(IChainCtx chain)
     {
         var defs = chain.Definition.Metadata.Endpoints ?? [];
@@ -36,35 +71,14 @@ public sealed class EndpointAspect : IOnCreatedAspect, IOnReloadAspect, IOnDestr
             var created = new List<IDynamicEndpoint>();
             try
             {
-                foreach (var def in defs)
-                {
-                    Expand(chain, def);
-                    foreach (var r in def.Routers ?? []) if (r.To.Path.Length == 0) r.To.Path = chain.GetNodeId().Id;
-                    var ep = DynamicEndpoint.FromDef(def, e =>
-                    {
-                        e.Config = chain.Config;
-                        e.RouterOptions = r => { r.RuleEnginePool = chain.GetRuleEnginePool(); r.Config = chain.Config; };
-                        e.RuleChain = chain.Definition;
-                        e.ChainCtx = chain;
-                        e.DeferredRouters = true;
-                    });
-                    if (ep.Id.Length == 0) { def.Id = Guid.NewGuid().ToString(); ep.SetId(def.Id); }
-                    created.Add(ep);
-                    _endpoints[ep.Id] = ep;
-                    // Register every endpoint before routes are applied, so ref:// between endpoints resolves in any order.
-                    if (ep.Target is { } target) chain.ResourceRegistry.Register(ep.Id, target);
-                }
+                // Register every endpoint before routes are applied, so ref:// between endpoints resolves in any order.
+                foreach (var def in defs) created.Add(Register(chain, def));
                 foreach (var ep in created) ep.ApplyRouters();
                 foreach (var ep in created) ep.StartAsync().GetAwaiter().GetResult();
             }
             catch
             {
-                foreach (var ep in created)
-                {
-                    chain.ResourceRegistry.Unregister(ep.Id);
-                    _endpoints.Remove(ep.Id);
-                    ep.Destroy();
-                }
+                foreach (var ep in created) Release(chain, ep);
                 throw;
             }
         }

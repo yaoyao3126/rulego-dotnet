@@ -44,29 +44,45 @@ public sealed class MqttClientWrapper : IDisposable
     private MqttClientWrapper(MqttConfiguration c)
     {
         _maxReconnect = c.MaxReconnectInterval > TimeSpan.Zero ? c.MaxReconnectInterval : TimeSpan.FromMinutes(1);
+        _options = Options(c);
+        _client.ApplicationMessageReceivedAsync += OnMessage;
+        _client.DisconnectedAsync += e => { if (!_closed.IsCancellationRequested) _ = ReconnectAsync(); return Task.CompletedTask; };
+    }
+
+    /// <summary>MQTT 3.1.1 over TCP; a random "rulego/" client id when none is set; TLS for ssl:// style servers or any certificate file.</summary>
+    private static MqttClientOptions Options(MqttConfiguration c)
+    {
         var (host, port, tls) = ParseServer(c.Server);
         var b = new MqttClientOptionsBuilder().WithTcpServer(host, port).WithCleanSession(c.CleanSession).WithProtocolVersion(MQTTnet.Formatter.MqttProtocolVersion.V311)
             .WithClientId(c.ClientId.Length > 0 ? c.ClientId : "rulego/" + Str.RandomStr(8));
         if (c.Username.Length > 0) b.WithCredentials(c.Username, c.Password);
-        if (tls || c.CaFile.Length > 0 || c.CertFile.Length > 0 || c.CertKeyFile.Length > 0)
+        if (tls || c.CaFile.Length > 0 || c.CertFile.Length > 0 || c.CertKeyFile.Length > 0) WithTls(b, c);
+        return b.Build();
+    }
+
+    /// <summary>A client certificate when both its files are set, and a private trust chain when a CA file is.</summary>
+    private static void WithTls(MqttClientOptionsBuilder b, MqttConfiguration c)
+    {
+        try
         {
-            try
+            b.WithTlsOptions(o =>
             {
-                b.WithTlsOptions(o =>
-                {
-                    o.UseTls();
-                    if (c.CertFile.Length > 0 && c.CertKeyFile.Length > 0) o.WithClientCertificates([Certificates.LoadPem(c.CertFile, c.CertKeyFile)]);
-                    if (c.CaFile.Length > 0) { var roots = new X509Certificate2Collection(); roots.ImportFromPemFile(c.CaFile); o.WithTrustChain(roots); }
-                });
-            }
-            catch (Exception e) when (e is IOException or System.Security.Cryptography.CryptographicException)
-            {
-                throw new RuleGoException($"error loading mqtt certificate files,ca_cert={c.CaFile},tls_cert={c.CertFile},tls_key={c.CertKeyFile}", e);
-            }
+                o.UseTls();
+                if (c.CertFile.Length > 0 && c.CertKeyFile.Length > 0) o.WithClientCertificates([Certificates.LoadPem(c.CertFile, c.CertKeyFile)]);
+                if (c.CaFile.Length > 0) o.WithTrustChain(TrustChain(c.CaFile));
+            });
         }
-        _options = b.Build();
-        _client.ApplicationMessageReceivedAsync += OnMessage;
-        _client.DisconnectedAsync += e => { if (!_closed.IsCancellationRequested) _ = ReconnectAsync(); return Task.CompletedTask; };
+        catch (Exception e) when (e is IOException or System.Security.Cryptography.CryptographicException)
+        {
+            throw new RuleGoException($"error loading mqtt certificate files,ca_cert={c.CaFile},tls_cert={c.CertFile},tls_key={c.CertKeyFile}", e);
+        }
+    }
+
+    private static X509Certificate2Collection TrustChain(string caFile)
+    {
+        var roots = new X509Certificate2Collection();
+        roots.ImportFromPemFile(caFile);
+        return roots;
     }
 
     internal static (string Host, int Port, bool Tls) ParseServer(string server)

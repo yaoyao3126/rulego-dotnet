@@ -94,30 +94,38 @@ public sealed class GroupFilterNode : NodeBase, IDesc
     public override async ValueTask OnMsgAsync(IRuleContext ctx, RuleMsg msg)
     {
         if (NodeIdList.Count == 0) { await ctx.TellFailure(msg, new RuleGoException("nodeIds is empty")); return; }
-        var result = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        int ended = 0, passed = 0;
+        var vote = new Vote(NodeIdList.Count, Config.AllMatches);
         using var timeout = ctx.Context.WithTimeout(TimeSpan.FromSeconds(Config.Timeout));
-        foreach (var id in NodeIdList)
-            _ = ctx.TellNode(timeout.Context, id, msg.Copy(), true, (_, _, _, relation) =>
-            {
-                var ok = relation == RelationTypes.True;
-                if (ok) Interlocked.Increment(ref passed);
-                var n = Interlocked.Increment(ref ended);
-                if (ok != Config.AllMatches) result.TrySetResult(ok);
-                else if (n >= NodeIdList.Count) result.TrySetResult(Config.AllMatches ? Volatile.Read(ref passed) >= NodeIdList.Count : Volatile.Read(ref passed) > 0);
-            }, null);
-        try
+        foreach (var id in NodeIdList) _ = ctx.TellNode(timeout.Context, id, msg.Copy(), true, (_, _, _, relation) => vote.Record(relation), null);
+        if (await DecideAsync(vote, timeout.Context.Token).ConfigureAwait(false) is { } passed) await ctx.TellNext(msg, passed ? RelationTypes.True : RelationTypes.False);
+        else await ctx.TellFailure(msg, Errors.Wrap($"groupFilter timeout: {vote.Ended}/{NodeIdList.Count} nodes completed in {Config.Timeout}s", timeout.Context.Err!));
+    }
+
+    /// <summary>The verdict, or null on timeout; a verdict that raced the timeout still counts.</summary>
+    private static async Task<bool?> DecideAsync(Vote vote, CancellationToken ct)
+    {
+        try { return await vote.Result.Task.WaitAsync(ct).ConfigureAwait(false); }
+        catch (OperationCanceledException) when (vote.Result.Task.IsCompletedSuccessfully) { return vote.Result.Task.Result; }
+        catch (OperationCanceledException) { return null; }
+    }
+
+    /// <summary>
+    /// Counts the members' answers. One answer decides early (a False when all must match, a True when any may);
+    /// otherwise the verdict comes when every member has answered.
+    /// </summary>
+    private sealed class Vote(int members, bool allMatches)
+    {
+        private int _ended, _passed;
+        public TaskCompletionSource<bool> Result { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public int Ended => Volatile.Read(ref _ended);
+
+        public void Record(string relation)
         {
-            var r = await result.Task.WaitAsync(timeout.Context.Token).ConfigureAwait(false);
-            await ctx.TellNext(msg, r ? RelationTypes.True : RelationTypes.False);
-        }
-        catch (OperationCanceledException) when (result.Task.IsCompletedSuccessfully)
-        {
-            await ctx.TellNext(msg, result.Task.Result ? RelationTypes.True : RelationTypes.False);
-        }
-        catch (OperationCanceledException)
-        {
-            await ctx.TellFailure(msg, Errors.Wrap($"groupFilter timeout: {Volatile.Read(ref ended)}/{NodeIdList.Count} nodes completed in {Config.Timeout}s", timeout.Context.Err!));
+            var ok = relation == RelationTypes.True;
+            if (ok) Interlocked.Increment(ref _passed);
+            var n = Interlocked.Increment(ref _ended);
+            if (ok != allMatches) Result.TrySetResult(ok);
+            else if (n >= members) Result.TrySetResult(allMatches ? Volatile.Read(ref _passed) >= members : Volatile.Read(ref _passed) > 0);
         }
     }
 }

@@ -69,32 +69,46 @@ public sealed class DelayNode : NodeBase, IDesc
 
     protected override void OnMsg(IRuleContext ctx, RuleMsg msg)
     {
-        if (msg.Type == DelayMsgType)
-        {
-            RuleMsg? pending;
-            lock (_lock)
-                if (_pending.Remove(msg.Id, out pending) && Config.Overwrite) _lastId = "";
-            if (pending is not null) ctx.TellSuccess(pending);
-            else ctx.TellFailure(msg, new RuleGoException("msg not found"));
-            return;
-        }
-        long delay;
-        lock (_lock)
-        {
-            if (_lastId.Length > 0 && _pending.ContainsKey(_lastId)) { _pending[_lastId] = msg; return; }
-            if (_pending.Count >= Config.MaxPendingMsgs) { ctx.TellFailure(msg, new RuleGoException("max limit of pending messages")); return; }
-            try { delay = DelayMs(ctx, msg) - OffsetMs(msg); }
-            catch (RuleGoException e) { ctx.TellFailure(msg, e); return; }
-            if (delay > 0)
-            {
-                if (Config.Overwrite) _lastId = msg.Id;
-                _pending[msg.Id] = msg;
-            }
-        }
+        if (msg.Type == DelayMsgType) { Release(ctx, msg); return; }
+        if (Admit(ctx, msg) is not { } delay) return;
         if (delay <= 0) { ctx.TellSuccess(msg); return; }
         var ack = msg.Copy();
         ack.Type = DelayMsgType;
         ctx.TellSelf(ack, delay);
+    }
+
+    /// <summary>The delay is over: the held message (the latest one, when overwriting) goes on.</summary>
+    private void Release(IRuleContext ctx, RuleMsg ack)
+    {
+        RuleMsg? pending;
+        lock (_lock)
+            if (_pending.Remove(ack.Id, out pending) && Config.Overwrite) _lastId = "";
+        if (pending is not null) ctx.TellSuccess(pending);
+        else ctx.TellFailure(ack, new RuleGoException("msg not found"));
+    }
+
+    /// <summary>
+    /// The message's delay in ms, holding it when positive. Null when it is absorbed (overwriting a message still
+    /// held) or refused (too many held, or a bad delay), in which case the outcome has been reported.
+    /// </summary>
+    private long? Admit(IRuleContext ctx, RuleMsg msg)
+    {
+        lock (_lock)
+        {
+            if (_lastId.Length > 0 && _pending.ContainsKey(_lastId)) { _pending[_lastId] = msg; return null; }
+            if (_pending.Count >= Config.MaxPendingMsgs) { ctx.TellFailure(msg, new RuleGoException("max limit of pending messages")); return null; }
+            long delay;
+            try { delay = DelayMs(ctx, msg) - OffsetMs(msg); }
+            catch (RuleGoException e) { ctx.TellFailure(msg, e); return null; }
+            if (delay > 0) Hold(msg);
+            return delay;
+        }
+    }
+
+    private void Hold(RuleMsg msg)
+    {
+        if (Config.Overwrite) _lastId = msg.Id;
+        _pending[msg.Id] = msg;
     }
 }
 
@@ -145,9 +159,7 @@ public sealed class ExecCommandNode : NodeBase, IDesc
         var env = _hasVar ? NodeUtils.GetEnvAndMetadata(ctx, msg) : null;
         var command = _cmd.ExecuteAsString(env);
         var args = _args.ConvertAll(a => a.ExecuteAsString(env));
-        var full = args.Count > 0 ? command + " " + string.Join(' ', args) : command;
-        if (CommandDeny.Contains(command) || DenyArgs.Exists(d => full.Contains(d, StringComparison.Ordinal))) { await ctx.TellFailure(msg, CmdDenied); return; }
-        if (Mode == ModeAllow && !CommandWhitelist.Contains(command)) { await ctx.TellFailure(msg, CmdNotAllowed); return; }
+        if (Refusal(command, args) is { } refused) { await ctx.TellFailure(msg, refused); return; }
         try
         {
             var output = await RunAsync(ctx, msg, command, args).ConfigureAwait(false);
@@ -155,6 +167,14 @@ public sealed class ExecCommandNode : NodeBase, IDesc
         }
         catch (Exception e) { await ctx.TellFailure(msg, e as RuleGoException ?? new RuleGoException(e.Message, e)); return; }
         await ctx.TellSuccess(msg);
+    }
+
+    /// <summary>A denied command or argument pattern always refuses; in allow mode so does a command not on the list.</summary>
+    private RuleGoException? Refusal(string command, List<string> args)
+    {
+        var full = args.Count > 0 ? command + " " + string.Join(' ', args) : command;
+        if (CommandDeny.Contains(command) || DenyArgs.Exists(d => full.Contains(d, StringComparison.Ordinal))) return CmdDenied;
+        return Mode == ModeAllow && !CommandWhitelist.Contains(command) ? CmdNotAllowed : null;
     }
 
     private async Task<string> RunAsync(IRuleContext ctx, RuleMsg msg, string command, List<string> args)

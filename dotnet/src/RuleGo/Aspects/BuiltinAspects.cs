@@ -129,6 +129,12 @@ public sealed class ValidationRules
         var degree = adj.Keys.ToDictionary(id => id, _ => 0);
         foreach (var c in metadata.Connections ?? [])
             if (adj.TryGetValue(c.FromId, out var l) && adj.ContainsKey(c.ToId)) { l.Add(c.ToId); degree[c.ToId]++; }
+        if (Sortable(adj, degree) < nodes.Count) throw CycleDetected;
+    }
+
+    /// <summary>Kahn's algorithm: how many nodes can be ordered; any left over sit on a cycle (or are duplicate ids).</summary>
+    private static int Sortable(Dictionary<string, List<string>> adj, Dictionary<string, int> degree)
+    {
         var queue = new Queue<string>(degree.Where(p => p.Value == 0).Select(p => p.Key));
         var processed = 0;
         while (queue.TryDequeue(out var n))
@@ -136,6 +142,6 @@ public sealed class ValidationRules
             processed++;
             foreach (var next in adj[n]) if (--degree[next] == 0) queue.Enqueue(next);
         }
-        if (processed < nodes.Count) throw CycleDetected;
+        return processed;
     }
 }

@@ -78,17 +78,24 @@ public sealed class ExprTemplate : Template
         for (var i = 0; i < tmpl.Length; i++)
         {
             var c = tmpl[i];
-            if (c == '"') { quoted = !quoted; sb.Append(c); continue; }
-            if (c == '\\') { if (i + 1 < tmpl.Length) sb.Append(c).Append(tmpl[++i]); continue; }
-            if (!quoted && c == '$' && i + 1 < tmpl.Length && tmpl[i + 1] == '{')
-            {
-                var end = tmpl.IndexOf('}', i + 2);
-                if (end >= 0) { sb.Append(tmpl, i + 2, end - i - 2); i = end; continue; }
-            }
+            if (c == '"') quoted = !quoted;
+            else if (c == '\\') { i = Escaped(tmpl, i, sb); continue; }
+            else if (!quoted && WrapperEnd(tmpl, i) is var end and >= 0) { sb.Append(tmpl, i + 2, end - i - 2); i = end; continue; }
             sb.Append(c);
         }
         return sb.ToString();
     }
+
+    /// <summary>Copies a backslash and the character it escapes; returns the index of the last one copied.</summary>
+    private static int Escaped(string tmpl, int i, StringBuilder sb)
+    {
+        if (i + 1 < tmpl.Length) sb.Append(tmpl[i]).Append(tmpl[i + 1]);
+        return i + 1;
+    }
+
+    /// <summary>The index of the "}" closing a "${" at <paramref name="i"/>, or -1.</summary>
+    private static int WrapperEnd(string tmpl, int i) =>
+        tmpl[i] == '$' && i + 1 < tmpl.Length && tmpl[i + 1] == '{' ? tmpl.IndexOf('}', i + 2) : -1;
 
     public override bool HasVar => true;
     public override object? Execute(IReadOnlyDictionary<string, object?>? env) => _program.Run(BuildEnv(env, _include));

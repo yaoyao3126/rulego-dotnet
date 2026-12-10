@@ -98,42 +98,65 @@ public sealed class DynamicEndpoint : IDynamicEndpoint, INodeCtx, IConnectionSta
         if (_endpoint is null) Create(def); else Update(def);
     }
 
-    private void Create(EndpointDsl def)
+    /// <summary>The definition's configuration plus the owning chain, its context and (when named) the definition itself.</summary>
+    private Configuration EndpointConfiguration(EndpointDsl def)
     {
         var configuration = def.Configuration?.Copy() ?? [];
         if (RuleChain is not null) configuration[Keys.RuleChainDefinition] = RuleChain;
         if (def.Id.Length > 0) configuration[Keys.SelfDefinition] = def;
         if (ChainCtx is not null) configuration[Keys.ChainCtx] = ChainCtx;
-        var ep = EndpointRegistry.Default.New(def.Type, Config, configuration);
+        return configuration;
+    }
+
+    private static Process Processor(Processors from, string name) => from.Get(name) ?? throw new RuleGoException("processor not found: " + name);
+
+    private void Create(EndpointDsl def)
+    {
+        var ep = EndpointRegistry.Default.New(def.Type, Config, EndpointConfiguration(def));
         _endpoint = ep;
         ep.SetOnEvent(_onEvent);
         Definition = def;
         if (Id.Length == 0) Id = def.Id.Length > 0 ? def.Id : ep.Id;
         ep.AddInterceptors(_interceptors);
         if (!DeferredRouters) foreach (var r in def.Routers?.ToArray() ?? []) AddRouterFromDef(r);
-        foreach (var p in def.Processors ?? []) ep.AddInterceptors(Processors.In.Get(p) ?? throw new RuleGoException("processor not found: " + p));
+        foreach (var p in def.Processors ?? []) ep.AddInterceptors(Processor(Processors.In, p));
         if (Restart) StartAsync().GetAwaiter().GetResult();
     }
 
+    private static string Json(object? o) => GoJson.Serialize(o);
+
+    /// <summary>A change of type, configuration or processors (or a requested restart) rebuilds the endpoint; otherwise only changed routers are swapped.</summary>
     private void Update(EndpointDsl def)
     {
-        static string J(object? o) => GoJson.Serialize(o);
-        if (Restart || Definition.Type != def.Type || J(Definition.Configuration) != J(def.Configuration) || J(Definition.Processors) != J(def.Processors))
+        if (Restart || NeedsRebuild(Definition, def)) Rebuild(def);
+        else
         {
-            CancelRetry();
-            _started = false;
-            _endpoint!.Destroy();
-            _endpoint = null;
-            Restart = true;
-            Create(def);
-            return;
+            SyncRouters(Definition.Routers ?? [], def.Routers ?? []);
+            Definition = def;
         }
-        var oldRouters = (Definition.Routers ?? []).ToDictionary(r => r.Id);
-        var newRouters = (def.Routers ?? []).ToDictionary(r => r.Id);
+    }
+
+    private static bool NeedsRebuild(EndpointDsl old, EndpointDsl def) =>
+        old.Type != def.Type || Json(old.Configuration) != Json(def.Configuration) || Json(old.Processors) != Json(def.Processors);
+
+    private void Rebuild(EndpointDsl def)
+    {
+        CancelRetry();
+        _started = false;
+        _endpoint!.Destroy();
+        _endpoint = null;
+        Restart = true;
+        Create(def);
+    }
+
+    /// <summary>Removes routers that are gone and (re)adds those that are new or changed.</summary>
+    private void SyncRouters(List<RouterDsl> oldList, List<RouterDsl> newList)
+    {
+        var oldRouters = oldList.ToDictionary(r => r.Id);
+        var newRouters = newList.ToDictionary(r => r.Id);
         foreach (var r in oldRouters.Values.Where(r => !newRouters.ContainsKey(r.Id))) RemoveRouter(r.Id, [.. r.Params ?? []]);
         foreach (var r in newRouters.Values)
-            if (!oldRouters.TryGetValue(r.Id, out var o) || J(o) != J(r)) AddRouterFromDef(r);
-        Definition = def;
+            if (!oldRouters.TryGetValue(r.Id, out var o) || Json(o) != Json(r)) AddRouterFromDef(r);
     }
 
     public void ApplyRouters()
@@ -166,22 +189,26 @@ public sealed class DynamicEndpoint : IDynamicEndpoint, INodeCtx, IConnectionSta
         RemoveRouter(dsl.Id, [.. dsl.Params ?? []]);
         lock (_lock)
         {
-            var router = new Router { Definition = dsl, Id = dsl.Id, Config = Config };
-            RouterOptions?.Invoke(router);
-            var from = router.From(dsl.From.Path, dsl.From.Configuration);
-            foreach (var p in dsl.From.Processors ?? []) from.Process(Processors.In.Get(p) ?? throw new RuleGoException("processor not found: " + p));
-            if (dsl.To.Path.Length > 0)
-            {
-                var to = from.To(dsl.To.Path, dsl.To.Configuration);
-                foreach (var p in dsl.To.Processors ?? []) to.Process(Processors.Out.Get(p) ?? throw new RuleGoException("processor not found: " + p));
-                to.Wait(dsl.To.Wait);
-            }
-            dsl.Id = Ep.AddRouter(router, [.. dsl.Params ?? []]);
+            dsl.Id = Ep.AddRouter(BuildRouter(dsl), [.. dsl.Params ?? []]);
             var routers = Definition.Routers ??= [];
             routers.RemoveAll(r => ReferenceEquals(r, dsl) || r.Id == dsl.Id);
             routers.Add(dsl);
             return dsl.Id;
         }
+    }
+
+    /// <summary>A router from its definition: From with its processors, then To (when it has a path) with its own.</summary>
+    private Router BuildRouter(RouterDsl dsl)
+    {
+        var router = new Router { Definition = dsl, Id = dsl.Id, Config = Config };
+        RouterOptions?.Invoke(router);
+        var from = router.From(dsl.From.Path, dsl.From.Configuration);
+        foreach (var p in dsl.From.Processors ?? []) from.Process(Processor(Processors.In, p));
+        if (dsl.To.Path.Length == 0) return router;
+        var to = from.To(dsl.To.Path, dsl.To.Configuration);
+        foreach (var p in dsl.To.Processors ?? []) to.Process(Processor(Processors.Out, p));
+        to.Wait(dsl.To.Wait);
+        return router;
     }
 
     /// <summary>Never fails on a transport error; it retries in the background with back-off instead.</summary>
