@@ -280,3 +280,20 @@ mutants, behaviour pinned by tests before structure changes. One entry per commi
   unrelated components or hide differences that are the point.
 - **Proof:** 1638 + 21 tests pass (component-form and template golden tests included); still 0 functions at CRAP ≥
   10, max 9.9; dryer 42 → 28 pairs, none of the remaining with a shared decision.
+
+### 24. Mutation testing: a mutator lever, survivors killed
+- **Tried first:** Stryker.NET 5.2 with its Microsoft.Testing.Platform runner (preview). It created the mutants
+  and captured per-test coverage, but did not finish a single one of 330 mutants in 45 minutes, so it was dropped.
+- **Built:** `tools/mutate.cs`, one operator mutation at a time (`==`/`!=`, `<`/`<=`, `>`/`>=`, `&&`/`||`,
+  `+`/`-`, `*`/`/`, `!` removed, `true`/`false`): rewrite the file, rebuild, run the named test classes, restore.
+  About 30 s a mutant. Run: `dotnet run tools/mutate.cs -- <file> tests/RuleGo.Tests '<class filter>'...
+  [--lines a-b]`.
+- **Cron.cs:** 34 mutants, 30 killed. Survivors: parsing a field name at index 0 (`JAN`, `SUN`) and the month
+  offset were untested, so cases `0 0 0 1 JAN *`, `0 0 0 1 mar *` and `0 0 0 * * SUN` were added (both killed). Two
+  equivalent mutants stay: `d < 1s` vs `<=` (same result at 1 s) and the five-year search limit (every cron spec
+  repeats within four years or never).
+- **Cast.cs:** 12 tested, 10 killed. `ToBool` of a false value (`"false"`, `0`) was never checked, and nor was the
+  false out value on a failed conversion (Go's `ToBoolE` returns false with its error); both pinned and killed.
+- **RouteTable.cs:** 11 tested, 10 killed. An empty request path was untested (the mutant threw on it); pinned
+  and killed.
+- **Proof:** each survivor rerun after its test: killed. Sources restored (`git status` clean for src).

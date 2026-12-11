@@ -219,6 +219,9 @@ public class ScheduleTests
     [InlineData("0 30 8 * * MON-FRI", "2026-01-02 09:00:00", "2026-01-05 08:30:00")]
     [InlineData("0 0 0 29 2 *", "2026-01-01 00:00:00", "2028-02-29 00:00:00")]
     [InlineData("0 0 0 13 * 5", "2026-01-01 00:00:00", "2026-01-02 00:00:00")] // restricted day-of-month OR day-of-week
+    [InlineData("0 0 0 1 JAN *", "2026-03-01 00:00:00", "2027-01-01 00:00:00")] // first name of a field, offset by its minimum
+    [InlineData("0 0 0 1 mar *", "2026-01-01 00:00:00", "2026-03-01 00:00:00")]
+    [InlineData("0 0 0 * * SUN", "2026-01-01 00:00:00", "2026-01-04 00:00:00")] // 2026-01-01 is a Thursday
     [InlineData("@hourly", "2026-01-01 10:20:30", "2026-01-01 11:00:00")]
     [InlineData("@every 1m30s", "2026-01-01 00:00:00", "2026-01-01 00:01:30")]
     public void CronNext(string spec, string from, string expected) =>

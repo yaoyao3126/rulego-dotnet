@@ -63,7 +63,9 @@ public class UtilsTests
         foreach (var bad in (object[])["abc", new List<object?> { 1 }]) Assert.True(!Cast.TryToInt64(bad, out _) && !Cast.TryToFloat64(bad, out _) && !Cast.TryToBool(bad, out _) && !Cast.TryToDuration(bad, out _));
         Assert.False(Cast.TryToFloat64(TimeSpan.FromSeconds(1), out _));
         foreach (var t in (object[])[true, 1, 1.0, "true", "1"]) Assert.True(Cast.ToBool(t));
-        foreach (var f in (object[])[false, 0, 0.0, "false", "0"]) Assert.True(Cast.TryToBool(f, out var b) && !b);
+        foreach (var f in (object[])[false, 0, 0.0, "false", "0"]) Assert.True(Cast.TryToBool(f, out var b) && !b && !Cast.ToBool(f));
+        // Like Go's ToBoolE, a value that is not a bool converts to false as well as failing.
+        Assert.True(!Cast.TryToBool(new List<object?>(), out var none) && !none && !Cast.ToBool(new List<object?>()));
         Assert.True(Cast.TryToDuration("1s", out var d) && d == TimeSpan.FromSeconds(1));
         Assert.True(Cast.TryToDuration(1000, out d) && d == TimeSpan.FromMicroseconds(1));
         Assert.False(Cast.TryToDuration(1.5, out _));

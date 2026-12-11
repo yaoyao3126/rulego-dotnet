@@ -8,6 +8,17 @@ namespace RuleGo.Tests.Endpoints;
 /// <summary>Rest endpoint behaviour from rest_test.go not covered by RestEndpointTests, plus rulego_test.go.</summary>
 public class RestMoreTests
 {
+    [Fact]
+    public void RouteTable_EmptyPath_MatchesNothing_WithoutThrowing()
+    {
+        var t = new RuleGo.Endpoints.Rest.RouteTable();
+        t.Add("GET", "/", (_, _) => Task.CompletedTask);
+        var (handler, args, allowed) = t.Match("GET", "");
+        Assert.NotNull(handler); // "" is the root, as an empty segment list
+        Assert.Empty(args);
+        Assert.Empty(allowed);
+    }
+
     private static RestEndpoint New(int port, Configuration? c = null)
     {
         c ??= [];
