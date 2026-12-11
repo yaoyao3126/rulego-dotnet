@@ -297,3 +297,14 @@ mutants, behaviour pinned by tests before structure changes. One entry per commi
 - **RouteTable.cs:** 11 tested, 10 killed. An empty request path was untested (the mutant threw on it); pinned
   and killed.
 - **Proof:** each survivor rerun after its test: killed. Sources restored (`git status` clean for src).
+
+### 25. ActiveGuard flake: not reproduced, left alone; final state
+- **ActiveGuard:** suspected of the one failure seen in an earlier coverage run (300 ms lease, 50 ms renewal).
+  Run 12 times under a parallel full-suite load and 10 times with coverage on plus load: 0 failures in 22. Not
+  reproduced, so not changed (a longer lease would only hide a cause nobody has seen). The earlier failing test was
+  never identified: `metrics.sh` prints the failing log's tail, but the caller's output filter dropped it. If it
+  recurs, read `$RULEGO_METRICS/RuleGo.Tests.log`.
+- **Final verification:** build with warnings as errors: 0 warnings. RuleGo.Tests 1642 (1639 passed, 3 skipped:
+  PostgreSQL/MySQL tests that need `RULEGO_TEST_PG` / `RULEGO_TEST_MYSQL`), RuleGo.Server.Tests 21 passed.
+  `tools/metrics.sh --gate`: 3229 functions, 0 at CRAP ≥ 10, max 9.9 (gate passes). `tools/dryer.cs`: 28 pairs
+  ≥ 0.80, all reviewed as shape-only (entry 23).
