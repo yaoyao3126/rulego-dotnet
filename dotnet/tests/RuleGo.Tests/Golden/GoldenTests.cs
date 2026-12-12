@@ -66,6 +66,7 @@ public class GoldenTests
     [Fact]
     public async Task Chains()
     {
+        using var noFunctions = new WithoutFunctions();
         var diffs = new List<string>();
         foreach (var g in Items("chains"))
         {
@@ -103,6 +104,15 @@ public class GoldenTests
             if (!got.Select(Canon).Order().SequenceEqual(want.Select(Canon).Order())) diffs.Add($"{file} {type} {data}\n   go : {string.Join(" ;; ", want.Select(Canon))}\n   net: {string.Join(" ;; ", got.Select(Canon))}");
         }
         Assert.True(diffs.Count == 0, $"{diffs.Count} differences:\n{string.Join('\n', diffs)}");
+    }
+
+    /// <summary>Go's results were recorded with no functions registered. Other tests leave theirs behind; this sets them aside until disposed.</summary>
+    private sealed class WithoutFunctions : IDisposable
+    {
+        private static readonly Components.Action.FunctionsRegistry Registry = Components.Action.FunctionsNode.Functions;
+        private readonly List<Components.Action.FunctionDef> _aside = Registry.List();
+        public WithoutFunctions() { foreach (var f in _aside) Registry.UnRegister(f.Name); }
+        public void Dispose() { foreach (var f in _aside) Registry.Register(f); }
     }
 
     /// <summary>Fields the port adds on purpose (docs/PROGRESS.md, deliberate differences); compared without them.</summary>
