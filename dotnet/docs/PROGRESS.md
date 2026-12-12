@@ -8,6 +8,7 @@
 | `RuleGo.Server.Tests` (Linux) | 18 passed |
 | `RuleGo.Tests` (Windows 11) | 485 tests: 480 pass, 5 skipped (MySQL ×2, PostgreSQL: no DSN set; sshd and the `ls`/`sleep` exec test are Linux only and pass there) |
 | `RuleGo.Server.Tests` (Windows 11) | 18 passed |
+| `RuleGo.AI.Tests` (Linux) | 47 passed, including the browser tool against a real headless Chromium 156 |
 
 Go baseline on the same machine: root module 892 passed, 2 failed (TestDbClientNode needs MySQL/PostgreSQL;
 TestSkipFallbackAspect fails here), 2 skipped.
@@ -78,8 +79,8 @@ Network tests use real transports: sockets, Kestrel, an in-process MQTT broker, 
 ## Not ported
 - `utils/reflect`, `utils/runtime`, `utils/str` unsafe conversion, `test/*` helper tests: Go implementation details with no .NET counterpart (forms are covered by `golden.json`). Each is listed with its reason in `GO-TESTS.md`.
 - `server/` in this repository (361 tests): the server follows rulego-server instead, as requested. rulego-server has no tests of its own; `RuleGo.Server.Tests` covers the ASP.NET Core port.
-- The separate extension repositories (Redis, Kafka, NATS, AI, ...). The Go `examples/` are ported to `examples/`
-  (see its README).
+- The separate extension repositories (Redis, Kafka, NATS, ...), except AI: see below. The Go `examples/` are ported to
+  `examples/` (see its README).
 
 ## Bugs found by the replay and integration tests, now fixed
 - `TellNext` without relation types never completed.
@@ -121,6 +122,43 @@ Network tests use real transports: sockets, Kestrel, an in-process MQTT broker, 
   error; Go's mapstructure wraps it silently. Durations decoded from numbers keep TimeSpan's 100ns resolution.
 - Go `fmt` hex and binary float forms (`%x`, `%b` of a float) and Go-syntax `%#v` are not supported in templates.
 
+## AI module (`src/RuleGo.AI`, from rulego-components-ai)
+Ported feature for feature from github.com/rulego/rulego-components-ai. `AiComponents.Register()` registers everything:
+- nodes `ai/llm`, `ai/createImage`, `ai/intent`, `ai/localIntent`, `ai/jev`, `ai/jevFilter`, `ai/agent` (ReAct agent),
+  `ai/mcpClient`;
+- tools `read`, `write`, `edit`, `glob`, `grep`, `bash`, `skill`, `mcp_tool`, `browser_use`, and rule chains as tools;
+- agent aspects, sessions and the doom-loop detector;
+- the MCP client (streamable HTTP and stdio) and the `endpoint/mcpServer` endpoint (mcp-go's SSE transport);
+- the `openaiStreamingResponse` out processor.
+
+`RuleGo.AI.Tests` drives each part end to end against local fakes: an OpenAI-compatible server (chat, streaming,
+tool calls), an embeddings server, a System One server, streamable-HTTP and stdio MCP servers, an MCP client over SSE
+against the endpoint, and a real headless Chromium for `browser_use`.
+
+Traceability: the Go module's 704 `Test*` functions live in another repository, which `trace.py` does not walk, so
+they are not in `coverage.json`, and no wildcard was added to stand in for them. The .NET tests cover behaviour, not each
+Go test one by one.
+
+Deliberate differences from the Go module:
+- Local and downloaded images go to the model as they are; Go scales them down to 1024px and re-encodes them, which
+  needs an image codec .NET does not ship.
+- The doom-loop detector fingerprints tool calls with SHA-256 (Go: SHA-1); only equality is compared.
+- User-supplied regular expressions in edit and read search, and in grep when ripgrep is not installed, run on .NET
+  `Regex` instead of Go RE2: RE2 patterns work, and backtracking constructs that RE2 rejects are accepted too.
+- `browser_use`'s optional search backend for `web_search` is an `IWebSearch` (`BrowserUseConfig.SearchTool`); Go takes an
+  eino DuckDuckGo client (`DDGSearchTool`), which is not bundled here. Without one, both open the search engine's
+  results page.
+- Browser navigation and element waits are bounded by the tool timeout (chromedp's waits are bounded only by the context).
+- `ai/mcpClient` connects on its first message if it was not started (Go connects only in `Start`).
+- `endpoint/mcpServer` always adds itself to the server pool after start; an invalid `inputSchema` fails in `AddRouter`
+  instead of on the first `tools/list`.
+- Truncation of tool output and logged text never splits a UTF-8 character.
+- `agent/lite` (the experimental lightweight agent) is not ported.
+
+Environment note: where the D-Bus session has no secret service (headless Linux servers), Chromium waits D-Bus's 25s
+timeout on its keyring before the first navigation. Go's tool passes no flag for this either; set
+`chromiumFlags: {"password-store": "basic"}`, as the tests do.
+
 ## Server: security changes relative to rulego-server
 Unknown user with empty password no longer logs in; JWT secret and API keys are generated into `{data_dir}/secrets.json`
 instead of hard coded; management API is same-origin unless `cors_allow_origins` is set; ids are validated against path
@@ -134,6 +172,7 @@ warns at start when that is combined with a non-loopback address. Set `require_a
     dotnet build dotnet/RuleGo.slnx
     dotnet $RULEGO_ARTIFACTS/bin/RuleGo.Tests/debug/RuleGo.Tests.dll
     dotnet $RULEGO_ARTIFACTS/bin/RuleGo.Server.Tests/debug/RuleGo.Server.Tests.dll
+    dotnet $RULEGO_ARTIFACTS/bin/RuleGo.AI.Tests/debug/RuleGo.AI.Tests.dll
 
 The test projects use the Microsoft.Testing.Platform runner, so `dotnet test` also works and the test executables take
 its options (`--filter-method`, `--coverage`, ...; `--help` lists them).

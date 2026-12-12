@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Port of github.com/rulego/rulego-components-ai: AI nodes, the ai/agent ReAct agent, its tools, aspects and sessions, MCP. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../RuleGo/RuleGo.csproj" />
+    <InternalsVisibleTo Include="RuleGo.AI.Tests" />
+  </ItemGroup>
+</Project>

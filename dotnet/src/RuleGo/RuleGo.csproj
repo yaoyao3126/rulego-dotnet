@@ -9,5 +9,6 @@
     <PackageReference Include="MailKit" />
     <PackageReference Include="Microsoft.Data.Sqlite" />
     <InternalsVisibleTo Include="RuleGo.Tests" />
+    <InternalsVisibleTo Include="RuleGo.AI" />
   </ItemGroup>
 </Project>
