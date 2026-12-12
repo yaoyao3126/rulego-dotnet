@@ -6,4 +6,7 @@
     <InternalsVisibleTo Include="RuleGo.Server.Tests" />
     <None Include="config.conf" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- Go's server compiles the AI components in with `go build -tags with_ai`; here: dotnet build -p:WithAi=true -->
+  <PropertyGroup Condition="'$(WithAi)' == 'true'"><DefineConstants>$(DefineConstants);WITH_AI</DefineConstants></PropertyGroup>
+  <ItemGroup Condition="'$(WithAi)' == 'true'"><ProjectReference Include="../RuleGo.AI/RuleGo.AI.csproj" /></ItemGroup>
 </Project>

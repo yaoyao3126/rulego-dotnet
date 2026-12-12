@@ -6,6 +6,9 @@ var configFile = args.SkipWhile(a => a != "-c").Skip(1).FirstOrDefault() ?? Envi
 if (args.Contains("-v")) { Console.WriteLine("RuleGo Server v1.0.0 (.NET)"); return; }
 
 var config = ServerConfig.Load(configFile);
+#if WITH_AI
+RuleGo.AI.AiComponents.Register();
+#endif
 var logger = new ServerLogger(config.LogFile);
 config.EnsureSecrets(logger);
 

@@ -159,6 +159,9 @@ Environment note: where the D-Bus session has no secret service (headless Linux 
 timeout on its keyring before the first navigation. Go's tool passes no flag for this either; set
 `chromiumFlags: {"password-store": "basic"}`, as the tests do.
 
+The server leaves the AI components out unless built with `-p:WithAi=true` (Go: `go build -tags with_ai`). Such a build
+was driven from the UI against DeepSeek: `ai/llm`, `ai/intent` (three branches) and `ai/agent` with `browser_use`.
+
 ## Server: security changes relative to rulego-server
 Unknown user with empty password no longer logs in; JWT secret and API keys are generated into `{data_dir}/secrets.json`
 instead of hard coded; management API is same-origin unless `cors_allow_origins` is set; ids are validated against path
