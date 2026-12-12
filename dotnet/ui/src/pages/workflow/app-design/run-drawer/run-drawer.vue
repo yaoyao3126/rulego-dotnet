@@ -159,15 +159,16 @@ async function sendHandler() {
     }
     formData.value.responseHeaders = JSON.stringify(res.headers, null, '\t');
     formData.value.responseBody = JSON.stringify(res.data, null, '\t');
-  } catch (data) {
-    const response = data.response;
-    formData.value.responseHeaders = JSON.stringify(
-      response.headers,
-      null,
-      '\t',
-    );
-    formData.value.responseBody = JSON.stringify(response.data, null, '\t');
-    ElMessage.error(data.message);
+  } catch (error) {
+    // No response when the body is not valid JSON or the server was not reached; clear the last result then.
+    const response = error.response;
+    formData.value.responseHeaders = response
+      ? JSON.stringify(response.headers, null, '\t')
+      : '';
+    formData.value.responseBody = response
+      ? JSON.stringify(response.data, null, '\t')
+      : '';
+    ElMessage.error(error.message);
   }
 }
 

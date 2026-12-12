@@ -29,6 +29,8 @@ export function setRulesConfigVars(id, data) {
 export function executeRules({ id, msgType, data, headers, params }) {
   return rawRequest.post(`/rules/${id}/execute/${msgType}`, data, {
     headers,
+    // Waits for the whole chain, and giving up makes the server cancel it: AI nodes alone often need more than the default 5s.
+    timeout: 0,
     params: {
       debugMode: true,
       ...params,

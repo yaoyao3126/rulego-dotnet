@@ -159,6 +159,7 @@ export function generateFormFields(configFields) {
     if (field.component && field.component.type === 'select') {
       fieldItem.component = 'select';
       fieldItem.componentProps.options = field.component.options || [];
+      fieldItem.componentProps.optionsFrom = field.component.optionsFrom;
       fieldItem.componentProps.allowCreate = field.component.allowCreate;
       fieldItem.componentProps.filterable = field.component.filterable;
       fieldItem.componentProps.multiple = field.component.multiple;

@@ -1,8 +1,9 @@
 <script lang="js" setup>
-import { nextTick, onMounted, onBeforeUnmount, ref } from 'vue';
+import { nextTick, onMounted, onBeforeUnmount, provide, ref } from 'vue';
 import { useResizeObserver, watchPausable } from '@vueuse/core';
 import { cloneDeep, isUndefined } from 'lodash-es';
 import { nanoid } from 'nanoid';
+import * as Api from '@src/api';
 import EventBus from '@src/utils/event-bus';
 import {
   isEndpointNode,
@@ -360,16 +361,48 @@ closeNodeFormBus.on(nodeFormCloseHandler);
 showNodeMenuBus.on(showNodeMenuHandler);
 
 /**
+ * 画布当前内容对应的规则链
+ */
+function getRuleGoModel() {
+  return mapFlowDataModelToRuleGoModel(getData(), props.modelValue);
+}
+
+/**
  * 派发更新事件
  */
 function handleEmitUpdate() {
-  const logicFlowData = getData();
-  const ruleGoData = mapFlowDataModelToRuleGoModel(
-    logicFlowData,
-    props.modelValue,
-  );
-  emit('update:modelValue', ruleGoData);
+  emit('update:modelValue', getRuleGoModel());
 }
+
+function toOption({ id, name }) {
+  return { value: id, label: name || id };
+}
+
+/**
+ * 表单下拉框的动态选项，键名对应 node-component-data.js 的 optionsFrom
+ */
+provide('optionLoaders', {
+  // 当前规则链的其他节点
+  otherNodes: () =>
+    getRuleGoModel()
+      .metadata.nodes.filter(
+        (item) =>
+          item.id !== selectedNodeModel.value?.id && item.type !== 'comment',
+      )
+      .map(toOption),
+  // 其他规则链。界面创建的都是根规则链，所以不按 root 过滤
+  chains: async () => {
+    const { items } = await Api.getRules({
+      page: 1,
+      size: 500,
+      disabled: false,
+    });
+    return items
+      .map((item) => item.ruleChain)
+      .filter((item) => item.id !== props.modelValue?.ruleChain?.id)
+      .map(toOption);
+  },
+});
 
 useResizeObserver(containerRef, (entries) => {
   const entry = entries[0];

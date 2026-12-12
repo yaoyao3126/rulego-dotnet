@@ -1,19 +1,5 @@
-// 获取当前规则链可以选择的节点，排除当前节点
-function loadSelectNodes(lf, currentNodeModel, field, query) {
-  let options = [];
-  try {
-    let ruleChainDSL = lf.getGraphData();
-    ruleChainDSL?.metadata?.nodes.forEach((item) => {
-      if (item.id && item.id !== currentNodeModel.id) {
-        options.push({ value: item.id, label: item.name });
-      }
-    });
-  } catch (e) {
-  } finally {
-    field.component.options = options;
-  }
-  return options;
-}
+// optionsFrom of a select field names the loader in app-design.vue that supplies its options. A name, not a function:
+// LogicFlow copies node properties through JSON, which drops functions.
 
 export const locales = {
   category: {
@@ -868,7 +854,7 @@ export const locales = {
             filterable: true,
             allowCreate: false,
             multiple: false,
-            loadData: loadSelectNodes,
+            optionsFrom: 'otherNodes',
           },
         },
         mode: {
@@ -1532,30 +1518,7 @@ export const locales = {
             filterable: true,
             allowCreate: true,
             multiple: false,
-            loadData: async function (lf, currentNodeModel, field, query) {
-              if (!query) {
-                let options = [];
-                try {
-                  const { data } = await getWorkflowList(
-                    false,
-                    '',
-                    1,
-                    500,
-                    false,
-                  );
-                  // let data=  await fetch(   lf.getEditorSetting()?.url+'/api/v1/rules?root=false').then(response => response.json())
-                  data?.items.forEach((item) => {
-                    options.push({
-                      value: item.ruleChain.id,
-                      label: item.ruleChain.name,
-                    });
-                  });
-                } catch (e) {
-                } finally {
-                  field.component.options = options;
-                }
-              }
-            },
+            optionsFrom: 'chains',
           },
         },
         extend: {
@@ -1584,7 +1547,7 @@ export const locales = {
             filterable: true,
             allowCreate: true,
             multiple: false,
-            loadData: loadSelectNodes,
+            optionsFrom: 'otherNodes',
           },
         },
       },
@@ -1605,7 +1568,7 @@ export const locales = {
             filterable: true,
             allowCreate: false,
             multiple: true,
-            loadData: loadSelectNodes,
+            optionsFrom: 'otherNodes',
           },
         },
         timeout: {
@@ -1634,7 +1597,7 @@ export const locales = {
             filterable: true,
             allowCreate: false,
             multiple: true,
-            loadData: loadSelectNodes,
+            optionsFrom: 'otherNodes',
           },
         },
         timeout: {

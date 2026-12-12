@@ -170,6 +170,17 @@ traversal; an empty chain id no longer deletes all run logs; the UI no longer po
 Kept from upstream: `require_auth = false` by default, so an anonymous caller acts as `default_username`. The server
 warns at start when that is combined with a non-loopback address. Set `require_auth = true` before exposing it.
 
+## UI: bug fixes relative to rulego-server
+- A select field in the node form only falls back to its first option when it has no value. Upstream replaced any value
+  that is not one of the options (a typed-in model or address, `${global.x}`, a sub-chain id, the list of a multiple
+  select); the next edit of that node then saved the loss.
+- The test panel waits for `execute` without a time limit. Upstream gave up after 5 s, which made the server cancel the
+  chain. It also reports a request that got no response, or a body that is not JSON, instead of failing on the missing one.
+- The lists of nodes (`groupAction`, `groupFilter`, `for`, `ref`) and of sub-chains (`flow`) to choose from are filled.
+  Upstream's `loadData` functions were never called and could not have been: LogicFlow copies node properties through
+  JSON. A field now names its loader (`optionsFrom`, loaders in `app-design.vue`). The sub-chain list has every enabled
+  chain but the open one, not only `root: false` ones, because this UI creates every chain as a root chain.
+
 ## Build and test
     export RULEGO_ARTIFACTS=$HOME/rulego-artifacts DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
     dotnet build dotnet/RuleGo.slnx
