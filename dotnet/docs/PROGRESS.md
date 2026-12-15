@@ -5,8 +5,8 @@ The table was measured on 2026-12-12 unless a row gives another date.
 
 | Suite | Result |
 |---|---|
-| `RuleGo.Tests` (Linux, Debian 13) | 1642 tests: 1639 pass, 3 skipped (MySQL ×2 need `RULEGO_TEST_MYSQL`, PostgreSQL needs `RULEGO_TEST_PG`) |
-| `RuleGo.Tests` MySQL cases (Linux) | 2026-12-06: both pass against a local MySQL 8 server with `RULEGO_TEST_MYSQL=root:…@tcp(127.0.1.1:3306)/test` |
+| `RuleGo.Tests` (Linux, Debian 13) | 2026-12-15, with MySQL running: 1642 tests: 1641 pass, 1 skipped (PostgreSQL needs `RULEGO_TEST_PG`; none installed here) |
+| `RuleGo.Tests` MySQL cases (Linux) | 2026-12-15: both pass against a local MySQL 8.4.3 server with `RULEGO_TEST_MYSQL=root:…@tcp(127.0.1.1:3306)/test` |
 | `RuleGo.Server.Tests` (Linux) | 21 passed |
 | `RuleGo.Tests` (Windows 11) | 2026-12-06, not rerun since the suite grew: 485 tests: 480 pass, 5 skipped (MySQL ×2, PostgreSQL: no DSN set; sshd and the `ls`/`sleep` exec test are Linux only and pass there) |
 | `RuleGo.Server.Tests` (Windows 11) | 2026-12-06: 18 passed |
