@@ -1,0 +1,121 @@
+{
+  "ruleChain": {
+    "id": "ai_intent_demo",
+    "name": "AI demo 2 - intent routing",
+    "root": true,
+    "debugMode": true,
+    "additionalInfo": {
+      "description": "AI demo"
+    }
+  },
+  "metadata": {
+    "firstNodeIndex": 0,
+    "nodes": [
+      {
+        "id": "intent",
+        "type": "ai/intent",
+        "name": "意图识别",
+        "configuration": {
+          "url": "${global.llmUrl}",
+          "key": "${global.llmKey}",
+          "model": "${global.llmModel}",
+          "input": "${msg.question}",
+          "intents": [
+            {
+              "name": "weather",
+              "description": "询问天气、气温、下雨等"
+            },
+            {
+              "name": "translate",
+              "description": "要求翻译一段文字"
+            },
+            {
+              "name": "order",
+              "description": "查询订单、物流、退款"
+            }
+          ],
+          "defaultIntent": "other"
+        },
+        "debugMode": true,
+        "additionalInfo": {
+          "layoutX": 280,
+          "layoutY": 200
+        }
+      },
+      {
+        "id": "weather",
+        "type": "jsTransform",
+        "name": "天气分支",
+        "configuration": {
+          "jsScript": "msg.route='weather branch'; return {'msg':msg,'metadata':metadata,'msgType':msgType};"
+        },
+        "debugMode": true,
+        "additionalInfo": {
+          "layoutX": 620,
+          "layoutY": 80
+        }
+      },
+      {
+        "id": "translate",
+        "type": "jsTransform",
+        "name": "翻译分支",
+        "configuration": {
+          "jsScript": "msg.route='translate branch'; return {'msg':msg,'metadata':metadata,'msgType':msgType};"
+        },
+        "debugMode": true,
+        "additionalInfo": {
+          "layoutX": 620,
+          "layoutY": 200
+        }
+      },
+      {
+        "id": "order",
+        "type": "jsTransform",
+        "name": "订单分支",
+        "configuration": {
+          "jsScript": "msg.route='order branch'; return {'msg':msg,'metadata':metadata,'msgType':msgType};"
+        },
+        "debugMode": true,
+        "additionalInfo": {
+          "layoutX": 620,
+          "layoutY": 320
+        }
+      },
+      {
+        "id": "other",
+        "type": "jsTransform",
+        "name": "其他",
+        "configuration": {
+          "jsScript": "msg.route='default branch'; return {'msg':msg,'metadata':metadata,'msgType':msgType};"
+        },
+        "debugMode": true,
+        "additionalInfo": {
+          "layoutX": 620,
+          "layoutY": 440
+        }
+      }
+    ],
+    "connections": [
+      {
+        "fromId": "intent",
+        "toId": "weather",
+        "type": "weather"
+      },
+      {
+        "fromId": "intent",
+        "toId": "translate",
+        "type": "translate"
+      },
+      {
+        "fromId": "intent",
+        "toId": "order",
+        "type": "order"
+      },
+      {
+        "fromId": "intent",
+        "toId": "other",
+        "type": "Default"
+      }
+    ]
+  }
+}

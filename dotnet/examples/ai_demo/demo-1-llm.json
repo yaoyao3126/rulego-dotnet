@@ -1,0 +1,43 @@
+{
+  "ruleChain": {
+    "id": "ai_llm_demo",
+    "name": "AI demo 1 - text generation",
+    "root": true,
+    "debugMode": true,
+    "additionalInfo": {
+      "description": "AI demo"
+    }
+  },
+  "metadata": {
+    "firstNodeIndex": 0,
+    "nodes": [
+      {
+        "id": "llm",
+        "type": "ai/llm",
+        "name": "AI文本生成",
+        "configuration": {
+          "url": "${global.llmUrl}",
+          "key": "${global.llmKey}",
+          "model": "${global.llmModel}",
+          "systemPrompt": "你是一个简洁的助手，用一两句话回答。",
+          "messages": [
+            {
+              "role": "user",
+              "content": "${msg.question}"
+            }
+          ],
+          "params": {
+            "temperature": 0.3,
+            "maxTokens": 300
+          }
+        },
+        "debugMode": true,
+        "additionalInfo": {
+          "layoutX": 280,
+          "layoutY": 200
+        }
+      }
+    ],
+    "connections": []
+  }
+}

@@ -34,6 +34,7 @@ finished. Server examples stop on Ctrl+C or SIGTERM.
 | `mqtt_endpoint_example` | a chain DSL that embeds an MQTT endpoint; `client/` publishes JSON and binary data | MQTT broker on 127.0.0.1:1883 |
 | `net_endpoint_example` | a chain DSL that embeds a TCP endpoint with packet splitting; `client/` sends binary commands | |
 | `plugin` | loading components from a separately built assembly | `dotnet build my_plugin -o plugin` first |
+| `ai_demo` | chain files, not a program: text generation, intent routing and a browser agent, loaded into the server (see its README) | the server built with `-p:WithAi=true`, an OpenAI-compatible API key; Chromium for the agent |
 
 For the HTTP examples, send JSON with `Content-Type: application/json`; anything else arrives as TEXT, as in Go:
 

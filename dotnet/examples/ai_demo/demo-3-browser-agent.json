@@ -1,0 +1,49 @@
+{
+  "ruleChain": {
+    "id": "ai_browser_agent_demo",
+    "name": "AI demo 3 - browser agent",
+    "root": true,
+    "debugMode": true,
+    "additionalInfo": {
+      "description": "AI demo"
+    }
+  },
+  "metadata": {
+    "firstNodeIndex": 0,
+    "nodes": [
+      {
+        "id": "agent",
+        "type": "ai/agent",
+        "name": "浏览器智能体",
+        "configuration": {
+          "url": "${global.llmUrl}",
+          "key": "${global.llmKey}",
+          "model": "${global.llmModel}",
+          "systemPrompt": "你是一个能使用浏览器的助手。需要网页信息时调用 browser_use 工具：先 go_to_url，再 extract_content。最后用中文简要回答。",
+          "maxStep": 8,
+          "tools": [
+            {
+              "type": "builtin",
+              "name": "browser_use",
+              "config": {
+                "headless": true,
+                "timeout": 30,
+                "chromiumFlags": {
+                  "password-store": "basic",
+                  "no-sandbox": true,
+                  "disable-gpu": true
+                }
+              }
+            }
+          ]
+        },
+        "debugMode": true,
+        "additionalInfo": {
+          "layoutX": 280,
+          "layoutY": 200
+        }
+      }
+    ],
+    "connections": []
+  }
+}
