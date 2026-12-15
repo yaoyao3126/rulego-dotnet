@@ -24,6 +24,7 @@ finished. Server examples stop on Ctrl+C or SIGTERM.
 | `node_config` | global properties, C# and JS user-defined functions, `${global.x}` and `${postUrl}` | |
 | `call_rest_service`, `temperature_alarm` | `restApiCall` with Success/Failure branches | an HTTP service at the URL in the DSL |
 | `db_client` | insert, query, update and delete with `dbClient` | MySQL with a `test.users (id, name, age)` table |
+| `db_mysql_postgres` | one chain run as two engines, MySQL and PostgreSQL, with a web page on 127.0.0.1:9090 to add, list, update and delete rows in both side by side | MySQL and/or PostgreSQL, their DSNs in `MYSQL_DSN` and `PG_DSN` |
 | `ssh_node` | remote commands with `ssh` | an SSH host; edit host and credentials |
 | `net_node` | sending to a TCP server with `net` | a TCP listener on 127.0.0.1:8888 |
 | `mqtt_client` | publishing with `mqttClient`, then reloading to another broker | MQTT broker on 127.0.0.1:1883 (and 1885 for the second half) |
