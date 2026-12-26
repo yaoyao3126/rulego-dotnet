@@ -8,28 +8,39 @@ public static class AgentInputs
 {
     /// <summary>
     /// A JSON body with "messages" gives the conversation (images handled per message), else the preset messages rendered against the
-    /// message, else the body as one user message. The system prompt is put first unless a system message is already there.
+    /// message, else the body as one user message. The node's own images are added to the last user message. The system prompt is put
+    /// first unless a system message is already there.
     /// </summary>
     public static List<LlmMessage> FromRuleMsg(IRuleContext ctx, RuleMsg msg, Template? systemPrompt, string systemPromptRaw,
-        IReadOnlyList<(string Role, Template Content)> presets, string model, string agentId, ILogger? logger)
+        IReadOnlyList<(string Role, Template Content)> presets, IReadOnlyList<Template> presetImages, string model, string agentId, ILogger? logger)
     {
-        var vision = ModelCapabilities.SupportsVision(model);
         var data = msg.GetData();
         var env = ctx.GetEnv(msg, true);
-        logger?.Debug($"[ConvertRuleMsgToAgentInput] modelName={model}, supportsVision={vision}, dataType={msg.DataType}");
+        logger?.Debug($"[ConvertRuleMsgToAgentInput] modelName={model}, dataType={msg.DataType}");
         var messages = new List<LlmMessage>();
-        if (msg.DataType == DataTypes.Json) ParseChatMessages(data, vision, agentId, messages, logger);
+        if (msg.DataType == DataTypes.Json) ParseChatMessages(data, agentId, messages, logger);
         if (messages.Count == 0)
         {
             if (presets.Count > 0) messages.AddRange(presets.Select(p => new LlmMessage { Role = p.Role, Content = p.Content.ExecuteAsString(env) }));
             else messages.Add(LlmMessage.User(data));
         }
+        AddPresetImages(messages, [.. presetImages.Select(t => t.ExecuteAsString(env)).Where(i => i.Length > 0)], logger);
         if (systemPromptRaw.Length > 0 && !messages.Any(m => m.Role == Roles.System))
             messages.Insert(0, LlmMessage.System(systemPrompt is { HasVar: true } t ? t.ExecuteAsString(env) : systemPromptRaw));
         return messages;
     }
 
-    private static void ParseChatMessages(string data, bool vision, string agentId, List<LlmMessage> output, ILogger? logger)
+    /// <summary>Adds the images after the last user message's text and own images; without a user message they are ignored.</summary>
+    private static void AddPresetImages(List<LlmMessage> messages, List<string> images, ILogger? logger)
+    {
+        if (messages.LastOrDefault(m => m.Role == Roles.User) is not { } last || ImageParts(images, logger) is not { Count: > 0 } parts) return;
+        if (last.Parts is not { Count: > 0 }) last.Parts = last.Content.Length > 0 ? [LlmPart.OfText(last.Content)] : [];
+        last.Content = "";
+        last.Parts.AddRange(parts);
+        logger?.Debug($"[ConvertRuleMsgToAgentInput] appended {parts.Count} preset image(s) to last user message");
+    }
+
+    private static void ParseChatMessages(string data, string agentId, List<LlmMessage> output, ILogger? logger)
     {
         MultiTurnChatRequest req;
         try { req = GoJson.Deserialize<MultiTurnChatRequest>(data); }
@@ -38,17 +49,23 @@ public static class AgentInputs
             logger?.Warn($"[ConvertRuleMsgToAgentInput] failed to unmarshal chat request: {e.Message}");
             return;
         }
-        foreach (var m in req.Messages ?? []) if (Convert(m, vision, agentId, logger) is { } lm) output.Add(lm);
+        foreach (var m in req.Messages ?? []) if (Convert(m, agentId, logger) is { } lm) output.Add(lm);
     }
 
-    internal static LlmMessage? Convert(ChatMessage m, bool vision, string agentId, ILogger? logger)
+    /// <summary>
+    /// Images always go to the model. One that cannot read them answers with an error, which is easier to trace than an image that was
+    /// left out because of the model's name.
+    /// </summary>
+    internal static LlmMessage? Convert(ChatMessage m, string agentId, ILogger? logger)
     {
         var images = m.AllImages();
         logger?.Debug($"[ConvertRuleMsgToAgentInput] message role={m.Role}, images count={images.Count}");
         var content = m.ContentAsString();
         if (images.Count == 0) return Build(m, content, null, null);
         var (finalContent, extra) = DescribeImages(images, content, agentId, logger);
-        return vision ? Build(m, "", extra, VisionParts(images, finalContent, logger)) : Build(m, finalContent, extra, null);
+        var parts = ImageParts(images, logger);
+        if (finalContent.Length > 0) parts.Add(LlmPart.OfText(finalContent));
+        return Build(m, "", extra, parts);
     }
 
     private static LlmMessage? Build(ChatMessage m, string content, Dictionary<string, object?>? extra, List<LlmPart>? parts)
@@ -105,7 +122,8 @@ public static class AgentInputs
         return (final, refs.Count > 0 ? new() { ["images"] = GoJson.Serialize(refs) } : null);
     }
 
-    internal static List<LlmPart> VisionParts(List<string> images, string text, ILogger? logger)
+    /// <summary>Data URLs as they are, local files as data URLs, links as links; an image that cannot be read is skipped with a warning.</summary>
+    private static List<LlmPart> ImageParts(List<string> images, ILogger? logger)
     {
         var parts = new List<LlmPart>();
         foreach (var img in images)
@@ -130,7 +148,6 @@ public static class AgentInputs
             }
             else parts.Add(LlmPart.OfImage(img, "auto"));
         }
-        if (text.Length > 0) parts.Add(LlmPart.OfText(text));
         return parts;
     }
 }

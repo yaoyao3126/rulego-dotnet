@@ -279,7 +279,7 @@ public sealed partial class SessionAspect(ISessionManager? manager, string defau
                         ? [.. tcs.Select(tc => new LlmToolCall(tc.Id, tc.Name, ObjectArgsOrEmpty(tc.Arguments)))] : null));
                     break;
                 case Roles.Tool:
-                    result.Add(LlmMessage.ToolResult(m.ToolCallId, m.Content));
+                    result.Add(LlmMessage.ToolResult(m.ToolCallId, ImageSink.WithoutMarkers(m.Content)));
                     break;
                 default:
                     if (m.Images is { Count: > 0 } imgs)

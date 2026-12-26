@@ -14,8 +14,6 @@ public sealed class ReactAgentConfiguration : LlmConfig
     [Field("Max Tool Output Length", "Truncate tool output beyond this length to prevent context overflow. Default 50000")] public int MaxToolOutputLength { get; set; }
     [Field("Stream Tool-call Check", "How to detect tool calls in streaming output (agents with tools only): empty=auto (no tools=firstContent, with tools=window), firstContent=decide on first text chunk, drain=consume whole stream first, window=keep watching 500ms after the first text chunk. Misrouted tool calls auto-switch the mode to drain and retry the turn")]
     public string StreamToolCallCheck { get; set; } = "";
-    /// <summary>Whether the model takes images; unset means decided by the model name.</summary>
-    [OmitEmpty] public bool? VisionModel { get; set; }
 }
 
 /// <summary>
@@ -29,9 +27,9 @@ public sealed class ReactAgentNode : NodeBase, IDesc
     private AgentAspectExecutor _executor = null!;
     private Template? _systemPrompt;
     private List<(string Role, Template Content)> _presets = [];
+    private List<Template> _images = [];
     private ILogger? _logger;
     private string _id = "", _name = "";
-    private bool _vision;
     private IRuleEnginePool? _pool;
 
     public ReactAgentConfiguration Config { get; } = new()
@@ -63,9 +61,8 @@ public sealed class ReactAgentNode : NodeBase, IDesc
         (_id, _name) = (self.Id, self.Name);
         _pool = NodeUtils.GetChainCtx(configuration)?.GetRuleEnginePool();
 
-        _vision = Config.VisionModel ?? ModelCapabilities.SupportsVision(Config.Model);
         AgentChatModel model;
-        try { model = AgentChatModel.Create(Config, Config.MaxRetries, _vision, _logger); }
+        try { model = AgentChatModel.Create(Config, Config.MaxRetries, _logger); }
         catch (RuleGoException e) { throw new RuleGoException($"failed to create chat model: {e.Message}", e); }
         _executor = new AgentAspectExecutor(_logger);
         List<AgentTool> tools;
@@ -94,6 +91,8 @@ public sealed class ReactAgentNode : NodeBase, IDesc
         catch (RuleGoException e) { throw new RuleGoException($"failed to create system prompt template: {e.Message}", e); }
         try { _presets = [.. (Config.Messages ?? []).Select(m => (m.Role, Template.Create(m.ContentAsString())))]; }
         catch (RuleGoException e) { throw new RuleGoException($"failed to create message template: {e.Message}", e); }
+        try { _images = [.. (Config.Images ?? []).Where(i => i.Length > 0).Select(i => Template.Create(i))]; }
+        catch (RuleGoException e) { throw new RuleGoException($"failed to create image template: {e.Message}", e); }
     }
 
     /// <summary>Appends the skill instruction and list to the first system message (or adds one), replacing an earlier list (Go BuildSkillModifier).</summary>
@@ -116,7 +115,7 @@ public sealed class ReactAgentNode : NodeBase, IDesc
 
     public override async ValueTask OnMsgAsync(IRuleContext ctx, RuleMsg msg)
     {
-        var messages = AgentInputs.FromRuleMsg(ctx, msg, _systemPrompt, Config.SystemPrompt, _presets, Config.Model, _id, _logger);
+        var messages = AgentInputs.FromRuleMsg(ctx, msg, _systemPrompt, Config.SystemPrompt, _presets, _images, Config.Model, _id, _logger);
         var runCtx = BuildRunContext(ctx);
         var chainId = ctx.RuleChain?.GetNodeId().Id is { Length: > 0 } cid ? cid : _name;
         runCtx = Emitters.OfOrRegistered(runCtx, ctx.RuleChain?.GetNodeId().Id ?? "") is { } em ? Emitters.With(runCtx, em) : runCtx;
@@ -130,7 +129,7 @@ public sealed class ReactAgentNode : NodeBase, IDesc
     {
         var c = AgentRunContext.WithRuleContext(ctx.Context, ctx);
         c = AgentRunContext.WithRuleConfig(c, ctx.Config);
-        if (_vision) c = ImageSink.With(c, new ImageSink());
+        c = ImageSink.With(c, new ImageSink());
         if (ToolDefaults.AllowDirs is { Count: > 0 } dirs) c = c.WithAllowDirs(dirs);
         if (ToolDefaults.AllowCrossDir) c = c.WithAllowCrossDir(true);
         c = AgentRunContext.WithStepCounter(c, new StrongBox<int>(0));

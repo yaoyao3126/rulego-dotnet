@@ -7,6 +7,7 @@ public sealed record ChatEndpoint(OpenAiClient Client, string Model = "", Settin
 /// Sends a request to the primary endpoint and, once its retries are used up, to each failover endpoint in turn.
 /// A failed endpoint is skipped for a cooldown that starts at the base (60s by default) and doubles per consecutive
 /// failure up to 10 minutes; a success resets it. A stream that has already delivered output is never switched.
+/// An endpoint whose model refuses the images a tool returned gets the request once more without them; that is no failure of the endpoint.
 /// </summary>
 public sealed class ChatRouter(TimeSpan baseCooldown)
 {
@@ -16,6 +17,8 @@ public sealed class ChatRouter(TimeSpan baseCooldown)
     private readonly TimeSpan _base = baseCooldown > TimeSpan.Zero ? baseCooldown : DefaultCooldown;
     /// <summary>The clock; tests replace it.</summary>
     public Func<DateTimeOffset> Now { get; set; } = () => DateTimeOffset.UtcNow;
+    public ImageRejections Rejections { get; init; } = ImageRejections.Default;
+    public ILogger? Logger { get; init; }
 
     public static TimeSpan Cooldown(int seconds) => seconds <= 0 ? DefaultCooldown : TimeSpan.FromSeconds(seconds);
 
@@ -65,16 +68,42 @@ public sealed class ChatRouter(TimeSpan baseCooldown)
         return req;
     }
 
+    /// <summary>
+    /// One endpoint's try. When its model refuses the request over tool images, sends it again without them and remembers the model if
+    /// that works; if it does not, the first error is the one to report.
+    /// </summary>
+    private async Task<T> TryAsync<T>(ChatEndpoint ep, ChatRequest request, Func<ChatRequest, Task<T>> send, Func<bool> delivered, CancellationToken ct)
+    {
+        var req = Apply(request, ep);
+        if (!req.HasToolImages) return await send(req).ConfigureAwait(false);
+        if (Rejections.Contains(req.Model))
+        {
+            Logger?.Debug($"[ChatRouter] model {req.Model} rejects images, tool images left out");
+            return await send(req.WithoutToolImages()).ConfigureAwait(false);
+        }
+        LlmException rejected;
+        try { return await send(req).ConfigureAwait(false); }
+        catch (LlmException e) when (e.RejectsContent) { rejected = e; }
+        Logger?.Warn($"[ChatRouter] model {req.Model} rejected tool images: {rejected.Message}, retrying without images");
+        T result;
+        try { result = await send(req.WithoutToolImages()).ConfigureAwait(false); }
+        catch (Exception) when (!delivered() && !ct.IsCancellationRequested) { throw rejected; }
+        Rejections.Add(req.Model);
+        Logger?.Warn($"[ChatRouter] model {req.Model} rejects images, no tool images for {ImageRejections.Ttl.TotalMinutes} minutes");
+        return result;
+    }
+
     public async Task<ChatResponse> CompleteAsync(IReadOnlyList<ChatEndpoint> eps, ChatRequest request, CancellationToken ct = default)
     {
-        if (eps.Count == 1) return await eps[0].Client.CompleteAsync(Apply(request, eps[0]), ct).ConfigureAwait(false);
+        Task<ChatResponse> Try(ChatEndpoint ep) => TryAsync(ep, request, r => ep.Client.CompleteAsync(r, ct), () => false, ct);
+        if (eps.Count == 1) return await Try(eps[0]).ConfigureAwait(false);
         Exception? last = null;
         foreach (var ep in eps)
         {
             if (IsOpen(ep.Client.BaseUrl)) continue;
             try
             {
-                var resp = await ep.Client.CompleteAsync(Apply(request, ep), ct).ConfigureAwait(false);
+                var resp = await Try(ep).ConfigureAwait(false);
                 Success(ep.Client.BaseUrl);
                 return resp;
             }
@@ -89,15 +118,17 @@ public sealed class ChatRouter(TimeSpan baseCooldown)
 
     public async Task<StreamResult> StreamAsync(IReadOnlyList<ChatEndpoint> eps, ChatRequest request, StreamHandler onDelta, StreamRetryPolicy? policy = null, CancellationToken ct = default)
     {
-        if (eps.Count == 1) return await eps[0].Client.StreamAsync(Apply(request, eps[0]), onDelta, policy, ct).ConfigureAwait(false);
+        var delivered = false;
+        ValueTask Deliver(StreamDelta d) { delivered = true; return onDelta(d); }
+        Task<StreamResult> Try(ChatEndpoint ep) => TryAsync(ep, request, r => ep.Client.StreamAsync(r, Deliver, policy, ct), () => delivered, ct);
+        if (eps.Count == 1) return await Try(eps[0]).ConfigureAwait(false);
         Exception? last = null;
         foreach (var ep in eps)
         {
             if (IsOpen(ep.Client.BaseUrl)) continue;
-            var delivered = false;
             try
             {
-                var result = await ep.Client.StreamAsync(Apply(request, ep), d => { delivered = true; return onDelta(d); }, policy, ct).ConfigureAwait(false);
+                var result = await Try(ep).ConfigureAwait(false);
                 Success(ep.Client.BaseUrl);
                 return result;
             }

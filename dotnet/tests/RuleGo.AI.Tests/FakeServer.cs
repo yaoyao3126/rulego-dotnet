@@ -50,14 +50,23 @@ internal static class FakeLlm
     public static Reply Call(string name, string args, string id = "call_1") => new("", [(id, name, args)]);
 
     /// <summary>Serves the replies in order (the last repeats); stream requests get SSE chunks.</summary>
-    public static Task<FakeServer> StartAsync(params Reply[] replies)
+    public static Task<FakeServer> StartAsync(params Reply[] replies) => StartAsync(null, replies);
+
+    /// <summary>As above, but a request that <paramref name="refuse"/> gives an error for gets that and uses up no reply.</summary>
+    public static Task<FakeServer> StartAsync(Func<JsonObject, (int Status, string Message)?>? refuse, params Reply[] replies)
     {
         var n = 0;
         return FakeServer.StartAsync(async (http, body) =>
         {
+            var req = JsonNode.Parse(body.Length > 0 ? body : "{}") as JsonObject ?? [];
+            if (refuse?.Invoke(req) is var (status, message))
+            {
+                http.Response.StatusCode = status;
+                await http.Response.WriteAsync(new JsonObject { ["error"] = new JsonObject { ["message"] = message } }.ToJsonString());
+                return;
+            }
             var i = Math.Min(Interlocked.Increment(ref n) - 1, replies.Length - 1);
             var reply = replies[i];
-            var req = JsonNode.Parse(body.Length > 0 ? body : "{}") as JsonObject ?? [];
             var usage = new JsonObject { ["prompt_tokens"] = reply.Prompt, ["completion_tokens"] = reply.Completion, ["total_tokens"] = reply.Prompt + reply.Completion };
             JsonArray Calls(bool delta) => new([.. (reply.Calls ?? []).Select((c, k) =>
             {

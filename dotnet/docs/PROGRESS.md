@@ -11,7 +11,7 @@ The table was measured on 2026-12-12 unless a row gives another date.
 | `RuleGo.Server.Tests` (Linux) | 2026-12-26: 21 passed |
 | `RuleGo.Tests` (Windows 11) | 2026-12-06, not rerun since the suite grew: 485 tests: 480 pass, 5 skipped (MySQL ×2, PostgreSQL: no DSN set; sshd and the `ls`/`sleep` exec test are Linux only and pass there) |
 | `RuleGo.Server.Tests` (Windows 11) | 2026-12-06: 18 passed |
-| `RuleGo.AI.Tests` (Linux) | 2026-12-26: 47 passed, including the browser tool against a real headless Chromium 156 |
+| `RuleGo.AI.Tests` (Linux) | 2026-12-26: 73 passed, including the browser tool against a real headless Chromium 156 |
 
 Go baseline on the same machine: root module 892 passed, 2 failed (TestDbClientNode needs MySQL/PostgreSQL;
 TestSkipFallbackAspect fails here), 2 skipped.
@@ -161,7 +161,8 @@ Network tests use real transports: sockets, Kestrel, an in-process MQTT broker, 
 - Go `fmt` hex and binary float forms (`%x`, `%b` of a float) and Go-syntax `%#v` are not supported in templates.
 
 ## AI module (`src/RuleGo.AI`, from rulego-components-ai)
-Ported feature for feature from github.com/rulego/rulego-components-ai. `AiComponents.Register()` registers everything:
+Ported feature for feature from github.com/rulego/rulego-components-ai. It follows upstream `main` at `b5b30ae` (2026-12-21),
+seven commits after v1.0.0. `AiComponents.Register()` registers everything:
 - nodes `ai/llm`, `ai/createImage`, `ai/intent`, `ai/localIntent`, `ai/jev`, `ai/jevFilter`, `ai/agent` (ReAct agent),
   `ai/mcpClient`;
 - tools `read`, `write`, `edit`, `glob`, `grep`, `bash`, `skill`, `mcp_tool`, `browser_use`, and rule chains as tools;
@@ -169,17 +170,33 @@ Ported feature for feature from github.com/rulego/rulego-components-ai. `AiCompo
 - the MCP client (streamable HTTP and stdio) and the `endpoint/mcpServer` endpoint (mcp-go's SSE transport);
 - the `openaiStreamingResponse` out processor.
 
+Brought over on 2026-12-26, on top of `ea05ea6`:
+
+| Upstream | Change | .NET |
+|---|---|---|
+| `420f431` | images in a user message always go to the model, whatever its name; `ai/agent` sends the images of its `images` setting with the last user message | `AgentInputs` |
+| `c09685a` | the `visionModel` setting is gone (**a chain that has it still loads, without effect**); a model that refuses a tool's image gets the request again without it and no tool images for 30 minutes | `ChatRouter`, `ImageRejections` |
+| `b5b30ae` | Go 1.26 and dependency versions; the changes in eino 0.9.24 touch nothing that was ported | nothing to port |
+
+A model that cannot read images now answers a user's image with its provider's error. Before, the image was left out without
+a word, also for models that can read it but whose name contains a text-only one (`glm-5v-turbo` contains `glm-5`).
+
 `RuleGo.AI.Tests` drives each part end to end against local fakes: an OpenAI-compatible server (chat, streaming,
 tool calls), an embeddings server, a System One server, streamable-HTTP and stdio MCP servers, an MCP client over SSE
 against the endpoint, and a real headless Chromium for `browser_use`.
 
-Traceability: the Go module's 704 `Test*` functions live in another repository, which `trace.py` does not walk, so
+Traceability: the Go module's 735 `Test*` functions live in another repository, which `trace.py` does not walk, so
 they are not in `coverage.json`, and no wildcard was added to stand in for them. The .NET tests cover behaviour, not each
 Go test one by one.
 
 Deliberate differences from the Go module:
 - Local and downloaded images go to the model as they are; Go scales them down to 1024px and re-encodes them, which
   needs an image codec .NET does not ship.
+- A refused tool image is handled per endpoint, as in Go's `agent/lite`: the same endpoint gets the request again, without a
+  failover or a cooldown, and the model that ran there is remembered. Go's `ai/agent` remembers none when a failover endpoint
+  has another model, because it cannot tell which one answered.
+- Tool results loaded from a session's history lose their `[图片引用:img-N]` lines. The numbers start again in every run, so in
+  Go an old line can show the model an image of the new run.
 - The doom-loop detector fingerprints tool calls with SHA-256 (Go: SHA-1); only equality is compared.
 - User-supplied regular expressions in edit and read search, and in grep when ripgrep is not installed, run on .NET
   `Regex` instead of Go RE2: RE2 patterns work, and backtracking constructs that RE2 rejects are accepted too.

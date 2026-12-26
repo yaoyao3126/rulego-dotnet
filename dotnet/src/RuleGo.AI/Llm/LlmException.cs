@@ -9,6 +9,9 @@ public class LlmException(string message, int status = 0, Exception? inner = nul
     /// <summary>Transport errors, timeouts, 429 and 5xx are worth retrying; other 4xx are not.</summary>
     public bool Retryable => Status == 0 || Status == (int)HttpStatusCode.TooManyRequests || Status >= 500;
 
+    /// <summary>A 4xx that may be about what was sent: not one about the key, the address, the rate or a timeout.</summary>
+    public bool RejectsContent => Status is >= 400 and < 500 and not (401 or 403 or 404 or 408 or 429);
+
     /// <summary>Whether an exception from a model call may succeed when repeated (Go agent.IsRetryableError).</summary>
     public static bool IsRetryable(Exception e) => e switch
     {

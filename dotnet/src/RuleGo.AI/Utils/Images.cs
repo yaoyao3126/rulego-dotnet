@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 namespace RuleGo.AI.Utils;
 
 /// <summary>
@@ -89,10 +90,13 @@ public static class Images
 
 /// <summary>
 /// Images a tool returned during one run, kept out of the tool's text: the text carries a "[图片引用:img-N]" marker line and the
-/// model wrapper puts the images back as a user message for a vision model (Go: utils/imgsink).
+/// model wrapper puts the images back as a user message (Go: utils/imgsink).
 /// </summary>
-public sealed class ImageSink
+public sealed partial class ImageSink
 {
+    [GeneratedRegex(@"^\[图片引用:(img-\d+)\]$", RegexOptions.Multiline)]
+    private static partial Regex MarkerLine();
+
     private static readonly ContextKey<ImageSink> Key = new("imgsink");
     private readonly Lock _lock = new();
     private readonly Dictionary<string, List<string>> _images = [];
@@ -117,4 +121,10 @@ public sealed class ImageSink
     {
         lock (_lock) return _images.TryGetValue(reference, out var l) ? [.. l] : null;
     }
+
+    public static bool HasMarker(string text) => MarkerLine().IsMatch(text);
+    /// <summary>The text with its marker lines emptied. A marker means nothing outside the run that wrote it.</summary>
+    public static string WithoutMarkers(string text) => MarkerLine().Replace(text, "");
+    /// <summary>The images the text's markers stand for; unknown references give none.</summary>
+    public List<string> ImagesIn(string text) => [.. MarkerLine().Matches(text).SelectMany(m => Resolve(m.Groups[1].Value) ?? [])];
 }

@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using RuleGo.AI.Llm;
 using RuleGo.AI.Settings;
 using RuleGo.AI.Utils;
@@ -32,9 +31,9 @@ public sealed record ModelReply(LlmMessage Message, LlmUsage Usage);
 /// <summary>
 /// The agent's chat model (Go CreateChatModel with its retry, failover, dynamic-model and tool-image wrappers): an OpenAI-compatible
 /// endpoint retried on transient errors, failover endpoints behind a circuit breaker, the session's model and extra fields applied per call,
-/// and, for a vision model, images that tools left in the run's <see cref="ImageSink"/> shown to the model after the tool result.
+/// and images that tools left in the run's <see cref="ImageSink"/> shown to the model after the tool result, unless it refuses images.
 /// </summary>
-public sealed partial class AgentChatModel
+public sealed class AgentChatModel
 {
     private readonly LlmConfig _cfg;
     private readonly List<ChatEndpoint> _endpoints;
@@ -42,23 +41,18 @@ public sealed partial class AgentChatModel
     private readonly StreamRetryPolicy _policy;
     private static readonly string[] ProxyVars = ["HTTPS_PROXY", "HTTP_PROXY", "https_proxy", "http_proxy"];
 
-    public bool Vision { get; }
     public string Model => _cfg.Model;
 
-    [GeneratedRegex(@"^\[图片引用:(img-\d+)\]$", RegexOptions.Multiline)]
-    private static partial Regex ToolImageMarker();
-
-    private AgentChatModel(LlmConfig cfg, List<ChatEndpoint> endpoints, bool vision)
+    private AgentChatModel(LlmConfig cfg, List<ChatEndpoint> endpoints, ILogger? logger)
     {
         _cfg = cfg;
         _endpoints = endpoints;
-        _router = new ChatRouter(ChatRouter.Cooldown(cfg.CircuitCooldownSec));
+        _router = new ChatRouter(ChatRouter.Cooldown(cfg.CircuitCooldownSec)) { Logger = logger };
         _policy = StreamRetryPolicy.For(cfg.StreamRetryMode);
-        Vision = vision;
     }
 
     /// <param name="maxRetries">Retries per endpoint; 0 means 3.</param>
-    public static AgentChatModel Create(LlmConfig cfg, int maxRetries, bool vision, ILogger? logger = null, HttpClient? http = null)
+    public static AgentChatModel Create(LlmConfig cfg, int maxRetries, ILogger? logger = null, HttpClient? http = null)
     {
         if (ProxyVars.Any(v => !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(v))))
             logger?.Warn("[CreateChatModel] 检测到 HTTP_PROXY/HTTPS_PROXY 环境变量，LLM 请求会走代理，可能导致 SSE 流被中断（Error in input stream）。如非必要请清除代理");
@@ -77,7 +71,7 @@ public sealed partial class AgentChatModel
         }
         if (endpoints.Count > 1 && !string.Equals(cfg.StreamRetryMode, StreamRetryModes.Full, StringComparison.OrdinalIgnoreCase))
             logger?.Warn("[FailoverChatModel] streamRetryMode=off: failover covers only connect/early-stream errors; mid-stream breaks pass through. Set streamRetryMode=full for mid-stream failover.");
-        return new AgentChatModel(cfg, endpoints, vision);
+        return new AgentChatModel(cfg, endpoints, logger);
     }
 
     /// <summary>Sampling parameters left at 0 take the defaults 0.7 / 0.9 / 0.5 / 0.5.</summary>
@@ -99,7 +93,7 @@ public sealed partial class AgentChatModel
         return new ChatRequest
         {
             Model = sessionModel.Length > 0 ? sessionModel : _cfg.Model,
-            Messages = TransformToolImages(ctx, messages),
+            Messages = ShowToolImages(ctx, messages),
             Tools = tools is { Count: > 0 } ? tools : null,
             Temperature = p.Temperature, TopP = p.TopP, FrequencyPenalty = p.FrequencyPenalty, PresencePenalty = p.PresencePenalty,
             MaxTokens = p.MaxTokens > 0 ? p.MaxTokens : null,
@@ -118,27 +112,26 @@ public sealed partial class AgentChatModel
         _router.StreamAsync(_endpoints, BuildRequest(ctx, messages, tools), onDelta, _policy, ctx.Token);
 
     /// <summary>
-    /// Removes "[图片引用:img-N]" marker lines; for a vision model with a sink, each tool message with markers is followed by a user
-    /// message holding those images (Go ToolImageModel).
+    /// Removes "[图片引用:img-N]" marker lines; each tool message whose markers stand for images is followed by a user message holding
+    /// them (Go ToolImageModel).
     /// </summary>
-    internal List<LlmMessage> TransformToolImages(Context ctx, List<LlmMessage> input)
+    internal static List<LlmMessage> ShowToolImages(Context ctx, List<LlmMessage> input)
     {
-        if (!input.Any(m => m.Content.Contains("[图片引用:", StringComparison.Ordinal))) return input;
+        if (!input.Exists(m => ImageSink.HasMarker(m.Content))) return input;
         var sink = ImageSink.Of(ctx);
-        var restore = Vision && sink is not null;
         var output = new List<LlmMessage>(input.Count + 1);
         foreach (var m in input)
         {
-            var refs = ToolImageMarker().Matches(m.Content);
-            if (refs.Count == 0) { output.Add(m); continue; }
+            if (!ImageSink.HasMarker(m.Content)) { output.Add(m); continue; }
             var clone = m.Clone();
-            clone.Content = ToolImageMarker().Replace(m.Content, "");
+            clone.Content = ImageSink.WithoutMarkers(m.Content);
             output.Add(clone);
-            if (!restore || m.Role != Roles.Tool) continue;
-            var parts = new List<LlmPart> { LlmPart.OfText("上一条工具结果附带了图片，请直接查看图片并结合图片内容回答") };
-            foreach (Match r in refs)
-                foreach (var url in sink!.Resolve(r.Groups[1].Value) ?? []) parts.Add(LlmPart.OfImage(url));
-            if (parts.Count > 1) output.Add(new LlmMessage { Role = Roles.User, Parts = parts });
+            if (m.Role != Roles.Tool || sink?.ImagesIn(m.Content) is not { Count: > 0 } images) continue;
+            output.Add(new LlmMessage
+            {
+                Role = Roles.User, ToolImages = true,
+                Parts = [LlmPart.OfText("上一条工具结果附带了图片，请直接查看图片并结合图片内容回答"), .. images.Select(u => LlmPart.OfImage(u))],
+            });
         }
         return output;
     }

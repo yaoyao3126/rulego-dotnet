@@ -14,6 +14,8 @@ public sealed class LlmMessage
     public string ReasoningContent { get; set; } = "";
     /// <summary>Side data that is not sent, such as the image references of a user message (Go schema.Message.Extra).</summary>
     public Dictionary<string, object?>? Extra { get; set; }
+    /// <summary>A message that only shows images a tool returned; left out for a model that refuses images. Not sent.</summary>
+    public bool ToolImages { get; set; }
 
     public static LlmMessage System(string content) => new() { Role = Roles.System, Content = content };
     public static LlmMessage User(string content) => new() { Role = Roles.User, Content = content };
@@ -24,7 +26,7 @@ public sealed class LlmMessage
     public LlmMessage Clone() => new()
     {
         Role = Role, Content = Content, Parts = Parts is null ? null : [.. Parts], ToolCalls = ToolCalls is null ? null : [.. ToolCalls],
-        ToolCallId = ToolCallId, ReasoningContent = ReasoningContent, Extra = Extra is null ? null : new(Extra),
+        ToolCallId = ToolCallId, ReasoningContent = ReasoningContent, Extra = Extra is null ? null : new(Extra), ToolImages = ToolImages,
     };
 
     /// <summary>The text: content, else the text parts joined by spaces.</summary>
@@ -86,6 +88,9 @@ public sealed class ChatRequest
         if (messages is not null) r.Messages = messages;
         return r;
     }
+
+    public bool HasToolImages => Messages.Exists(m => m.ToolImages);
+    public ChatRequest WithoutToolImages() => With("", [.. Messages.Where(m => !m.ToolImages)]);
 }
 
 public sealed record ChatChoice(LlmMessage Message, string FinishReason);
