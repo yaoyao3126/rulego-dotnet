@@ -1008,7 +1008,7 @@ public sealed class MqttTests : IAsyncLifetime
     [Fact]
     public async Task Client_PubSub_Wildcard_Unsubscribe_Reconnect()
     {
-        var c = await MqttClientWrapper.ConnectAsync(Conf(), TimeSpan.FromSeconds(4));
+        var c = await MqttClientWrapper.ConnectAsync(Conf(), TimeSpan.FromSeconds(4), TestContext.Current.CancellationToken);
         Assert.True(c.IsConnected);
         ConcurrentQueue<MqttMessage> got = new();
         await c.RegisterHandlerAsync("a/+/b", 1, m => { got.Enqueue(m); return Task.CompletedTask; });
@@ -1031,7 +1031,7 @@ public sealed class MqttTests : IAsyncLifetime
         Assert.Equal(2, got.Count);
         c.Dispose();
         Assert.StartsWith("rulego/", _clients.First());
-        await Assert.ThrowsAnyAsync<RuleGoException>(() => MqttClientWrapper.ConnectAsync(new() { Server = "127.0.0.1:1" }, TimeSpan.FromMilliseconds(500)));
+        await Assert.ThrowsAnyAsync<RuleGoException>(() => MqttClientWrapper.ConnectAsync(new() { Server = "127.0.0.1:1" }, TimeSpan.FromMilliseconds(500), TestContext.Current.CancellationToken));
         Assert.Equal(("h", 8883, true), MqttClientWrapper.ParseServer("ssl://h:8883"));
         Assert.Equal(("h", 1883, false), MqttClientWrapper.ParseServer("tcp://h"));
     }
@@ -1047,7 +1047,7 @@ public sealed class MqttTests : IAsyncLifetime
         ep.AddRouter(new Router().From("echo/+").To("chain:mqtt_echo").Process(Processors.Out.Get("responseToBody")!).End());
         await ep.StartAsync();
         Assert.Equal(NodeStatus.Connected, ep.ConnectionStatus().Status);
-        using var c = await MqttClientWrapper.ConnectAsync(Conf(), TimeSpan.FromSeconds(4));
+        using var c = await MqttClientWrapper.ConnectAsync(Conf(), TimeSpan.FromSeconds(4), TestContext.Current.CancellationToken);
         ConcurrentQueue<MqttMessage> replies = new();
         await c.RegisterHandlerAsync("out/#", 1, m => { replies.Enqueue(m); return Task.CompletedTask; });
         await c.PublishAsync("in/a", 1, """{"a":1}"""u8.ToArray());
@@ -1075,9 +1075,9 @@ public sealed class MqttTests : IAsyncLifetime
     {
         var conf = Conf();
         conf.ClientId = "test-publisher";
-        using var pub = await MqttClientWrapper.ConnectAsync(conf, TimeSpan.FromSeconds(4));
+        using var pub = await MqttClientWrapper.ConnectAsync(conf, TimeSpan.FromSeconds(4), TestContext.Current.CancellationToken);
         Assert.Contains("test-publisher", _clients);
-        using var sub = await MqttClientWrapper.ConnectAsync(Conf(), TimeSpan.FromSeconds(4));
+        using var sub = await MqttClientWrapper.ConnectAsync(Conf(), TimeSpan.FromSeconds(4), TestContext.Current.CancellationToken);
         ConcurrentQueue<MqttMessage> got = new();
         await sub.RegisterHandlerAsync("test/topic", 2, m => { got.Enqueue(m); return Task.CompletedTask; });
         foreach (byte qos in (byte[])[0, 1, 2]) await pub.PublishAsync("test/topic", qos, Encoding.UTF8.GetBytes($"qos-{qos}"));
@@ -1090,7 +1090,7 @@ public sealed class MqttTests : IAsyncLifetime
         Assert.Equal(large, got.Last().Payload);
 
         // Concurrent clients publishing, and handler (un)registration racing with deliveries.
-        var clients = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => MqttClientWrapper.ConnectAsync(Conf(), TimeSpan.FromSeconds(4))));
+        var clients = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => MqttClientWrapper.ConnectAsync(Conf(), TimeSpan.FromSeconds(4), TestContext.Current.CancellationToken)));
         await Task.WhenAll(clients.Select((c, i) => c.PublishAsync("test/topic", 1, Encoding.UTF8.GetBytes($"qos-c{i}"))).Concat(
             Enumerable.Range(0, 20).Select(i => sub.RegisterHandlerAsync($"other/{i}", 0, _ => Task.CompletedTask))));
         await T.Until(() => got.Count == 12);
@@ -1100,7 +1100,7 @@ public sealed class MqttTests : IAsyncLifetime
 
         // A broker that never answers fails within the timeout instead of hanging.
         var sw = System.Diagnostics.Stopwatch.StartNew();
-        await Assert.ThrowsAnyAsync<RuleGoException>(() => MqttClientWrapper.ConnectAsync(new() { Server = "127.0.0.1:1", ClientId = "test-ctx-abort" }, TimeSpan.FromMilliseconds(300)));
+        await Assert.ThrowsAnyAsync<RuleGoException>(() => MqttClientWrapper.ConnectAsync(new() { Server = "127.0.0.1:1", ClientId = "test-ctx-abort" }, TimeSpan.FromMilliseconds(300), TestContext.Current.CancellationToken));
         Assert.True(sw.Elapsed < TimeSpan.FromSeconds(5));
     }
 
@@ -1126,7 +1126,7 @@ public sealed class MqttTests : IAsyncLifetime
         await StartBroker();
         await T.Until(() => ep.ConnectionStatus().Status == NodeStatus.Connected, 15000);
 
-        using var c = await MqttClientWrapper.ConnectAsync(Conf(), TimeSpan.FromSeconds(4));
+        using var c = await MqttClientWrapper.ConnectAsync(Conf(), TimeSpan.FromSeconds(4), TestContext.Current.CancellationToken);
         for (var i = 0; i < 50 && Interlocked.Read(ref processed) == 0; i++) { await c.PublishAsync("device/1", 1, "x"u8.ToArray()); await Task.Delay(100, TestContext.Current.CancellationToken); }
         Assert.True(Interlocked.Read(ref processed) > 0); // resubscribed after the reconnect
         var flood = Task.Run(async () => { for (var i = 0; i < 200; i++) await c.PublishAsync("device/2", 0, "y"u8.ToArray()); }, TestContext.Current.CancellationToken);
@@ -1171,7 +1171,7 @@ public sealed class MqttTests : IAsyncLifetime
     [Fact]
     public async Task Node_PublishesTemplatedTopic_And_FailsWhenUnreachable()
     {
-        using var c = await MqttClientWrapper.ConnectAsync(Conf(), TimeSpan.FromSeconds(4));
+        using var c = await MqttClientWrapper.ConnectAsync(Conf(), TimeSpan.FromSeconds(4), TestContext.Current.CancellationToken);
         ConcurrentQueue<MqttMessage> got = new();
         await c.RegisterHandlerAsync("dev/#", 1, m => { got.Enqueue(m); return Task.CompletedTask; });
         var n = new MqttClientNode();

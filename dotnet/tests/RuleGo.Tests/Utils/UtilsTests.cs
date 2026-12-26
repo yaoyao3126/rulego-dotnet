@@ -649,12 +649,12 @@ public class UtilsTests
         File.WriteAllText(Path.Combine(dir, "c.pem"), cert.ExportCertificatePem());
         File.WriteAllText(Path.Combine(dir, "k.pem"), rsa.ExportPkcs8PrivateKeyPem());
         MqttConfiguration Cfg(string ca, string crt, string key) => new() { Server = "tls://127.0.0.1:1", CaFile = ca, CertFile = crt, CertKeyFile = key };
-        var bad = await Assert.ThrowsAnyAsync<RuleGoException>(() => MqttClientWrapper.ConnectAsync(Cfg(Path.Combine(dir, "none.pem"), "", ""), TimeSpan.FromSeconds(1)));
+        var bad = await Assert.ThrowsAnyAsync<RuleGoException>(() => MqttClientWrapper.ConnectAsync(Cfg(Path.Combine(dir, "none.pem"), "", ""), TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken));
         Assert.Contains("error loading mqtt certificate files", bad.Message);
-        bad = await Assert.ThrowsAnyAsync<RuleGoException>(() => MqttClientWrapper.ConnectAsync(Cfg("", Path.Combine(dir, "c.pem"), Path.Combine(dir, "none.pem")), TimeSpan.FromSeconds(1)));
+        bad = await Assert.ThrowsAnyAsync<RuleGoException>(() => MqttClientWrapper.ConnectAsync(Cfg("", Path.Combine(dir, "c.pem"), Path.Combine(dir, "none.pem")), TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken));
         Assert.Contains("error loading mqtt certificate files", bad.Message);
         // Valid files get as far as connecting (and fail there, since nothing listens on port 1).
-        var connect = await Assert.ThrowsAnyAsync<Exception>(() => MqttClientWrapper.ConnectAsync(Cfg(Path.Combine(dir, "ca.pem"), Path.Combine(dir, "c.pem"), Path.Combine(dir, "k.pem")), TimeSpan.FromSeconds(1)));
+        var connect = await Assert.ThrowsAnyAsync<Exception>(() => MqttClientWrapper.ConnectAsync(Cfg(Path.Combine(dir, "ca.pem"), Path.Combine(dir, "c.pem"), Path.Combine(dir, "k.pem")), TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken));
         Assert.DoesNotContain("certificate files", connect.Message);
         Assert.Equal(("127.0.0.1", 8883, true), MqttClientWrapper.ParseServer("ssl://127.0.0.1"));
         Assert.Equal(("broker", 1883, false), MqttClientWrapper.ParseServer("broker"));

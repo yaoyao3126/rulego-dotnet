@@ -96,10 +96,13 @@ public class RuleNodeCtx : ISharedNodeCtx
     public INodeCtx? GetNodeById(RuleNodeId nodeId) => null;
     public object? GetNode() => Current.Node;
 
-    public object? GetInstance() => Current.Node switch
+    public object? GetInstance() => Shared.GetInstance();
+    public ValueTask<object?> GetInstanceAsync() => Shared.GetInstanceAsync();
+
+    private ISharedNode Shared => Current.Node switch
     {
         null => throw new RuleGoException("node is nil"),
-        ISharedNode s => s.GetInstance(),
+        ISharedNode s => s,
         _ => throw new RuleGoException($"node {Current.Definition.Id} does not implement SharedNode"),
     };
 

@@ -266,10 +266,17 @@ public interface ICache
     Dict GetByPrefix(string prefix);
 }
 
-public interface ISharedNode : INode { object? GetInstance(); }
+public interface ISharedNode : INode
+{
+    object? GetInstance();
+    /// <summary>As <see cref="GetInstance"/>, without blocking while the instance is being opened. A node that connects asynchronously should implement it.</summary>
+    ValueTask<object?> GetInstanceAsync() => new(GetInstance());
+}
+
 public interface ISharedNodeCtx : INodeCtx
 {
     object? GetInstance();
+    ValueTask<object?> GetInstanceAsync() => new(GetInstance());
     object? GetNode();
 }
 
@@ -282,6 +289,7 @@ public interface INodePool : IResourceLookup
     ISharedNodeCtx AddNode(INode node);
     ISharedNodeCtx? Get(string id);
     object? GetInstance(string id);
+    ValueTask<object?> GetInstanceAsync(string id) => new(GetInstance(id));
     void Del(string id);
     void Stop();
     IReadOnlyList<ISharedNodeCtx> GetAll();

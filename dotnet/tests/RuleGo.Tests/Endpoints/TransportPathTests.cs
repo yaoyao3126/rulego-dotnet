@@ -277,7 +277,7 @@ public class TransportPathTests
         try
         {
             var conf = new MqttConfiguration { Server = $"ssl://127.0.0.1:{port}", Qos = 1, CaFile = Path.Combine(dir, "ca.pem"), CertFile = Path.Combine(dir, "c.pem"), CertKeyFile = Path.Combine(dir, "k.pem") };
-            var c = await MqttClientWrapper.ConnectAsync(conf, TimeSpan.FromSeconds(5));
+            var c = await MqttClientWrapper.ConnectAsync(conf, TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
             Assert.True(c.IsConnected);
             ConcurrentQueue<MqttMessage> got = new();
             await c.RegisterHandlerAsync("tls/#", 1, m => { got.Enqueue(m); return Task.CompletedTask; });
@@ -289,7 +289,7 @@ public class TransportPathTests
             // The same broker is refused when the CA file does not vouch for it.
             using var other = SelfSigned(out var otherPem, out _);
             File.WriteAllText(Path.Combine(dir, "other.pem"), otherPem);
-            await Assert.ThrowsAnyAsync<Exception>(() => MqttClientWrapper.ConnectAsync(new MqttConfiguration { Server = conf.Server, CaFile = Path.Combine(dir, "other.pem") }, TimeSpan.FromSeconds(3)));
+            await Assert.ThrowsAnyAsync<Exception>(() => MqttClientWrapper.ConnectAsync(new MqttConfiguration { Server = conf.Server, CaFile = Path.Combine(dir, "other.pem") }, TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken));
         }
         finally
         {

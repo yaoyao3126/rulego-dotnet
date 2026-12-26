@@ -141,6 +141,14 @@ public sealed partial class Database : IDisposable
         try { await c.OpenAsync(ct).ConfigureAwait(false); return c; } catch { await c.DisposeAsync().ConfigureAwait(false); throw; }
     }
 
+    /// <summary>Opens on the calling thread, so it finishes even when callers of the blocking GetInstance hold every pool thread.</summary>
+    public DbConnection Open()
+    {
+        if (_source is not null) return _source.OpenConnection();
+        var c = new SqliteConnection(_sqlite);
+        try { c.Open(); return c; } catch { c.Dispose(); throw; }
+    }
+
     public void Dispose() => _source?.Dispose();
 }
 
@@ -160,6 +168,7 @@ public sealed class DbClientNode : NodeBase, ISharedNode, IDesc, IConnectionStat
     public override INode New() => new DbClientNode();
     public string Desc => "Database client for SQL databases (MySQL, PostgreSQL, etc.). opType auto-detected or manual. params support ${metadata.key} and ${msg.key}. IN clause expands slices. Routes to Success/Failure";
     public object? GetInstance() => _shared.Get();
+    public async ValueTask<object?> GetInstanceAsync() => await _shared.GetAsync().ConfigureAwait(false);
     public StatusInfo ConnectionStatus() => _shared.ConnectionStatus();
     bool IBorrower.IsBorrower => _shared.IsBorrower;
     string IBorrower.RefTarget => Config.Dsn;
@@ -199,7 +208,7 @@ public sealed class DbClientNode : NodeBase, ISharedNode, IDesc, IConnectionStat
         var db = new Database(Config.DriverName, Config.Dsn, Config.PoolSize);
         try
         {
-            using var c = db.OpenAsync().GetAwaiter().GetResult();
+            using var c = db.Open();
             return db;
         }
         catch (Exception e) when (e is DbException or System.Net.Sockets.SocketException or InvalidOperationException)
@@ -285,7 +294,8 @@ public sealed class DbClientNode : NodeBase, ISharedNode, IDesc, IConnectionStat
             var op = OpTypeOf(sql);
             if (_sql.HasVar) Validator?.Validate(_rule, op, sql);
             var (text, values) = Expand(sql, _params.ConvertAll(p => p.Execute(env)));
-            await using var conn = await _shared.Get().OpenAsync(ctx.Context.Token).ConfigureAwait(false);
+            var db = await _shared.GetAsync().ConfigureAwait(false);
+            await using var conn = await db.OpenAsync(ctx.Context.Token).ConfigureAwait(false);
             await using var cmd = conn.CreateCommand();
             cmd.CommandText = text;
             for (var i = 0; i < values.Count; i++) cmd.Parameters.Add(Parameter(cmd, i, values[i]));

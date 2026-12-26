@@ -119,6 +119,7 @@ public sealed class SshNode : NodeBase, ISharedNode, IDesc, IConnectionStatus
     public override INode New() => new SshNode();
     public string Desc => "SSH remote command execution. Connects to remote host and executes shell commands. cmd supports ${metadata.key} and ${msg.key} substitution. Routes to Success/Failure";
     public object? GetInstance() => _shared.Get();
+    public async ValueTask<object?> GetInstanceAsync() => await _shared.GetAsync().ConfigureAwait(false);
     public StatusInfo ConnectionStatus() => _shared.ConnectionStatus();
 
     public override void Init(Config ruleConfig, Configuration configuration)
@@ -184,15 +185,22 @@ public sealed class SshNode : NodeBase, ISharedNode, IDesc, IConnectionStatus
     {
         RuleGoException? error;
         try { error = await RunAsync(ctx, msg).ConfigureAwait(false); }
-        catch (Exception e) when (IsSshFailure(e)) { error = Failed(e); }
+        catch (Exception e) when (IsSshFailure(e)) { error = Errors.From(e); }
         if (error is null) await ctx.TellSuccess(msg);
         else await ctx.TellFailure(msg, error);
     }
 
-    /// <summary>Runs the command; its stdout then stderr become the message text. Null when it exits 0.</summary>
     private async Task<RuleGoException?> RunAsync(IRuleContext ctx, RuleMsg msg)
     {
-        using var cmd = ConnectedClient().CreateCommand(_cmd.ExecuteAsString(_cmd.HasVar ? NodeUtils.GetEnvAndMetadata(ctx, msg) : null));
+        var client = await ConnectedClientAsync().ConfigureAwait(false);
+        try { return await RunAsync(client, ctx, msg).ConfigureAwait(false); }
+        catch (SshConnectionException e) { Drop(client, e); throw; }
+    }
+
+    /// <summary>Runs the command; its stdout then stderr become the message text. Null when it exits 0.</summary>
+    private async Task<RuleGoException?> RunAsync(SshClient client, IRuleContext ctx, RuleMsg msg)
+    {
+        using var cmd = client.CreateCommand(_cmd.ExecuteAsString(_cmd.HasVar ? NodeUtils.GetEnvAndMetadata(ctx, msg) : null));
         await cmd.ExecuteAsync(ctx.Context.Token).ConfigureAwait(false);
         msg.SetData(cmd.Result + cmd.Error);
         msg.DataType = DataTypes.Text;
@@ -200,26 +208,21 @@ public sealed class SshNode : NodeBase, ISharedNode, IDesc, IConnectionStatus
     }
 
     /// <summary>The shared client, reconnected first when the server has dropped it.</summary>
-    private SshClient ConnectedClient()
+    private async Task<SshClient> ConnectedClientAsync()
     {
-        var client = _shared.Get();
+        var client = await _shared.GetAsync().ConfigureAwait(false);
         if (client.IsConnected) return client;
-        _shared.Close();
-        return _shared.Get();
+        _shared.Discard(client);
+        return await _shared.GetAsync().ConfigureAwait(false);
     }
 
     private static bool IsSshFailure(Exception e) =>
         e is SshException or RuleGoException or OperationCanceledException or ObjectDisposedException or System.Net.Sockets.SocketException;
 
     /// <summary>A lost connection is dropped so the next message redials.</summary>
-    private RuleGoException Failed(Exception e)
+    private void Drop(SshClient client, SshConnectionException e)
     {
-        if (e is SshConnectionException)
-        {
-            _shared.Close();
-            _shared.SetStatus(NodeStatus.Reconnecting, e.Message);
-        }
-        return Errors.From(e);
+        if (_shared.Discard(client)) _shared.SetStatus(NodeStatus.Reconnecting, e.Message);
     }
 
     public override void Destroy() => _shared.Close();

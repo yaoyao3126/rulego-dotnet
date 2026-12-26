@@ -80,6 +80,161 @@ public class BaseUnitTests
         Assert.All(got, c => Assert.Same(got[0], c));
     }
 
+    /// <summary>A client that opens when the test says so. Each open is recorded with its token.</summary>
+    private sealed class Dialer
+    {
+        public readonly List<(TaskCompletionSource<Conn> Open, CancellationToken Dropped)> Dials = [];
+        public Task<Conn> Dial(CancellationToken ct)
+        {
+            var open = new TaskCompletionSource<Conn>();
+            Dials.Add((open, ct));
+            return open.Task;
+        }
+        public SharedNode<Conn> Node(IChainCtx? chain = null, string id = "n")
+        {
+            var s = new SharedNode<Conn>();
+            s.InitAsyncOpen(T.Config(c => c.Logger = null), "t", "srv", false, Dial, c => c.Closed = true);
+            if (chain is not null) s.BindChain(Bound(chain, id));
+            return s;
+        }
+    }
+
+    private static async Task<string> Failure(Task<Conn> waiting) => (await Assert.ThrowsAnyAsync<RuleGoException>(() => waiting)).Message;
+
+    [Fact]
+    public async Task GetAsync_WaitersHoldNoThread_AndShareOneOpen()
+    {
+        var d = new Dialer();
+        var s = d.Node();
+        // All on this one thread: a call that blocked would never come back.
+        var waiting = Enumerable.Range(0, 100).Select(_ => s.GetAsync().AsTask()).ToList();
+        Assert.All(waiting, w => Assert.False(w.IsCompleted));
+        Assert.False(s.Initialized);
+        var c = new Conn("a");
+        Assert.Single(d.Dials).Open.SetResult(c);
+        foreach (var w in waiting) Assert.Same(c, await w);
+        Assert.True(s.GetAsync().AsTask().IsCompletedSuccessfully);
+        Assert.Equal(NodeStatus.Connected, s.ConnectionStatus().Status);
+
+        // A failure reaches every waiter and starts the back-off.
+        d = new();
+        s = d.Node();
+        waiting = [.. Enumerable.Range(0, 3).Select(_ => s.GetAsync().AsTask())];
+        d.Dials[0].Open.SetException(new RuleGoException("refused"));
+        foreach (var w in waiting) Assert.Equal("refused", await Failure(w));
+        Assert.Equal("refused", await Failure(s.GetAsync().AsTask()));
+        Assert.Single(d.Dials);
+        Assert.Equal((NodeStatus.Reconnecting, "refused"), (s.ConnectionStatus().Status, s.ConnectionStatus().Message));
+    }
+
+    [Fact]
+    public async Task GetAsync_BorrowersOfAnOpeningNodeHoldNoThread()
+    {
+        var chain = Chain();
+        var d = new Dialer();
+        chain.ResourceRegistry.Register("src", d.Node());
+        var waiting = Enumerable.Range(0, 100).Select(_ => Borrower(chain, "src").GetAsync().AsTask()).ToList();
+        Assert.All(waiting, w => Assert.False(w.IsCompleted));
+        var c = new Conn("a");
+        Assert.Single(d.Dials).Open.SetResult(c);
+        foreach (var w in waiting) Assert.Same(c, await w);
+    }
+
+    [Fact]
+    public async Task Close_WhileOpening_FailsWaitersAtOnce_AndClosesTheLateClient()
+    {
+        var chain = Chain();
+        var d = new Dialer();
+        var s = d.Node(chain);
+        var waiting = s.GetAsync().AsTask();
+        s.Close();
+        Assert.Contains("closed while connecting", await Failure(waiting));
+        Assert.True(d.Dials[0].Dropped.IsCancellationRequested);
+        // The open succeeds all the same: nobody may get that client, and it must not leak.
+        var late = new Conn("late");
+        var again = s.GetAsync().AsTask();
+        d.Dials[0].Open.SetResult(late);
+        Assert.True(late.Closed);
+        Assert.False(s.Initialized || again.IsCompleted || chain.Resources.TryLookup("n", out _));
+        Assert.Equal(NodeStatus.Disconnected, s.ConnectionStatus().Status);
+        var c = new Conn("second");
+        d.Dials[1].Open.SetResult(c);
+        Assert.Same(c, await again);
+        Assert.True(chain.Resources.TryLookup("n", out _));
+
+        // A late failure neither changes the status nor starts the back-off.
+        d = new();
+        s = d.Node();
+        waiting = s.GetAsync().AsTask();
+        s.Close();
+        d.Dials[0].Open.SetException(new RuleGoException("cancelled"));
+        Assert.Contains("closed while connecting", await Failure(waiting));
+        Assert.Equal(NodeStatus.Disconnected, s.ConnectionStatus().Status);
+        Assert.False(s.GetAsync().AsTask().IsCompleted);
+        Assert.Equal(2, d.Dials.Count);
+    }
+
+    [Fact]
+    public async Task Refresh_WhileOpening_GivesWaitersTheNewClient()
+    {
+        var d = new Dialer();
+        var s = d.Node();
+        var waiting = s.GetAsync().AsTask();
+        var (fresh, late) = (new Conn("fresh"), new Conn("late"));
+        s.Refresh(fresh);
+        Assert.Same(fresh, await waiting);
+        Assert.True(d.Dials[0].Dropped.IsCancellationRequested);
+        d.Dials[0].Open.SetResult(late);
+        Assert.Same(fresh, s.Get());
+        Assert.True(late.Closed && !fresh.Closed);
+    }
+
+    [Fact]
+    public async Task Reopen_SharesOneOpen_ReplacesOnlyTheDeadClient_AndSkipsTheBackOff()
+    {
+        var chain = Chain();
+        var d = new Dialer();
+        var s = d.Node(chain);
+        var get = s.GetAsync().AsTask();
+        var (first, second) = (new Conn("first"), new Conn("second"));
+        d.Dials[0].Open.SetResult(first);
+        await get;
+
+        // A failed reopen keeps the dead client, so the next use tries again at once.
+        s.MarkLost(first);
+        var failing = s.ReopenAsync(first);
+        d.Dials[1].Open.SetException(new RuleGoException("still down"));
+        await Assert.ThrowsAnyAsync<RuleGoException>(() => failing);
+        Assert.Same(first, s.Get());
+        Assert.Equal((NodeStatus.Reconnecting, "connection lost"), (s.ConnectionStatus().Status, s.ConnectionStatus().Message));
+
+        var reopening = Enumerable.Range(0, 100).Select(_ => s.ReopenAsync(first)).ToList();
+        Assert.Equal(3, d.Dials.Count);
+        d.Dials[2].Open.SetResult(second);
+        foreach (var r in reopening) Assert.Same(second, await r);
+        Assert.True(first.Closed && !second.Closed);
+        Assert.Same(second, ((ConnHolder<Conn>)(chain.Resources.TryLookup("n", out var h) ? h : null)!).Value);
+
+        // Reports about the first client that come late leave its replacement alone.
+        Assert.Same(second, await s.ReopenAsync(first));
+        s.MarkLost(first);
+        Assert.False(s.Discard(first));
+        Assert.Equal((3, NodeStatus.Connected), (d.Dials.Count, s.ConnectionStatus().Status));
+        Assert.True(s.Discard(second));
+        Assert.True(second.Closed && !s.Initialized);
+        Assert.Equal(NodeStatus.Disconnected, s.ConnectionStatus().Status);
+
+        // After a failed first open, reopening does not wait for the back-off.
+        d = new();
+        s = d.Node();
+        get = s.GetAsync().AsTask();
+        d.Dials[0].Open.SetException(new RuleGoException("down"));
+        await Failure(get);
+        var now = s.ReopenAsync(null);
+        d.Dials[1].Open.SetResult(second);
+        Assert.Same(second, await now);
+    }
+
     /// <summary>Go TestSharedNodeConnectionStatusDelegation and TestConnHolderStatus.</summary>
     [Fact]
     public void BorrowerStatus_HolderThenPoolThenLocal()

@@ -94,10 +94,11 @@ public sealed class MqttClientWrapper : IDisposable
         return c > 0 && int.TryParse(server.AsSpan(c + 1), out var port) ? (server[..c].Trim('[', ']'), port, tls) : (server, tls ? 8883 : 1883, tls);
     }
 
-    public static async Task<MqttClientWrapper> ConnectAsync(MqttConfiguration config, TimeSpan timeout)
+    public static async Task<MqttClientWrapper> ConnectAsync(MqttConfiguration config, TimeSpan timeout, CancellationToken ct = default)
     {
         var w = new MqttClientWrapper(config);
-        using var cts = new CancellationTokenSource(timeout);
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(timeout);
         var delay = TimeSpan.FromSeconds(2);
         while (true)
         {

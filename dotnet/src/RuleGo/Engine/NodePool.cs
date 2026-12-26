@@ -18,7 +18,9 @@ public sealed class NodePool(Config? config = null) : INodePool
         public bool IsEndpoint => endpoint is not null;
         private IEndpoint? Inner => endpoint is IDynamicEndpoint d ? d.Target : endpoint;
         public ISharedNode? Shared => (endpoint is not null ? Inner : node?.Node) as ISharedNode;
-        public object? GetInstance() => (Shared ?? throw new RuleGoException("node is nil")).GetInstance();
+        private ISharedNode Existing => Shared ?? throw new RuleGoException("node is nil");
+        public object? GetInstance() => Existing.GetInstance();
+        public ValueTask<object?> GetInstanceAsync() => Existing.GetInstanceAsync();
         public object? GetNode() => (object?)endpoint ?? node?.Node;
         public string Type => Shared?.Type ?? "";
         public INode New() => Shared!.New();
@@ -128,7 +130,9 @@ public sealed class NodePool(Config? config = null) : INodePool
 
     private SharedCtx? Lookup(string id) => _entries.GetValueOrDefault(id) ?? _aliases.GetValueOrDefault(id);
     public ISharedNodeCtx? Get(string id) => Lookup(id);
-    public object? GetInstance(string id) => (Lookup(id) ?? throw new RuleGoException($"node resource not found id={id}")).GetInstance();
+    public object? GetInstance(string id) => Existing(id).GetInstance();
+    public ValueTask<object?> GetInstanceAsync(string id) => Existing(id).GetInstanceAsync();
+    private SharedCtx Existing(string id) => Lookup(id) ?? throw new RuleGoException($"node resource not found id={id}");
 
     public bool TryLookup(string id, out object? resource)
     {

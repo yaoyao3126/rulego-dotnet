@@ -60,12 +60,13 @@ public sealed class MqttEndpoint : EndpointBase, ISharedNode, IComponentDef, ICa
         Maps.Decode(configuration, Config);
         Logger = ruleConfig.Logger;
         // A broker that is down at deploy time must not fail the chain; Start retries.
-        _shared.Init(ruleConfig, Type, Config.Server, true, () => MqttClientWrapper.ConnectAsync(Config, TimeSpan.FromSeconds(4)).GetAwaiter().GetResult(), c => c.Dispose(), softFail: true);
+        _shared.InitAsyncOpen(ruleConfig, Type, Config.Server, true, ct => MqttClientWrapper.ConnectAsync(Config, TimeSpan.FromSeconds(4), ct), c => c.Dispose(), softFail: true);
         _shared.InitFailRetryInterval = TimeSpan.FromSeconds(1);
         _shared.BindChain(configuration, register: false);
     }
 
     public object? GetInstance() => _shared.Get();
+    public async ValueTask<object?> GetInstanceAsync() => await _shared.GetAsync().ConfigureAwait(false);
     public StatusInfo ConnectionStatus() => _shared.Instance is { } c ? c.IsConnected ? new(NodeStatus.Connected) : new(NodeStatus.Reconnecting, "connection lost") : _shared.ConnectionStatus();
 
     public override string AddRouter(Router router, params object?[] args)
@@ -85,7 +86,7 @@ public sealed class MqttEndpoint : EndpointBase, ISharedNode, IComponentDef, ICa
     public override async Task StartAsync()
     {
         if (_started) return;
-        var client = _shared.Get();
+        var client = await _shared.GetAsync().ConfigureAwait(false);
         foreach (var r in RouterStorage.Values) await Subscribe(client, r).ConfigureAwait(false);
         _started = true;
     }

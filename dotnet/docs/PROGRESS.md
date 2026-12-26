@@ -5,13 +5,13 @@ The table was measured on 2026-12-12 unless a row gives another date.
 
 | Suite | Result |
 |---|---|
-| `RuleGo.Tests` (Linux, Debian 13) | 2026-12-15, with MySQL and PostgreSQL running: 1642 tests, all pass, none skipped |
-| `RuleGo.Tests` MySQL cases (Linux) | 2026-12-15: both pass against a local MySQL 8.4.3 server with `RULEGO_TEST_MYSQL=root:…@tcp(127.0.1.1:3306)/test` |
-| `RuleGo.Tests` PostgreSQL case (Linux) | 2026-12-15: passes against a local PostgreSQL 17.12 server with `RULEGO_TEST_PG=postgres://postgres:…@127.0.0.1:5432/test?sslmode=disable` |
-| `RuleGo.Server.Tests` (Linux) | 21 passed |
+| `RuleGo.Tests` (Linux, Debian 13) | 2026-12-26, with MySQL and PostgreSQL running: 1735 tests, all pass, none skipped |
+| `RuleGo.Tests` MySQL cases (Linux) | 2026-12-26: both pass against a local MySQL 8.4.3 server with `RULEGO_TEST_MYSQL=root:…@tcp(127.0.1.1:3306)/test` |
+| `RuleGo.Tests` PostgreSQL case (Linux) | 2026-12-26: passes against a local PostgreSQL 17.12 server with `RULEGO_TEST_PG=postgres://postgres:…@127.0.0.1:5432/test?sslmode=disable` |
+| `RuleGo.Server.Tests` (Linux) | 2026-12-26: 21 passed |
 | `RuleGo.Tests` (Windows 11) | 2026-12-06, not rerun since the suite grew: 485 tests: 480 pass, 5 skipped (MySQL ×2, PostgreSQL: no DSN set; sshd and the `ls`/`sleep` exec test are Linux only and pass there) |
 | `RuleGo.Server.Tests` (Windows 11) | 2026-12-06: 18 passed |
-| `RuleGo.AI.Tests` (Linux) | 47 passed, including the browser tool against a real headless Chromium 156 |
+| `RuleGo.AI.Tests` (Linux) | 2026-12-26: 47 passed, including the browser tool against a real headless Chromium 156 |
 
 Go baseline on the same machine: root module 892 passed, 2 failed (TestDbClientNode needs MySQL/PostgreSQL;
 TestSkipFallbackAspect fails here), 2 skipped.
@@ -111,6 +111,15 @@ Network tests use real transports: sockets, Kestrel, an in-process MQTT broker, 
 - A ws or http endpoint published its inner connection under its own id, breaking `ref://` push to a ws endpoint.
 - Two chains sharing one HTTP server lost routes when their router ids were equal.
 - A response status set after the body overrode the first one.
+- Many messages at once stalled a node whose connection was not open yet (`net`, `ws`, `mqttClient`, `dbClient`): each held a
+  pool thread waiting for the connection, and the connect had none left to finish on. 200 messages to a new `net` or `ws` node
+  got no answer within 30 s. The same happened through `ref://`, and in `net` after the server dropped the connection, when
+  every message also dialled on its own. Messages now wait without a thread and share one connect (`SharedNode.GetAsync`,
+  `ReopenAsync`). A shared node of your own that connects asynchronously should use `SharedNode.InitAsyncOpen` and implement
+  `ISharedNode.GetInstanceAsync`; the blocking `GetInstance` is for code that is not on a message's path.
+- Destroying a node while it connects waited for the connect to end, up to its timeout. It now cancels it, and waiting
+  messages fail at once.
+- ssh: a command that lost its connection closed the current one, even if another message had already reopened it.
 - dbClient sent metadata values to PostgreSQL as typed text, so integer columns rejected them.
 - restApiCall picked up the machine's proxy variables without being asked to.
 - Windows: `exec` with shell built-ins, server log file locked against readers, a race between DynamicEndpoint destroy and

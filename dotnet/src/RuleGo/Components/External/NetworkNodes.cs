@@ -8,19 +8,23 @@ namespace RuleGo.Components.External;
 internal static class EndpointPush
 {
     /// <summary>Returns false when the reference is not addressable, so the caller may fall back to a plain connection.</summary>
-    public static bool Try(IRuleContext ctx, RuleMsg msg, TargetResolver resolver, INodePool? pool, string id, byte[] data, ILogger? logger)
+    public static async Task<bool> TryAsync(IRuleContext ctx, RuleMsg msg, TargetResolver resolver, INodePool? pool, string id, byte[] data, ILogger? logger)
     {
-        var target = resolver.Resolve(ctx, msg);
-        // An expression that resolves to nothing must not turn into a broadcast.
-        if (target.Length == 0 && !resolver.IsEmpty && resolver.Literal != "*") { ctx.TellFailure(msg, new RuleGoException($"target \"{resolver.Literal}\" resolved to empty")); return true; }
-        int sent, failed;
-        try { (sent, failed) = Addressing.SendToRefTarget(ctx, pool, id, target, data); }
+        try { await SendAsync(ctx, resolver, resolver.Resolve(ctx, msg), pool, id, data, logger).ConfigureAwait(false); }
         catch (RuleGoException e) when (Errors.Is(e, Addressing.NotTargetSender)) { return false; }
-        catch (RuleGoException e) { ctx.TellFailure(msg, e); return true; }
-        if (sent == 0) { ctx.TellFailure(msg, new RuleGoException($"ref://{id} delivered 0 targets")); return true; }
-        if (failed > 0) logger?.Error($"partial delivery: {failed}/{sent + failed} failed for target=\"{target}\"");
-        ctx.TellSuccess(msg);
+        catch (RuleGoException e) { await ctx.TellFailure(msg, e); return true; }
+        await ctx.TellSuccess(msg);
         return true;
+    }
+
+    /// <summary>Delivery to at least one session counts as sent.</summary>
+    private static async Task SendAsync(IRuleContext ctx, TargetResolver resolver, string target, INodePool? pool, string id, byte[] data, ILogger? logger)
+    {
+        // An expression that resolves to nothing must not turn into a broadcast.
+        if (target.Length == 0 && !resolver.IsEmpty && resolver.Literal != "*") throw new RuleGoException($"target \"{resolver.Literal}\" resolved to empty");
+        var (sent, failed) = await Addressing.SendToRefTargetAsync(ctx, pool, id, target, data).ConfigureAwait(false);
+        if (sent == 0) throw new RuleGoException($"ref://{id} delivered 0 targets");
+        if (failed > 0) logger?.Error($"partial delivery: {failed}/{sent + failed} failed for target=\"{target}\"");
     }
 }
 
@@ -40,13 +44,15 @@ public sealed class NetNode : NodeBase, ISharedNode, IDesc, IConnectionStatus, I
     private TargetResolver _target = new("");
     private Timer? _heartbeat;
     private Config _rule = new();
-    private volatile bool _closed, _lost;
+    private volatile bool _closed;
+    private volatile Socket? _lost;
 
     public NetNodeConfiguration Config { get; } = new() { Protocol = "tcp", ConnectTimeout = 60, HeartbeatInterval = 60 };
     public override string Type => "net";
     public override INode New() => new NetNode();
     public string Desc => "Network protocol communication (TCP, UDP, Unix sockets etc.) with heartbeat and auto-reconnection. Binary data sent raw, text/JSON appends newline. Routes to Success/Failure";
     public object? GetInstance() => _shared.Get();
+    public async ValueTask<object?> GetInstanceAsync() => await _shared.GetAsync().ConfigureAwait(false);
     public StatusInfo ConnectionStatus() => _shared.ConnectionStatus();
     bool IBorrower.IsBorrower => _shared.IsBorrower;
     string IBorrower.RefTarget => Config.Server;
@@ -59,19 +65,19 @@ public sealed class NetNode : NodeBase, ISharedNode, IDesc, IConnectionStatus, I
         if (Config.ConnectTimeout <= 0) Config.ConnectTimeout = 60;
         if (Config.HeartbeatInterval < 0) Config.HeartbeatInterval = 60;
         _target = new(Config.Target);
-        _shared.Init(ruleConfig, Type, Config.Server, ruleConfig.NodeClientInitNow, Connect, s => s.Dispose());
+        _shared.InitAsyncOpen(ruleConfig, Type, Config.Server, ruleConfig.NodeClientInitNow, DialAsync, s => s.Dispose());
         _shared.BindChain(configuration);
     }
 
-    private Socket Connect()
+    private async Task<Socket> DialAsync(CancellationToken ct)
     {
         try
         {
             var ep = NetEndpointBase.Resolve(Config.Protocol, Config.Server, listen: false);
             var s = NetEndpointBase.CreateSocket(Config.Protocol, ep);
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(Config.ConnectTimeout));
-            try { s.ConnectAsync(ep, cts.Token).AsTask().GetAwaiter().GetResult(); } catch { s.Dispose(); throw; }
-            _lost = false;
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(TimeSpan.FromSeconds(Config.ConnectTimeout));
+            try { await s.ConnectAsync(ep, cts.Token).ConfigureAwait(false); } catch { s.Dispose(); throw; }
             ScheduleHeartbeat(Config.HeartbeatInterval);
             return s;
         }
@@ -81,36 +87,32 @@ public sealed class NetNode : NodeBase, ISharedNode, IDesc, IConnectionStatus, I
     private void ScheduleHeartbeat(int seconds)
     {
         if (Config.HeartbeatInterval <= 0 || _closed) return;
-        _heartbeat ??= new Timer(_ => Ping());
+        _heartbeat ??= new Timer(_ => _ = PingAsync());
         try { _heartbeat.Change(TimeSpan.FromSeconds(seconds), Timeout.InfiniteTimeSpan); } catch (ObjectDisposedException) { }
     }
 
-    private void Ping()
+    private async Task PingAsync()
     {
         if (_closed || _shared.IsBorrower) return;
+        var s = _shared.Instance;
         try
         {
-            if (!_lost && _shared.Instance is { } s) { Write(s, "ping\n"u8.ToArray()); ScheduleHeartbeat(Config.HeartbeatInterval); return; }
+            if (s is not null && !ReferenceEquals(s, _lost)) { Write(s, "ping\n"u8.ToArray()); ScheduleHeartbeat(Config.HeartbeatInterval); return; }
         }
-        catch (SocketException e) { _rule.Logger?.Warn($"Ping failed: {e.Message}"); MarkLost(); }
-        Reconnect();
+        catch (Exception e) when (e is SocketException or ObjectDisposedException) { _rule.Logger?.Warn($"Ping failed: {e.Message}"); MarkLost(s!); }
+        await ReconnectAsync(s).ConfigureAwait(false);
     }
 
-    private void MarkLost() { _lost = true; _shared.SetStatus(NodeStatus.Reconnecting, "connection lost"); }
+    private void MarkLost(Socket s) { _lost = s; _shared.MarkLost(s); }
 
-    private bool Reconnect()
+    /// <summary>Replaces <paramref name="lost"/>; messages that fail together share one dial.</summary>
+    private async Task<bool> ReconnectAsync(Socket? lost)
     {
         if (_closed) return false;
-        var old = _shared.Instance;
-        try
-        {
-            var s = Connect();
-            if (_closed) { s.Dispose(); return false; }
-            _shared.Refresh(s);
-            old?.Dispose();
-            return true;
-        }
+        try { await _shared.ReopenAsync(lost).ConfigureAwait(false); }
         catch (RuleGoException) { ScheduleHeartbeat(5); return false; }
+        if (_closed) _shared.Close(); // destroyed just before the dial began, so Destroy had nothing to cancel
+        return !_closed;
     }
 
     private void Write(Socket s, byte[] data)
@@ -118,44 +120,48 @@ public sealed class NetNode : NodeBase, ISharedNode, IDesc, IConnectionStatus, I
         lock (_writeLock) for (var sent = 0; sent < data.Length;) sent += s.Send(data.AsSpan(sent));
     }
 
-    protected override void OnMsg(IRuleContext ctx, RuleMsg msg)
+    public override async ValueTask OnMsgAsync(IRuleContext ctx, RuleMsg msg)
     {
         var data = Frame(msg);
-        if (_shared.IsBorrower && EndpointPush.Try(ctx, msg, _target, _rule.NodePool, _shared.InstanceId, data, _rule.Logger)) return;
-        if (TrySend(data) is { } error) ctx.TellFailure(msg, error);
-        else ctx.TellSuccess(msg);
+        if (_shared.IsBorrower && await EndpointPush.TryAsync(ctx, msg, _target, _rule.NodePool, _shared.InstanceId, data, _rule.Logger).ConfigureAwait(false)) return;
+        if (await TrySendAsync(data).ConfigureAwait(false) is { } error) await ctx.TellFailure(msg, error);
+        else await ctx.TellSuccess(msg);
     }
 
     /// <summary>Binary goes as is; anything else is one line.</summary>
     private static byte[] Frame(RuleMsg msg) => msg.DataType == DataTypes.Binary ? msg.GetBytes() : [.. msg.GetBytes(), (byte)'\n'];
 
     /// <summary>Writes <paramref name="data"/>; null on success, else why it failed.</summary>
-    private RuleGoException? TrySend(byte[] data)
+    private async Task<RuleGoException?> TrySendAsync(byte[] data)
     {
         for (var attempt = 0; ; attempt++)
         {
-            try
-            {
-                SendOnce(data);
-                return null;
-            }
-            catch (Exception e) when (e is SocketException or ObjectDisposedException)
-            {
-                if (!_shared.IsBorrower) MarkLost();
-                if (!RetryAfterReconnect(attempt)) return new RuleGoException(e.Message, e);
-            }
+            Socket s;
+            try { s = await _shared.GetAsync().ConfigureAwait(false); }
             catch (RuleGoException e) { return e; }
+            if (WriteOrLose(s, data) is not { } error) return null;
+            if (attempt > 0 || !await RetryAfterReconnectAsync(s).ConfigureAwait(false)) return error;
         }
     }
 
-    private void SendOnce(byte[] data)
+    /// <summary>Null when written; else why not, with the connection marked as lost.</summary>
+    private RuleGoException? WriteOrLose(Socket s, byte[] data)
     {
-        Write(_shared.Get(), data);
-        if (!_shared.IsBorrower) ScheduleHeartbeat(Config.HeartbeatInterval);
+        try
+        {
+            Write(s, data);
+            if (!_shared.IsBorrower) ScheduleHeartbeat(Config.HeartbeatInterval);
+            return null;
+        }
+        catch (Exception e) when (e is SocketException or ObjectDisposedException)
+        {
+            if (!_shared.IsBorrower) MarkLost(s);
+            return new RuleGoException(e.Message, e);
+        }
     }
 
     /// <summary>One immediate reconnect hides a server restart from the chain; a borrower leaves reconnecting to the owner.</summary>
-    private bool RetryAfterReconnect(int attempt) => attempt == 0 && !_shared.IsBorrower && Reconnect();
+    private async Task<bool> RetryAfterReconnectAsync(Socket lost) => !_shared.IsBorrower && await ReconnectAsync(lost).ConfigureAwait(false);
 
     public override void Destroy()
     {
@@ -197,6 +203,7 @@ public sealed class WsNode : NodeBase, ISharedNode, IDesc, ICategory, IConnectio
     public string Category => "external";
     public string Desc => "WebSocket client: dial ws://server to send, or ref:// endpoint/ws to push by target (IP/deviceId/*). Routes to Success/Failure.";
     public object? GetInstance() => _shared.Get();
+    public async ValueTask<object?> GetInstanceAsync() => await _shared.GetAsync().ConfigureAwait(false);
     public StatusInfo ConnectionStatus() => _shared.ConnectionStatus();
     bool IBorrower.IsBorrower => _shared.IsBorrower;
     string IBorrower.RefTarget => Config.Server;
@@ -208,15 +215,16 @@ public sealed class WsNode : NodeBase, ISharedNode, IDesc, ICategory, IConnectio
         if (Config.MessageType.Length == 0) Config.MessageType = "text";
         if (Config.HeartbeatInterval < 0) Config.HeartbeatInterval = 60;
         _target = new(Config.Target);
-        _shared.Init(ruleConfig, Type, Config.Server, ruleConfig.NodeClientInitNow, () => DialAsync().GetAwaiter().GetResult(), c => c.Dispose());
+        _shared.InitAsyncOpen(ruleConfig, Type, Config.Server, ruleConfig.NodeClientInitNow, DialAsync, c => c.Dispose());
         _shared.BindChain(configuration);
     }
 
-    private async Task<Connection> DialAsync()
+    private async Task<Connection> DialAsync(CancellationToken ct)
     {
         var ws = new ClientWebSocket();
         Configure(ws.Options);
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(Config.ConnectTimeout > 0 ? Config.ConnectTimeout : 45));
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(TimeSpan.FromSeconds(Config.ConnectTimeout > 0 ? Config.ConnectTimeout : 45));
         try { await ws.ConnectAsync(new Uri(Config.Server), cts.Token).ConfigureAwait(false); }
         catch (Exception e) when (e is WebSocketException or OperationCanceledException or UriFormatException or ArgumentException or HttpRequestException)
         {
@@ -242,7 +250,8 @@ public sealed class WsNode : NodeBase, ISharedNode, IDesc, ICategory, IConnectio
     {
         try { while (await WsReader.ReadAsync(c.Socket, CancellationToken.None).ConfigureAwait(false) is not null) { } }
         catch (Exception e) when (WsReader.IsClosed(e)) { }
-        if (_closed || !ReferenceEquals(_shared.Instance, c)) return;
+        // No instance yet: the server hung up before the node had even installed the connection.
+        if (_closed || _shared.Instance is { } current && !ReferenceEquals(current, c)) return;
         _shared.SetStatus(NodeStatus.Reconnecting, "connection lost");
         c.Dispose();
         await ReconnectAsync().ConfigureAwait(false);
@@ -255,7 +264,7 @@ public sealed class WsNode : NodeBase, ISharedNode, IDesc, ICategory, IConnectio
         {
             try
             {
-                var fresh = await DialAsync().ConfigureAwait(false);
+                var fresh = await DialAsync(CancellationToken.None).ConfigureAwait(false);
                 if (_closed) { fresh.Dispose(); return; }
                 _shared.Refresh(fresh);
                 _rule.Logger?.Info($"ws reconnected to {Config.Server}");
@@ -267,7 +276,7 @@ public sealed class WsNode : NodeBase, ISharedNode, IDesc, ICategory, IConnectio
 
     public override async ValueTask OnMsgAsync(IRuleContext ctx, RuleMsg msg)
     {
-        if (_shared.IsBorrower && EndpointPush.Try(ctx, msg, _target, _rule.NodePool, _shared.InstanceId, msg.GetBytes(), _rule.Logger)) return;
+        if (_shared.IsBorrower && await EndpointPush.TryAsync(ctx, msg, _target, _rule.NodePool, _shared.InstanceId, msg.GetBytes(), _rule.Logger).ConfigureAwait(false)) return;
         if (await TrySendAsync(msg).ConfigureAwait(false) is { } error) await ctx.TellFailure(msg, error);
         else await ctx.TellSuccess(msg);
     }
@@ -278,15 +287,18 @@ public sealed class WsNode : NodeBase, ISharedNode, IDesc, ICategory, IConnectio
     /// <summary>Null on success. Without a heartbeat nothing else notices a dead connection, so a send error drops it.</summary>
     private async Task<RuleGoException?> TrySendAsync(RuleMsg msg)
     {
+        Connection c;
+        try { c = await _shared.GetAsync().ConfigureAwait(false); }
+        catch (RuleGoException e) { return e; }
         try
         {
-            await _shared.Get().Sender.SendAsync(msg.GetBytes(), FrameType(msg)).ConfigureAwait(false);
+            await c.Sender.SendAsync(msg.GetBytes(), FrameType(msg)).ConfigureAwait(false);
             return null;
         }
         catch (RuleGoException e) { return e; }
         catch (Exception e) when (WsReader.IsClosed(e) || e is InvalidOperationException)
         {
-            if (Config.HeartbeatInterval <= 0) _shared.Close();
+            if (Config.HeartbeatInterval <= 0) _shared.Discard(c);
             return new RuleGoException(e.Message, e);
         }
     }
@@ -318,6 +330,7 @@ public sealed class MqttClientNode : NodeBase, ISharedNode, IDesc, IConnectionSt
     public override INode New() => new MqttClientNode();
     public string Desc => "MQTT client for publishing messages to MQTT brokers. Topic supports ${metadata.key} and ${msg.key} substitution. QoS 0/1/2. Auto-reconnection. Routes to Success/Failure";
     public object? GetInstance() => _shared.Get();
+    public async ValueTask<object?> GetInstanceAsync() => await _shared.GetAsync().ConfigureAwait(false);
     public StatusInfo ConnectionStatus() => _shared.Instance is { } c ? c.IsConnected ? new(NodeStatus.Connected) : new(NodeStatus.Reconnecting, "connection lost") : _shared.ConnectionStatus();
     bool IBorrower.IsBorrower => _shared.IsBorrower;
     string IBorrower.RefTarget => Config.Server;
@@ -327,17 +340,17 @@ public sealed class MqttClientNode : NodeBase, ISharedNode, IDesc, IConnectionSt
         MqttConfiguration.NormalizeKeys(configuration);
         Maps.Decode(configuration, Config);
         _topic = Template.Create(Config.Topic);
-        _shared.Init(ruleConfig, Type, Config.Server, ruleConfig.NodeClientInitNow, () => MqttClientWrapper.ConnectAsync(new()
+        _shared.InitAsyncOpen(ruleConfig, Type, Config.Server, ruleConfig.NodeClientInitNow, ct => MqttClientWrapper.ConnectAsync(new()
         {
             Server = Config.Server, Username = Config.Username, Password = Config.Password, Qos = Config.Qos, CleanSession = Config.CleanSession, ClientId = Config.ClientId,
             CaFile = Config.CaFile, CertFile = Config.CertFile, CertKeyFile = Config.CertKeyFile, MaxReconnectInterval = TimeSpan.FromSeconds(Config.MaxReconnectInterval < 0 ? 60 : Config.MaxReconnectInterval),
-        }, TimeSpan.FromSeconds(10)).GetAwaiter().GetResult(), c => c.Dispose(), softFail: true);
+        }, TimeSpan.FromSeconds(10), ct), c => c.Dispose(), softFail: true);
         _shared.BindChain(configuration);
     }
 
     public override async ValueTask OnMsgAsync(IRuleContext ctx, RuleMsg msg)
     {
-        try { await _shared.Get().PublishAsync(_topic.ExecuteAsString(_topic.HasVar ? NodeUtils.GetEnvAndMetadata(ctx, msg) : null), Config.Qos, msg.GetBytes()).ConfigureAwait(false); }
+        try { await (await _shared.GetAsync().ConfigureAwait(false)).PublishAsync(_topic.ExecuteAsString(_topic.HasVar ? NodeUtils.GetEnvAndMetadata(ctx, msg) : null), Config.Qos, msg.GetBytes()).ConfigureAwait(false); }
         catch (RuleGoException e) { await ctx.TellFailure(msg, e); return; }
         await ctx.TellSuccess(msg);
     }
