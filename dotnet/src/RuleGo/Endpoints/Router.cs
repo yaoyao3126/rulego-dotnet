@@ -161,8 +161,7 @@ public sealed class ComponentExecutor(INode? component, Config config) : IExecut
     {
         if (_component is null || router.FromFlow?.ToFlow is not { } to || exchange.In.GetMsg() is not { } msg) return;
         var rc = new DefaultRuleContext(ctx, _config, null, null, null, _config.Pool, ChainExecutor.Callback(to, exchange), RuleEnginePool.Default);
-        // The component is the only node: its Tell* calls end the flow.
-        rc.IsFirst = false;
+        rc.AsTerminal(msg);
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         rc.SetOnAllNodeCompleted(() => done.TrySetResult());
         await _component.OnMsgAsync(rc, msg).ConfigureAwait(false);

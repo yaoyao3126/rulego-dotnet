@@ -170,7 +170,7 @@ public class TransportPathTests
             ["email"] = new Dict { ["from"] = "a@x.com", ["to"] = "b@x.com", ["subject"] = "S", ["body"] = "secret body" },
         };
 
-        // enableTls: TLS from the first byte, and the certificate is verified (Go skips the check here). A self-signed
+        // enableTls: TLS from the first byte, and the certificate is verified. A self-signed
         // certificate is refused before credentials or the body are sent.
         var port = Net.Port();
         var l = new TcpListener(IPAddress.Loopback, port);
@@ -210,6 +210,55 @@ public class TransportPathTests
         l.Stop();
         Assert.Contains("STARTTLS", log);
         Assert.DoesNotContain(log, s => s.StartsWith("AUTH", StringComparison.Ordinal) || s == "secret body");
+    }
+
+    /// <summary>restApiCall verifies the server certificate by default; insecureSkipVerify accepts a self-signed one.</summary>
+    [Fact]
+    public async Task RestApiCall_VerifiesCertificate_UnlessInsecureSkipVerify()
+    {
+        using var cert = SelfSigned(out _, out _);
+        var l = new TcpListener(IPAddress.Loopback, 0);
+        l.Start();
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        var requests = new ConcurrentQueue<string>();
+        var server = Task.Run(async () =>
+        {
+            while (true)
+            {
+                using var c = await l.AcceptTcpClientAsync(stop.Token);
+                try
+                {
+                    using var ssl = new SslStream(c.GetStream());
+                    await ssl.AuthenticateAsServerAsync(cert);
+                    var r = new StreamReader(ssl);
+                    if (await r.ReadLineAsync(stop.Token) is not { } request) continue;
+                    requests.Enqueue(request);
+                    while (await r.ReadLineAsync(stop.Token) is { Length: > 0 }) { }
+                    await ssl.WriteAsync("HTTP/1.1 200 OK\r\nContent-Length: 6\r\nConnection: close\r\n\r\nsecure"u8.ToArray(), stop.Token);
+                }
+                catch (Exception e) when (e is IOException or System.Security.Authentication.AuthenticationException) { }
+            }
+        }, stop.Token);
+        Configuration Conf(bool? skip)
+        {
+            var conf = new Configuration { ["restEndpointUrlPattern"] = $"https://127.0.0.1:{((IPEndPoint)l.LocalEndpoint).Port}/t", ["requestMethod"] = "GET" };
+            if (skip is { } s) conf["insecureSkipVerify"] = s;
+            return conf;
+        }
+
+        foreach (bool? skip in new bool?[] { null, false })
+        {
+            var refused = await Net.RunNode(new RestApiCallNode(), Conf(skip), T.Msg("M", "{}"));
+            Assert.Equal("Failure", refused.Relation);
+            Assert.Empty(requests);
+        }
+        var accepted = await Net.RunNode(new RestApiCallNode(), Conf(true), T.Msg("M", "{}"));
+        Assert.True(accepted.Relation == "Success", accepted.Err?.ToString());
+        Assert.Equal("secure", accepted.Msg.GetData());
+        Assert.Equal("GET /t HTTP/1.1", Assert.Single(requests));
+        await stop.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => server);
+        l.Stop();
     }
 
     [Fact]

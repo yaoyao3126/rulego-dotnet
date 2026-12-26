@@ -4386,7 +4386,7 @@
     {
      "name": "insecureSkipVerify",
      "type": "bool",
-     "defaultValue": true,
+     "defaultValue": false,
      "label": "Skip TLS Verify",
      "desc": "Set to true to skip HTTPS certificate verification",
      "validate": "",
@@ -4567,6 +4567,18 @@
      "defaultValue": false,
      "label": "Enable TLS",
      "desc": "Enable TLS encryption",
+     "validate": "",
+     "rules": null,
+     "fields": null,
+     "component": null,
+     "required": false
+    },
+    {
+     "name": "insecureSkipVerify",
+     "type": "bool",
+     "defaultValue": false,
+     "label": "Skip TLS Verify",
+     "desc": "Set to true to skip TLS certificate verification",
      "validate": "",
      "rules": null,
      "fields": null,

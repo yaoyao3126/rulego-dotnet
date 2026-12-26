@@ -28,7 +28,7 @@ public sealed class RuleChainCtx : IChainCtx, IChainStatuses, IParentProvider
         public readonly Dictionary<RuleNodeId, List<RuleNodeRelation>> Routes = [];
         public readonly Dictionary<RuleNodeId, List<RuleNodeId>> Parents = [];
         public readonly ConcurrentDictionary<(RuleNodeId, string), INodeCtx[]> RelationCache = new();
-        public readonly ConcurrentDictionary<string, Dictionary<string, List<string>>> JoinAncestors = new();
+        public readonly ConcurrentDictionary<RuleNodeId, Dictionary<string, string[]>> Predecessors = new();
         public readonly Dictionary<string, List<string>> Dependencies = [];
         public readonly List<string> Referenced = [];
         public Dictionary<string, string> Vars = [];
@@ -178,18 +178,13 @@ public sealed class RuleChainCtx : IChainCtx, IChainStatuses, IParentProvider
         return g.RelationCache[(id, relationType)] = next;
     }
 
-    /// <summary>For each expected parent, the join nodes upstream of it.</summary>
-    internal Dictionary<string, List<string>> JoinAncestors(string joinNodeId, IEnumerable<string> parentIds) =>
-        G.JoinAncestors.GetOrAdd(joinNodeId, _ =>
-        {
-            var result = new Dictionary<string, List<string>>();
-            foreach (var id in parentIds)
-                if (JoinAncestorsOf(new(id)) is { Count: > 0 } joins) result[id] = joins;
-            return result;
-        });
-
-    private List<string> JoinAncestorsOf(RuleNodeId id) =>
-        [.. Reachable(id, n => GetParentNodeIds(n) ?? []).Where(p => p != id && GetNodeById(p)?.Type == "join").Select(p => p.Id)];
+    /// <summary>Each node wired into this one, with itself and every node upstream of it.</summary>
+    internal IReadOnlyDictionary<string, string[]> Predecessors(RuleNodeId nodeId)
+    {
+        var g = G;
+        IEnumerable<RuleNodeId> ParentsOf(RuleNodeId id) => g.Parents.GetValueOrDefault(id) ?? [];
+        return g.Predecessors.GetOrAdd(nodeId, id => ParentsOf(id).Distinct().ToDictionary(p => p.Id, p => Reachable(p, ParentsOf).Prepend(p).Select(n => n.Id).Distinct().ToArray()));
+    }
 
     public bool HasEndDescendant(RuleNodeId start) =>
         Reachable(start, n => (GetNodeRoutes(n) ?? []).Select(r => r.OutId)).Any(id => GetNodeById(id) is var node

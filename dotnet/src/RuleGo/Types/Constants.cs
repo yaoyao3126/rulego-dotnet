@@ -3,6 +3,8 @@ namespace RuleGo.Types;
 public static class RelationTypes
 {
     public const string Success = "Success", Failure = "Failure", True = "True", False = "False", Stream = "Stream";
+    /// <summary>Given to DoOnEnd by a node that stops to wait for an outside trigger; an empty relation means the same. Never used on a connection.</summary>
+    public const string Suspend = "Suspend";
     public const string Default = "Default";
     public const string DefaultRelationTypeKey = "defaultRelationType";
 }

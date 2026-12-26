@@ -154,6 +154,8 @@ public class PacketSplitterTests
     [Theory]
     [InlineData("fixed", 0, "")]
     [InlineData("delimiter", 2, "")]
+    [InlineData("delimiter", 2, "0x")]
+    [InlineData("delimiter", 2, "0X")]
     [InlineData("delimiter", 2, "0x0")]
     [InlineData("delimiter", 2, "0xZZ")]
     [InlineData("length_prefix_le", 0, "")]

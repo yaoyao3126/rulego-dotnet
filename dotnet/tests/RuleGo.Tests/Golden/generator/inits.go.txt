@@ -1,0 +1,45 @@
+package main
+
+// Re-runs the recorded restApiCall and sendEmail inits (components.json, os.Args[1]) on this RuleGo and prints, by index,
+// whether each fails and the values it ends with.
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+
+	"github.com/rulego/rulego/api/types"
+	"github.com/rulego/rulego/components/external"
+	"github.com/rulego/rulego/engine"
+	reflect2 "github.com/rulego/rulego/utils/reflect"
+)
+
+func main() {
+	b, _ := os.ReadFile(os.Args[1])
+	var doc struct {
+		Inits []map[string]any `json:"inits"`
+	}
+	if err := json.Unmarshal(b, &doc); err != nil {
+		panic(err)
+	}
+	out := map[int]map[string]any{}
+	for i, r := range doc.Inits {
+		var node types.Node
+		switch r["type"] {
+		case "restApiCall":
+			node = (&external.RestApiCallNode{}).New()
+		case "sendEmail":
+			node = (&external.SendEmailNode{}).New()
+		default:
+			continue
+		}
+		conf, _ := r["conf"].(map[string]any)
+		err := node.Init(engine.NewConfig(), conf)
+		after := map[string]any{}
+		for _, f := range reflect2.GetComponentForm(node).Fields {
+			after[f.Name] = f.DefaultValue
+		}
+		out[i] = map[string]any{"err": err != nil, "after": after}
+	}
+	j, _ := json.Marshal(out)
+	fmt.Println(string(j))
+}

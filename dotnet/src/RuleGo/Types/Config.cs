@@ -35,6 +35,20 @@ public sealed record Config
     public bool NodeClientInitNow { get; set; }
     public bool AllowCycle { get; set; }
     public ICache? Cache { get; set; }
+    /// <summary>
+    /// Host-defined expression scopes by name. Expressions, scripts and fields evaluated per message read <c>name.x</c> from the
+    /// provider each time, so new state is seen without a reload; a scope wins over a metadata key of the same name. Text replaced
+    /// at init knows only global, vars and ruleChain, and keeps <c>${name.x}</c> as it is. Names are checked when an engine loads.
+    /// </summary>
+    public Dictionary<string, IStateProvider>? StateScopes { get; set; }
+
+    /// <summary>Adds a scope; throws for a name expressions or scripts cannot use.</summary>
+    public void RegisterStateScope(string name, IStateProvider provider)
+    {
+        StateScopeName.Validate(name);
+        ArgumentNullException.ThrowIfNull(provider);
+        (StateScopes ??= [])[name] = provider;
+    }
 
     public void RegisterUdf(string name, object? value)
     {

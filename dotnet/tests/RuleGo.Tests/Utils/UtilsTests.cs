@@ -365,6 +365,29 @@ public class UtilsTests
         Assert.True(sw.Elapsed < TimeSpan.FromSeconds(5));
     }
 
+    /// <summary>Compiled scripts are shared between engines by name and source; a failed compile is not remembered.</summary>
+    [Fact]
+    public void Js_ProgramsAreSharedByNameAndSource()
+    {
+        var src = $"function inc(n) {{ return n + 1; }} // {Guid.NewGuid()}";
+        var first = JsEngine.Prepare(src, "udf1").Program;
+        Assert.NotSame(first, JsEngine.Prepare(src + " ", "udf1").Program);
+        Assert.NotSame(first, JsEngine.Prepare(src, "udf2").Program);
+        // Several tries: another test class may fill the cache, and so clear it, between two calls.
+        Assert.Contains(Enumerable.Range(0, 5), _ => ReferenceEquals(JsEngine.Prepare(src, "udf1").Program, JsEngine.Prepare(src, "udf1").Program));
+        for (var i = 0; i < 2; i++) Assert.ThrowsAny<RuleGoException>(() => JsEngine.Prepare("function ( {", "udf1"));
+
+        // Engines sharing a program keep their own state.
+        const string counter = "var n = 0; function Next() { return ++n; }";
+        var (a, b) = (new JsEngine(T.Config(), counter), new JsEngine(T.Config(), counter));
+        Assert.Equal((1L, 2L, 1L), ((long)a.Execute(null, "Next")!, (long)a.Execute(null, "Next")!, (long)b.Execute(null, "Next")!));
+
+        // A full cache starts over; nothing that was compiled stops working.
+        for (var i = 0; i < 1100; i++) JsEngine.Prepare($"var x = {i};", "filler");
+        Assert.Equal(3L, a.Execute(null, "Next"));
+        Assert.Equal(1L, new JsEngine(T.Config(), counter).Execute(null, "Next"));
+    }
+
     [Fact]
     public void Js_SyntaxErrorFailsAtConstruction() => Assert.ThrowsAny<RuleGoException>(() => new JsEngine(T.Config(), "function ( {"));
 

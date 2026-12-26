@@ -16,9 +16,26 @@ The table was measured on 2026-12-12 unless a row gives another date.
 Go baseline on the same machine: root module 892 passed, 2 failed (TestDbClientNode needs MySQL/PostgreSQL;
 TestSkipFallbackAspect fails here), 2 skipped.
 
+### Upstream version
+The library follows upstream `main` at `b9327a6` (2026-12-24, eight commits after v1.1.0). Brought over on 2026-12-24, on top
+of `a8aedb9`:
+
+| Upstream | Change | .NET |
+|---|---|---|
+| `61b1034`, `c8d414b`, `ec38761` | nested joins no longer complete the chain early or lose a branch; a join waits for a suspended branch | `ContextObserver`, `DefaultRuleContext` |
+| `c6eede9` | one definition as several instances with their own vars | `Options.WithVars`, `DslUtil.BindInstanceDef` |
+| `b60e5e7` | host state as an expression scope | `Config.RegisterStateScope`, `IStateProvider` |
+| `db0fdeb` | restApiCall verifies TLS certificates by default (**existing chains that call a server with a self-signed certificate must now set `insecureSkipVerify`**); sendEmail already did here | `RestApiCallNode` |
+| `5110cd5` | compiled scripts are shared between engines | `JsEngine.Prepare` |
+| `b9327a6` | delimiter `0x` is rejected (it already was here; test added) | `PacketSplitter` |
+| `0308cd9`, `565ff1f` | tests moved; Go 1.18 compatibility | nothing to port |
+
+The new restApiCall default does not reach chains drawn in the UI before: the editor saves every form default with a node, so
+those chains hold `insecureSkipVerify: true` and still accept any certificate until it is switched off in them.
+
 ### Traceability: every Go test function is accounted for
-`python dotnet/tests/coverage/trace.py` walks all 900 `Test*` functions of the Go module (excluding `server/` and
-`examples/`) and writes [`GO-TESTS.md`](GO-TESTS.md): **828 covered** (by replayed recordings and/or a named .NET
+`python dotnet/tests/coverage/trace.py` walks all 947 `Test*` functions of the Go module at that commit (excluding `server/`
+and `examples/`) and writes [`GO-TESTS.md`](GO-TESTS.md): **875 covered** (by replayed recordings and/or a named .NET
 test, mapped in `tests/coverage/coverage.json`), **72 not applicable** with a reason each (Go test helpers, `unsafe`,
 goroutine/stack internals, Go error classifiers, timing benchmarks, tests Go itself skips), **0 uncovered**.
 
@@ -32,7 +49,9 @@ Two techniques cover them:
 
 ### 1. Recorded from Go and replayed (`tests/RuleGo.Tests/Golden`)
 The Go suite was run in a scratch copy with a recorder added; its inputs and outputs are stored as JSON and replayed
-against .NET. The recorders are in `Golden/generator/*.txt`.
+against .NET. The recorders are in `Golden/generator/*.txt`. The recordings were made at `a8aedb9`. At `b9327a6` `golden.json`
+was recorded again: only the restApiCall and sendEmail forms differ, and were taken over. So were the values of those two
+nodes in `components.json` (generator/inits.go.txt).
 
 | Data | Cases | Source |
 |---|---|---|
@@ -68,9 +87,9 @@ Network tests use real transports: sockets, Kestrel, an in-process MQTT broker, 
 
 ## Verified beyond the default run
 - dbClient against live MySQL 8 (`RULEGO_TEST_MYSQL`) and PostgreSQL 16 (`RULEGO_TEST_PG`); SQLite always runs.
-- TLS: HTTPS endpoint, sendEmail implicit TLS and STARTTLS with certificate checks, MQTT TLS handshake with a CA file
-  (`Endpoints/TransportPathTests`, `RestMoreTests.Tls`); net endpoint and node over unix sockets; restApiCall through an
-  authenticating HTTP proxy.
+- TLS: HTTPS endpoint, restApiCall with and without certificate checks, sendEmail implicit TLS and STARTTLS with
+  certificate checks, MQTT TLS handshake with a CA file (`Endpoints/TransportPathTests`, `RestMoreTests.Tls`); net endpoint
+  and node over unix sockets; restApiCall through an authenticating HTTP proxy.
 - The reused rulego-server UI (`ui/`, built with `vite build --base=/ui/`) served by the ASP.NET Core server and driven in
   a browser: login with the generated admin password, chain list, create a chain, open the designer canvas, save it
   ("保存成功"); `GET /api/v1/rules` then returns the saved chain. No console errors.
@@ -118,8 +137,15 @@ Network tests use real transports: sockets, Kestrel, an in-process MQTT broker, 
 - Line and delimiter packets respect `maxPacketSize` (unbounded in Go).
 - SQL placeholders inside quoted text are left alone; values are always bound parameters.
 - sendEmail upgrades to STARTTLS when offered and refuses to send a password over plain text except to this machine.
-  With `enableTls` it verifies the server certificate (Go skips that check) unless the extra `insecureSkipVerify`
-  option is set; certificate checks are turned off in one place only, `Tls.ServerCertificateCheck`.
+  Certificate checks are turned off in one place only, `Tls.ServerCertificateCheck`.
+- When a node throws after it has passed its message on, the chain completes after the failure is reported; in Go the
+  completion callback can come first.
+- `WithVars`: a reload that fails keeps the running definition and its vars. Go restores the vars only when one is missing,
+  not when the new chain does not build.
+- State scopes: `RegisterStateScope` throws for an unusable name (Go's `NewConfig` drops the error), and a reload checks the
+  names too, not only the first load. Scripts get a copy of a scope, so they cannot change the host's snapshot. A component
+  run without a chain (an endpoint's `component:` route, the server's MCP tools) resolves scopes from its message; in Go its
+  scripts resolve them from an empty one.
 - JS and Go-template errors differ in wording.
 - Configuration decoding reports an integer that does not fit its field (300 into a byte, -1 into an unsigned) as an
   error; Go's mapstructure wraps it silently. Durations decoded from numbers keep TimeSpan's 100ns resolution.

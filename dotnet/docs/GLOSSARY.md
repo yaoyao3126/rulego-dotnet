@@ -12,6 +12,7 @@ bases can be read side by side; where .NET differs, the entry says so.
 | **Relation** (relation type) | The label on a connection between nodes, chosen by the node that finishes: `Success`, `Failure`, `True`, `False`, or any custom word (a switch's case). | `RelationTypes` |
 | **Tell** | How a node hands its message on: `TellSuccess`, `TellFailure`, `TellNext(relation)`, `TellNode` (a specific node), `TellSelf` (to itself, after a delay). | `IRuleContext` |
 | **Fork / join** | A fork sends one message down every outgoing connection; a join waits for the branches that lead to it and merges their messages. | `ForkNode`, `JoinNode` |
+| **Suspend** | A node ends its branch to wait for something outside; a later run resumes it. A join behind it keeps waiting. | `DoOnEnd`, `RelationTypes.Suspend` |
 | **End** | Where a branch of a run stops. An *end node* marks it explicitly; otherwise a node with no matching connection ends its branch. A run is *completed* when every branch has ended. | `Keys.NodeTypeEnd`, `OnEnd`, `OnAllNodeCompleted` |
 | **Run snapshot** | The record of one run: each node's input, output, relation and error, in order. Kept by the server as the run log. | `RuleChainRunSnapshot`, `RunLogStore` |
 
@@ -27,6 +28,7 @@ bases can be read side by side; where .NET differs, the entry says so.
 | **Component registry** | Type name → node or endpoint factory. Plugins add to it. | `IComponentRegistry` |
 | **Component form** | The description the visual editor shows for a type: label, category, fields (from the configuration class's `[Field]` attributes), relations, and for endpoints the *router form*. | `ComponentForm`, `Utils/Forms` |
 | **Vars / secrets / global** | Values a node's configuration can refer to: `${vars.x}` from the chain, `${secrets.x}` (stored encrypted, decrypted at load), `${global.x}` from engine properties. | `RuleChainCtx.LoadVariables` |
+| **State scope** | A name the host adds to every expression and script, such as `snap.x`, read from the host's own state for each message. | `Config.StateScopes`, `IStateProvider` |
 | **Loop target** (`do`) | Where a `for` or `while` body runs: a node of this chain, or `chain:id`. | `LoopTarget` |
 
 ## Engines
@@ -34,6 +36,7 @@ bases can be read side by side; where .NET differs, the entry says so.
 | Term | Meaning | Code |
 |---|---|---|
 | **Rule engine** | One running chain: admits messages (`OnMsg`), runs them on the worker pool, reloads its definition in place. | `Engine/RuleEngine` |
+| **Instance** | An engine bound to vars of its own, so one definition can run several times side by side. It is found by engine id only, and a `${vars.x}` without a value fails its load. | `Options.WithVars`, `IInstanceVars` |
 | **Engine pool** | Engines by chain id; sub-chain calls look their target up here. | `RuleEnginePool` |
 | **Config** | Engine-wide settings: worker pool, parser, registry, logger, cache, locker, properties, callbacks. | `Types/Config` |
 | **Aspect** | Cross-cutting behaviour woven around nodes or chains: *before/after/around* a node, at chain *start/end/completed*, on create/reload/destroy. A *point cut* decides where it applies. Built-ins: debug, metrics, validation, limiter, skip-fallback, business log, endpoint. | `IAspect` and sub-interfaces, `Aspects/*` |

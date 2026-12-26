@@ -3,7 +3,7 @@ namespace RuleGo.Tests.Engine;
 /// <summary>Port of engine/join_branch_semantics_test.go.</summary>
 public class JoinBranchSemanticsTests
 {
-    private sealed class Recorder
+    internal sealed class Recorder
     {
         private readonly long _start = Environment.TickCount64;
         private readonly ConcurrentDictionary<string, long> _done = new();

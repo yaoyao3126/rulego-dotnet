@@ -15,7 +15,15 @@ public sealed partial class JsEngine : IJsEngine
     private readonly Prepared<Acornima.Ast.Script> _script;
     private readonly Dictionary<string, Prepared<Acornima.Ast.Script>> _udfs = [];
     private readonly IReadOnlyDictionary<string, object?>? _vars;
+    private readonly string[] _scopes;
     private readonly ConcurrentBag<Vm> _pool = [];
+
+    /// <summary>
+    /// Compiled scripts by name and source, shared by every engine: each JS node compiles all functions and its own script, which
+    /// chains running as many instances would repeat. Changed functions keep adding entries, so a full cache starts over.
+    /// </summary>
+    private static readonly ConcurrentDictionary<(string Name, string Source), Prepared<Acornima.Ast.Script>> Compiled = new();
+    private const int MaxCompiled = 1024;
 
     private sealed class Deadline : Constraint
     {
@@ -30,7 +38,7 @@ public sealed partial class JsEngine : IJsEngine
 
     public JsEngine(Config config, string script, IReadOnlyDictionary<string, object?>? vars = null)
     {
-        (_config, _vars) = (config, vars);
+        (_config, _vars, _scopes) = (config, vars, [.. config.StateScopes?.Keys ?? Enumerable.Empty<string>()]);
         _script = Prepare(script, "");
         foreach (var (k, v) in config.Udf ?? [])
         {
@@ -39,7 +47,15 @@ public sealed partial class JsEngine : IJsEngine
         }
     }
 
-    private static Prepared<Acornima.Ast.Script> Prepare(string src, string name)
+    internal static Prepared<Acornima.Ast.Script> Prepare(string src, string name)
+    {
+        if (Compiled.TryGetValue((name, src), out var shared)) return shared;
+        var script = Compile(src, name);
+        if (Compiled.Count >= MaxCompiled) Compiled.Clear();
+        return Compiled.GetOrAdd((name, src), script);
+    }
+
+    private static Prepared<Acornima.Ast.Script> Compile(string src, string name)
     {
         try { return JsVm.PrepareScript(src, name.Length == 0 ? null : name, strict: true); }
         catch (ScriptPreparationException e) when (e.InnerException is Acornima.ParseErrorException p)
@@ -98,10 +114,12 @@ public sealed partial class JsEngine : IJsEngine
 
     public object? Execute(IRuleContext? ctx, string functionName, params object?[] args)
     {
+        var scopes = ResolveScopes(ctx);
         var vm = Rent();
         try
         {
             if (ctx is not null) vm.Engine.SetValue("$ctx", ctx);
+            if (scopes is not null) SetScopes(vm.Engine, scopes);
             vm.Deadline.Start(_config.ScriptMaxExecutionTime);
             if (vm.Engine.GetValue(functionName) is not Function f) throw new RuleGoException($"{functionName} is not a function");
             var result = vm.Engine.Call(f, JsValue.Undefined, [.. args.Select(a => ToJs(vm.Engine, a))]);
@@ -112,9 +130,19 @@ public sealed partial class JsEngine : IJsEngine
         finally
         {
             vm.Deadline.Stop();
+            // A pooled VM must neither keep the last message alive nor show its scopes to the next one.
             vm.Engine.SetValue("$ctx", JsValue.Null);
+            if (scopes is not null) SetScopes(vm.Engine, []);
             _pool.Add(vm);
         }
+    }
+
+    private Dict? ResolveScopes(IRuleContext? ctx) => _scopes.Length > 0 && ctx is IStateScopeSource source ? source.StateScopes() : null;
+
+    /// <summary>Sets every scope variable; one without a value becomes null.</summary>
+    private void SetScopes(JsVm engine, Dict values)
+    {
+        foreach (var name in _scopes) engine.SetValue(name, ToJs(engine, values.GetValueOrDefault(name)));
     }
 
     private static string Describe(JavaScriptException e) =>

@@ -11,6 +11,7 @@ public sealed class RestApiCallNodeConfiguration
     [Field("Headers", """HTTP header key-value pairs, e.g. {"Content-Type":"application/json","Authorization":"Bearer ${global.token}"}""")] public Dictionary<string, string>? Headers { get; set; }
     [Field("Body", "Custom request body template, supports ${msg.xxx} variables. Defaults to msg JSON when empty")] public string Body { get; set; } = "";
     [Field("Timeout (ms)", "Request timeout in milliseconds, default 2000")] public int ReadTimeoutMs { get; set; }
+    /// <summary>Accepts any server certificate, for self-signed ones. Off by default: the certificate is verified.</summary>
     [Field("Skip TLS Verify", "Set to true to skip HTTPS certificate verification")] public bool InsecureSkipVerify { get; set; }
     [Field("Max Parallel Requests", "Connection pool size, default 2000, 0 for unlimited")] public int MaxParallelRequestsCount { get; set; }
     [Field("Enable Proxy", "Whether to enable proxy")] public bool EnableProxy { get; set; }
@@ -33,7 +34,7 @@ public sealed class RestApiCallNode : NodeBase, IDesc
 
     public RestApiCallNodeConfiguration Config { get; } = new()
     {
-        RequestMethod = "POST", MaxParallelRequestsCount = 2000, ReadTimeoutMs = 2000, InsecureSkipVerify = true,
+        RequestMethod = "POST", MaxParallelRequestsCount = 2000, ReadTimeoutMs = 2000,
         Headers = new() { ["Content-Type"] = "application/json" },
     };
     public override string Type => "restApiCall";

@@ -99,6 +99,10 @@ public interface IRuleContext
     OnEndFunc? EndFunc { get; set; }
     Context Context { get; set; }
     void SetOnAllNodeCompleted(Action? onAllNodeCompleted);
+    /// <summary>
+    /// Ends this branch and calls the end callback. No error with an empty relation or <see cref="RelationTypes.Suspend"/> marks the
+    /// node as stopped: a later run resumes it, and a join downstream keeps waiting for it.
+    /// </summary>
     Task DoOnEnd(RuleMsg msg, Exception? err, string relationType);
     void SetCallbackFunc(string functionName, object? f);
     object? GetCallbackFunc(string functionName);
@@ -146,6 +150,17 @@ public static class Options
     public static RuleEngineOption WithAspects(params IAspect[] aspects) => e => e.SetAspects(aspects);
     public static RuleEngineOption WithRuleEnginePool(IRuleEnginePool pool) => e => e.SetRuleEnginePool(pool);
     public static RuleEngineOption WithMaxReloadWaiters(long max) => e => e.SetMaxReloadWaiters(max);
+
+    /// <summary>
+    /// Runs the definition as one of several instances with its own vars. They override the chain's vars before nodes and endpoints
+    /// are built; the chain id becomes the engine id, so instances do not share endpoints or timers and are found by engine id only;
+    /// a <c>${vars.x}</c> without a value fails the load. A reload keeps the vars unless it is given new ones.
+    /// </summary>
+    public static RuleEngineOption WithVars(IReadOnlyDictionary<string, string>? vars) => e =>
+    {
+        if (e is not IInstanceVars instance) throw new RuleGoException("WithVars: engine does not support instance vars");
+        instance.SetInstanceVars(vars);
+    };
 }
 
 public interface IJsEngine
@@ -216,6 +231,15 @@ public interface IRuleEngine
     IRuleContext? RootRuleContext { get; }
     EngineMetrics? GetMetrics();
     void SetMaxReloadWaiters(long maxWaiters);
+}
+
+/// <summary>An engine that can run one definition as many instances with their own vars (<see cref="Options.WithVars"/>).</summary>
+public interface IInstanceVars
+{
+    /// <summary>Replaces the instance vars from the next load or reload on. Null or empty binds none; an engine once bound stays an instance.</summary>
+    void SetInstanceVars(IReadOnlyDictionary<string, string>? vars);
+    /// <summary>A copy of the instance vars; null for a plain engine.</summary>
+    Dictionary<string, string>? Vars { get; }
 }
 
 public interface IRuleEnginePool

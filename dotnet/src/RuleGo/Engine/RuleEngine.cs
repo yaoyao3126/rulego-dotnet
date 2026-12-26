@@ -1,7 +1,7 @@
 using RuleGo.Aspects;
 namespace RuleGo.Engine;
 
-public sealed class RuleEngine : IRuleEngine
+public sealed class RuleEngine : IRuleEngine, IInstanceVars
 {
     private sealed record ChainAspects(IStartAspect[] Start, IEndAspect[] End, ICompletedAspect[] Completed);
 
@@ -14,6 +14,8 @@ public sealed class RuleEngine : IRuleEngine
     private AspectList _aspects = AspectList.Empty;
     private ChainAspects? _chainAspects;
     private volatile bool _initialized;
+    /// <summary>The vars this engine was bound with, never changed in place; null for a plain engine.</summary>
+    private volatile Dictionary<string, string>? _instanceVars;
     private long _maxReloadWaiters = 1000, _reloadWaiters;
 
     /// <summary>Prototypes of aspects every engine gets unless it supplies its own instance of the same type.</summary>
@@ -22,6 +24,8 @@ public sealed class RuleEngine : IRuleEngine
     public string Id { get; private set; }
     public Config Config { get; private set; } = NewConfig();
     public IReadOnlyList<string> Aliases => _aliases;
+    public Dictionary<string, string>? Vars => _instanceVars is { } vars ? new(vars) : null;
+    public void SetInstanceVars(IReadOnlyDictionary<string, string>? vars) => _instanceVars = new(vars ?? new Dictionary<string, string>());
     public Action<string, string, string>? OnUpdated { get; set; }
     public IReadOnlyList<IAspect> Aspects => _aspects.Items;
     public GracefulShutdown Shutdown => _shutdown;
@@ -81,14 +85,33 @@ public sealed class RuleEngine : IRuleEngine
 
     private void ReloadLocked(string dsl, RuleEngineOption[] opts)
     {
+        var previousVars = _instanceVars;
+        var running = _root?.Definition;
         foreach (var o in opts) o(this);
         if (IsShuttingDown) throw Errors.EngineShuttingDown;
         try
         {
+            StateScopeName.ValidateAll(Config);
+            if (_instanceVars is { } vars) dsl = BindInstance(dsl, vars);
             if (Initialized) ReloadRunning(dsl);
             else Load(dsl);
         }
+        catch
+        {
+            // Still on the old definition, so back to the vars it was bound with.
+            if (ReferenceEquals(running, _root?.Definition)) _instanceVars = previousVars;
+            throw;
+        }
         finally { _chainAspects = new(_aspects.Of<IStartAspect>(), _aspects.Of<IEndAspect>(), _aspects.Of<ICompletedAspect>()); }
+    }
+
+    /// <summary>The definition as this engine's instance; throws naming the vars that have no value.</summary>
+    private string BindInstance(string dsl, Dictionary<string, string> vars)
+    {
+        var def = Config.Parser!.DecodeRuleChain(dsl);
+        var missing = DslUtil.CheckMissingVars(def, DslUtil.BindInstanceDef(def, Id, vars));
+        if (missing.Count > 0) throw new RuleGoException($"missing vars: {string.Join(", ", missing)}");
+        return Config.Parser.EncodeRuleChain(def);
     }
 
     /// <summary>A loaded engine reloads in place once running messages finish; new ones wait meanwhile.</summary>
@@ -301,7 +324,7 @@ public sealed class RuleEngine : IRuleEngine
             return Task.CompletedTask;
         }
         var parent = root.Next(parentNode);
-        parent.SetWaiting(requests.Length);
+        parent.SetPendingChildren(requests.Length);
         root.ChildReady(msg, RelationTypes.Success);
         var tasks = new List<Task>();
         foreach (var req in requests)

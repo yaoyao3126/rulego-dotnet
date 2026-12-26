@@ -81,8 +81,9 @@ public sealed class McpToolset(McpConfig config, Workspace workspace)
             {
                 if (err is not null) done.TrySetException(err); else done.TrySetResult(m.GetData());
             }, workspace.Pool);
-            rc.AsTerminal();
-            await node.OnMsgAsync(rc, RuleMsg.FromJson(Str.ToString(args.GetValueOrDefault("inMessage")))).ConfigureAwait(false);
+            var msg = RuleMsg.FromJson(Str.ToString(args.GetValueOrDefault("inMessage")));
+            rc.AsTerminal(msg);
+            await node.OnMsgAsync(rc, msg).ConfigureAwait(false);
             return await done.Task.WaitAsync(ctx.Token).ConfigureAwait(false);
         }
         finally { node.Destroy(); }

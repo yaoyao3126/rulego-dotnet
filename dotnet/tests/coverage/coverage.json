@@ -463,7 +463,8 @@
   "endpoint/net/splitter_test.go": {
     "TestDelimiterSplitterReadPacket": "PacketSplitterTests.Delimiter_Overlaps (also byte-at-a-time; Go returns a trailing partial packet together with EOF and both Go read loops discard data that comes with an error, .NET returns end of stream: same endpoint behaviour)",
     "TestDelimiterSplitterHexDelimiter": "PacketSplitterTests.Delimiter_Overlaps; PacketSplitterTests.Splits",
-    "TestDelimiterFallback": "n/a: Go's internal KMP fallback table; .NET matches the delimiter by suffix, and the overlap cases of PacketSplitterTests.Delimiter_Overlaps check the resulting packets"
+    "TestDelimiterFallback": "n/a: Go's internal KMP fallback table; .NET matches the delimiter by suffix, and the overlap cases of PacketSplitterTests.Delimiter_Overlaps check the resulting packets",
+    "TestCreatePacketSplitterEmptyHexDelimiter": "PacketSplitterTests.RejectsBadSettings"
   },
   "endpoint/rest/rest_test.go": {
     "TestRestMessage": "RestEndpointTests.RoutesParamsMethodsAndErrors; RestMoreTests.RouterIds_PathConversion_CorsOnRequests_MessageData",
@@ -578,7 +579,26 @@
   "engine/join_branch_semantics_test.go": {
     "TestJoinHighVolumeWaitModeNoHang": "JoinBranchSemanticsTests.JoinHighVolumeWaitModeNoHang",
     "TestJoinTimeoutDoesNotBlockDownstreamFallback": "JoinBranchSemanticsTests.JoinTimeoutDoesNotBlockDownstreamFallback",
-    "TestInclusiveMultiRelationNoEarlyCompletion": "JoinBranchSemanticsTests.InclusiveMultiRelationNoEarlyCompletion"
+    "TestInclusiveMultiRelationNoEarlyCompletion": "JoinBranchSemanticsTests.InclusiveMultiRelationNoEarlyCompletion",
+    "TestJoinNestedCompletionWaitsContinuation": "JoinCompletionTests.NestedJoins_CompleteAfterContinuation",
+    "TestJoinNestedCompletionWaitsFanOutContinuation": "JoinCompletionTests.NestedJoins_FannedOutContinuation",
+    "TestJoinNestedCompletionShapes": "JoinCompletionTests (NestedJoins_ThreeLevels, NestedJoins_OuterPredecessorSkippedByCondition, NestedJoins_OuterTimesOut, NestedJoins_ContinuationFeedsTwoOuterJoins, SingleJoin_CompletesAfterTail, NestedJoins_LeafWithoutEndNode)",
+    "TestJoinNestedCompletionInSubChain": "JoinCompletionTests.NestedJoins_InSubChain_TailIsInFlowOutput",
+    "TestForLoopBodyNestedJoin": "JoinCompletionTests.NestedJoins_InLoopBody_EachRoundIsWhole",
+    "TestJoinNestedCompletionOnContextCancel": "JoinCompletionTests.NestedJoins_ContextCancelledWhileWaiting_Completes",
+    "TestJoinNestedCompletionHighVolume": "JoinCompletionTests.NestedJoins_HighVolume_NeitherHangNorReturnEarly",
+    "TestJoinWaitsCustomCollectPredecessor": "JoinCompletionTests.Join_WaitsForCollectingPredecessor",
+    "TestJoinWaitsCustomCollectAncestor": "JoinCompletionTests.Join_WaitsForCollectingAncestor",
+    "TestJoinCustomCollectFailureReleasesDownstream": "JoinCompletionTests.Join_ReleasedWhenCollectingPredecessorFails",
+    "TestJoinNestedFastBranchesNotReleasedEarly": "JoinCompletionTests.NestedJoins_FastBranches_NothingLost",
+    "TestJoinCustomCollectInSubChain": "JoinCompletionTests.CollectNode_InSubChain",
+    "TestForLoopBodyCustomCollect": "JoinCompletionTests.CollectNode_InLoopBody",
+    "TestJoinCustomCollectPanicsAfterCollect": "JoinCompletionTests.CollectNode_ThrowsAfterCollecting_ChainCompletes",
+    "TestJoinCustomCollectTellsInCallback": "JoinCompletionTests.CollectNode_TellsInsideCallback",
+    "TestJoinCustomCollectSilentOnCancel": "JoinCompletionTests.CollectNode_ReturnsSilentlyOnCancel_ChainCompletes",
+    "TestJoinFastBranchesHighVolume": "JoinCompletionTests.FastBranches_HighVolume_NeitherHangNorLoseABranch",
+    "TestNodePanicsAfterTellNoEarlyCompletion": "JoinCompletionTests.NodeThrowsAfterTell_CompletionWaitsForWhatItSent",
+    "TestJoinCollectCallbackPanicNoHang": "JoinCompletionTests.CollectNode_CallbackThrows_ChainCompletes"
   },
   "engine/node_output_cache_test.go": {
     "TestCrossNodeAccess": "IntegrationTests.CrossNodeAccess"
@@ -815,7 +835,8 @@
     "TestGetInitNodeEnv": "UtilsTests.Dsl_Helpers",
     "TestExtractNodeIdsFromValueTypes": "UtilsTests.Dsl_Helpers (nested maps, lists with non-strings, typed configuration)",
     "TestProcessVariables": "IntegrationTests.ProcessVariables",
-    "TestParseVars": "IntegrationTests.ProcessVariables"
+    "TestParseVars": "IntegrationTests.ProcessVariables",
+    "TestCheckMissingVars": "InstanceVarsTests.CheckMissingVars_ListsNamesOnce_Sorted"
   },
   "utils/el/execute_test.go": {
     "TestExecuteTemplate": "UtilsTests.El_ExecuteTemplate_PathsAndUnknown"
@@ -866,7 +887,8 @@
     "TestExecuteWithRuleContext": "UtilsTests.Js_UdfErrors_NotAFunction_Vars_Ctx_TopLevelScript",
     "TestNewVmScriptRunError": "UtilsTests.Js_UdfErrors_NotAFunction_Vars_Ctx_TopLevelScript",
     "TestShiftErrorLine": "UtilsTests.Js_ShiftErrorLine",
-    "TestExecuteClearsCtxAfterPut": "n/a: goja VM pooling detail; .NET engines do not keep per-call state between Execute calls"
+    "TestExecuteClearsCtxAfterPut": "n/a: goja VM pooling detail; .NET engines do not keep per-call state between Execute calls",
+    "TestCompileProgramCached": "UtilsTests.Js_ProgramsAreSharedByNameAndSource"
   },
   "utils/json/json_test.go": {
     "TestMarshalAndMarshal2": "UtilsTests.Json_Marshal_Unmarshal_Format (Go's stdlib-escaping variant is encoding/json behaviour, not RuleGo's)",
@@ -972,5 +994,45 @@
     "TestGetConverterInfo": "n/a: Go unsafe string/[]byte conversion; not applicable to .NET",
     "TestBuildTagSelection": "n/a: Go unsafe string/[]byte conversion; not applicable to .NET",
     "TestSafeConversionsEmpty": "n/a: Go unsafe string/[]byte conversion; not applicable to .NET"
+  },
+  "components/action/delay_node_test.go": {
+    "TestDelayNode": "its OverwriteStalePendingId and OverwriteReplacesPending subtests are recorded under their former names, TestDelayNodeOverwriteStalePendingId and TestDelayNodeOverwriteReplacesPending, and replayed (4 cases)"
+  },
+  "components/external/rest_api_call_node_test.go": {
+    "TestRestApiCallNodeTLSVerifyDefault": "TransportPathTests.RestApiCall_VerifiesCertificate_UnlessInsecureSkipVerify (real handshakes with a self-signed certificate)"
+  },
+  "components/external/send_email_node_test.go": {
+    "TestSendEmailNodeTLSVerifyConfig": "TransportPathTests.SendEmail_VerifiesCertificate_UnlessInsecureSkipVerify (real handshakes with a self-signed certificate)"
+  },
+  "engine/instance_vars_test.go": {
+    "TestWithVars": "InstanceVarsTests.Vars_OverrideTheChainsDefaults; InstanceVarsTests.Vars_AreCopiedInAndOut",
+    "TestWithVarsReloadRetention": "InstanceVarsTests.Reload_KeepsVars_UnlessGivenNewOnes",
+    "TestStrictMissingVars": "InstanceVarsTests.MissingVars_FailTheLoad_OnlyForInstances; InstanceVarsTests.FailedReload_KeepsTheRunningVars",
+    "TestInstanceIdNormalization": "InstanceVarsTests.InstanceId_ReplacesTheDefinitionId",
+    "TestExplicitIdWithoutVarsKeepsDefinitionId": "InstanceVarsTests.PlainEngine_KeepsTheDefinitionId",
+    "TestPoolInstancesAddressedByIdOnly": "InstanceVarsTests.Pool_FindsInstancesByEngineIdOnly",
+    "TestEndpointRoutesFollowInstanceId": "InstanceVarsTests.EndpointRoutes_ToTheChainItself_FollowTheInstanceId; InstanceVarsTests.Timers_ReachTheirOwnInstance"
+  },
+  "engine/join_waiting_branch_test.go": {
+    "TestJoinWaitsSuspendedPredecessor": "JoinWaitingBranchTests.Join_WaitsForSuspendedPredecessor",
+    "TestJoinWaitsSuspendedAncestor": "JoinWaitingBranchTests.Join_WaitsForPredecessorBehindSuspendedNode",
+    "TestJoinRestoreRunWaitsSuspendedNode": "JoinWaitingBranchTests.Join_InRestoredRun_WaitsForSuspendedNode",
+    "TestJoinIgnoresSuspendedBypassBranch": "JoinWaitingBranchTests.Join_IgnoresSuspendedBranchThatDoesNotFeedIt",
+    "TestJoinFiresAfterSuspendedPredecessorDelivers": "JoinWaitingBranchTests.Join_FiresOnceSuspendedPredecessorDelivers",
+    "TestJoinWaitsSuspendedBranchContinuation": "JoinWaitingBranchTests.Join_WaitsWhileResumedBranchIsUnderWay"
+  },
+  "engine/state_scope_test.go": {
+    "TestStateScopeFilter": "StateScopeTests.Expression_ReadsTheScopeOfItsMessage",
+    "TestStateScopeNotRegistered": "StateScopeTests.UnregisteredScope_IsAnUnknownVariable",
+    "TestStateScopeMissingValuesEmptyMap": "StateScopeTests.UnknownEntity_GivesAnEmptyScope",
+    "TestStateScopeLiveSnapshot": "StateScopeTests.NewSnapshot_IsSeenByTheNextMessage",
+    "TestStateScopeVarsFallback": "StateScopeTests.Provider_SeesTheChainsVars",
+    "TestStateScopeWinsOverMetadata": "StateScopeTests.Scope_WinsOverAMetadataKey",
+    "TestStateScopeJsFilter": "StateScopeTests.Script_NeverSeesTheLastMessagesScope",
+    "TestStateScopeJsEmptyScope": "StateScopeTests.UnknownEntity_GivesAnEmptyScope",
+    "TestStateScopeJsFilterConcurrent": "StateScopeTests.Script_NeverSeesTheLastMessagesScope",
+    "TestStateScopeComponentField": "StateScopeTests.Scope_WinsOverAMetadataKey",
+    "TestValidateStateScopeName": "StateScopeTests.UnusableNames_AreRejected; StateScopeTests.UsableNames_AreAccepted",
+    "TestStateScopeRejectedAtEngineInit": "StateScopeTests.BadScopes_FailTheLoadAndTheReload"
   }
 }

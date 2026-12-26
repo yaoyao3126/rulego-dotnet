@@ -52,6 +52,62 @@ public static partial class DslUtil
         return [.. vars];
     }
 
+    /// <summary>
+    /// Turns a definition into one instance of it: the chain id becomes the instance id, endpoint routes to the old id follow it,
+    /// and the instance's vars override the chain's. Returns the merged vars.
+    /// </summary>
+    public static Dictionary<string, string> BindInstanceDef(RuleChain def, string instanceId, IReadOnlyDictionary<string, string> vars)
+    {
+        if (instanceId.Length > 0)
+        {
+            RetargetRoutes(def, def.Info.Id, instanceId);
+            def.Info.Id = instanceId;
+        }
+        var merged = new Dictionary<string, string>(Str.ToStringMap(def.Info.Configuration?.GetValueOrDefault(Keys.Vars)));
+        foreach (var (k, v) in vars) merged[k] = v;
+        if (merged.Count > 0) (def.Info.Configuration ??= [])[Keys.Vars] = merged.ToDictionary(p => p.Key, p => (object?)p.Value);
+        return merged;
+    }
+
+    /// <summary>chain:old and chain:old:node become chain:new; an id that only starts with the old one is another chain.</summary>
+    private static void RetargetRoutes(RuleChain def, string oldId, string newId)
+    {
+        if (oldId.Length == 0 || oldId == newId) return;
+        var target = "chain:" + oldId;
+        foreach (var r in (def.Metadata.Endpoints ?? []).SelectMany(e => e.Routers ?? []))
+            if (r.To.Path == target || r.To.Path.StartsWith(target + ":", StringComparison.Ordinal))
+                r.To.Path = "chain:" + newId + r.To.Path[target.Length..];
+    }
+
+    /// <summary>
+    /// The names used as <c>${vars.x}</c> in the chain, node and endpoint configuration that <paramref name="vars"/> lacks, sorted.
+    /// Those are replaced at init, so a missing one would stay in the running configuration. Scripts read vars at run time and are not checked.
+    /// </summary>
+    public static List<string> CheckMissingVars(RuleChain def, IReadOnlyDictionary<string, string> vars)
+    {
+        var endpoints = def.Metadata.Endpoints ?? [];
+        var routers = endpoints.SelectMany(e => e.Routers ?? []);
+        IEnumerable<object?> values =
+        [
+            def.Info.Configuration,
+            .. (def.Metadata.Nodes ?? []).Select(n => n.Configuration),
+            .. endpoints.SelectMany(e => new object?[] { e.Configuration, e.Processors }),
+            .. routers.SelectMany(r => new object?[] { r.Params, r.From.Path, r.From.Configuration, r.From.Processors, r.To.Path, r.To.Configuration, r.To.Processors }),
+        ];
+        return [.. values.SelectMany(VarRefs).Where(name => !vars.ContainsKey(name)).Distinct().Order(StringComparer.Ordinal)];
+    }
+
+    private static IEnumerable<string> VarRefs(object? value) => value switch
+    {
+        string s => Str.TplVar.Matches(s).Select(m => m.Groups[1].Value.Trim())
+            .Where(k => k.StartsWith(VarsPrefix, StringComparison.Ordinal) && k.Length > VarsPrefix.Length).Select(k => k[VarsPrefix.Length..]),
+        IReadOnlyDictionary<string, object?> m => m.Values.SelectMany(VarRefs),
+        IEnumerable<object?> l => l.SelectMany(VarRefs),
+        _ => [],
+    };
+
+    private const string VarsPrefix = Keys.Vars + ".";
+
     public static Dict GetInitNodeEnv(Config config, RuleChain def) => new()
     {
         [Keys.Global] = config.Properties.Values(),

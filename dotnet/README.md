@@ -22,6 +22,19 @@ var msg = RuleMsg.New("TELEMETRY", DataTypes.Json, null, """{"temperature":41}""
 await engine.OnMsgAndWaitAsync(msg, Options.OnEnd((ctx, m, err, relation) => Console.WriteLine($"{relation}: {m.GetData()}")));
 ```
 
+One definition can run as several independent instances, each with its own `vars`, timers and subscriptions:
+```csharp
+foreach (var (key, vars) in instances) Rules.New("chain1@" + key, dsl, Options.WithVars(vars));
+Rules.Get("chain1@a")!.ReloadSelf(newDsl);   // keeps its vars
+```
+
+State the host keeps in memory can be read as `snap.x` in expressions, scripts and `${snap.x}` fields. A new snapshot is seen
+by the next message, without a reload:
+```csharp
+var config = Rules.NewConfig(c => c.RegisterStateScope("snap", provider));   // provider: IStateProvider
+var engine = Rules.New("chain2", dsl, Options.WithConfig(config));           // e.g. exprFilter: snap.limit > 100
+```
+
 ## Server
 ```sh
 cd ui && npm ci && npx vite build --base=/ui/ && cd ..

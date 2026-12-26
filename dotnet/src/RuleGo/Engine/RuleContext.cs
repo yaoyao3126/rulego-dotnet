@@ -2,61 +2,135 @@ namespace RuleGo.Engine;
 
 internal enum JoinArrival { First, Waiting, Dropped }
 
+/// <summary>
+/// A node collecting its incoming branches. Owner is the context of the first arrival, which sends the continuation;
+/// Predecessors maps each node wired into it to that node and everything upstream of it.
+/// </summary>
+internal sealed record PendingJoin(string NodeId, string LcaNodeId, IReadOnlyDictionary<string, string[]> Predecessors,
+    DefaultRuleContext Owner, Action<List<WrapperMsg>> Callback);
+
 /// <summary>Tracks executed nodes and pending joins for one message execution.</summary>
 internal sealed class ContextObserver
 {
-    private sealed record JoinState(string LcaNodeId, HashSet<string> Expected, Dictionary<string, List<string>> Ancestors, Action<List<WrapperMsg>> Callback);
-
     private readonly Lock _lock = new();
     private readonly ConcurrentDictionary<string, bool> _executed = new();
+    private readonly ConcurrentDictionary<string, bool> _stopped = new();
     private readonly Dictionary<string, List<WrapperMsg>> _arrivals = [];
-    private readonly Dictionary<string, JoinState> _pending = [];
+    private readonly Dictionary<string, PendingJoin> _pending = [];
     private readonly HashSet<string> _fired = [];
+    private readonly HashSet<DefaultRuleContext> _heldCompletions = [];
+    private int _unsettledJoins;
     private volatile bool _hasJoins;
 
-    public JoinArrival AddInMsg(string joinId, string fromId, string lcaId, HashSet<string> expected, Dictionary<string, List<string>> ancestors,
-        RuleMsg msg, string err, Action<List<WrapperMsg>> callback)
+    /// <summary>Records an arrival; the first one registers the join. The join fires here when nothing more can reach it.</summary>
+    public JoinArrival Arrive(PendingJoin join, WrapperMsg arrival)
     {
+        JoinArrival result;
+        List<WrapperMsg>? collected = null;
         lock (_lock)
         {
-            var registered = _pending.TryGetValue(joinId, out var state);
-            if (!registered && _arrivals.ContainsKey(joinId)) return JoinArrival.Dropped;
-            (_arrivals.TryGetValue(joinId, out var list) ? list : _arrivals[joinId] = []).Add(new(msg, err, fromId));
-            if (state is null)
+            if (_pending.TryGetValue(join.NodeId, out var registered)) (join, result) = (registered, JoinArrival.Waiting);
+            else if (_arrivals.ContainsKey(join.NodeId)) return JoinArrival.Dropped;
+            else
             {
-                _pending[joinId] = state = new(lcaId, expected, ancestors, callback);
+                _pending[join.NodeId] = join;
+                _arrivals[join.NodeId] = [];
                 _hasJoins = true;
+                // Before firing: a continuation told inside the callback may finish before this call returns.
+                join.Owner.ExpectContinuation();
+                _unsettledJoins++;
+                result = JoinArrival.First;
             }
-            if (Ready(joinId, state)) Fire(joinId, state);
-            return registered ? JoinArrival.Waiting : JoinArrival.First;
+            _arrivals[join.NodeId].Add(arrival);
+            if (Ready(join)) collected = Consume(join);
         }
+        if (collected is not null) Fire(join, collected);
+        return result;
     }
 
-    private bool Ready(string joinId, JoinState s)
+    /// <summary>
+    /// Every predecessor delivered; or the common ancestor has drained and no missing predecessor can still deliver, because
+    /// neither it nor anything upstream of it is collecting or stopped to wait for an outside trigger.
+    /// </summary>
+    private bool Ready(PendingJoin join)
     {
-        var delivered = _arrivals.TryGetValue(joinId, out var l) ? l.Select(w => w.NodeId).ToHashSet() : [];
-        if (s.Expected.Count > 0 && s.Expected.IsSubsetOf(delivered)) return true;
-        if (s.LcaNodeId.Length == 0 || !_executed.ContainsKey(s.LcaNodeId)) return false;
-        // The common ancestor has drained. A missing parent only blocks while an upstream join may still deliver to it.
-        return !s.Expected.Any(id => !delivered.Contains(id) && s.Ancestors.TryGetValue(id, out var joins) && joins.Any(JoinLive));
+        var delivered = _arrivals[join.NodeId].Select(w => w.NodeId).ToHashSet();
+        if (join.Predecessors.Count > 0 && join.Predecessors.Keys.All(delivered.Contains)) return true;
+        if (join.LcaNodeId.Length == 0 || !_executed.ContainsKey(join.LcaNodeId)) return false;
+        return !join.Predecessors.Any(p => !delivered.Contains(p.Key) && p.Value.Any(n => Collecting(n) || _stopped.ContainsKey(n)));
     }
 
-    private bool JoinLive(string joinId) => !_executed.ContainsKey(joinId) && (_fired.Contains(joinId) || _pending.ContainsKey(joinId));
+    /// <summary>The node has collected in this run and its continuation has not drained. Such a node is invisible to the counts of its ancestors.</summary>
+    private bool Collecting(string nodeId) => (_fired.Contains(nodeId) || _pending.ContainsKey(nodeId)) && !_executed.ContainsKey(nodeId);
+
+    /// <summary>
+    /// The node ended its branch without routing on. The mark lasts for the run: a continuation in the same run is not
+    /// counted by its ancestors either, and a predecessor that delivers is no longer looked up here.
+    /// </summary>
+    public void Stopped(string nodeId) => _stopped.TryAdd(nodeId, true);
 
     public void ExecutedNode(string nodeId)
     {
         _executed.TryAdd(nodeId, true);
         if (!_hasJoins) return;
-        lock (_lock)
-            foreach (var (id, state) in _pending.ToArray())
-                if (_pending.ContainsKey(id) && Ready(id, state)) Fire(id, state);
+        (PendingJoin Join, List<WrapperMsg> Collected)[] ready;
+        lock (_lock) ready = [.. _pending.Values.Where(Ready).ToArray().Select(j => (j, Consume(j)))];
+        foreach (var (join, collected) in ready) Fire(join, collected);
     }
 
-    private void Fire(string joinId, JoinState s)
+    /// <summary>Marks the join fired. Under the lock, so <see cref="SettleArrival"/> cannot close the owner's edge past it.</summary>
+    private List<WrapperMsg> Consume(PendingJoin join)
     {
-        _pending.Remove(joinId);
-        _fired.Add(joinId);
-        s.Callback([.. _arrivals.GetValueOrDefault(joinId) ?? []]);
+        _pending.Remove(join.NodeId);
+        _fired.Add(join.NodeId);
+        return [.. _arrivals[join.NodeId]];
+    }
+
+    /// <summary>
+    /// Counts the continuation as in flight, then runs the callback. Outside the lock: a callback that tells its next node
+    /// directly can run the whole continuation, which comes back here to fire other joins.
+    /// </summary>
+    private static void Fire(PendingJoin join, List<WrapperMsg> collected)
+    {
+        // The join gave up (timeout) before its last predecessor came: nobody is left to continue.
+        if (join.Owner.IsSealed) return;
+        join.Owner.OpenEdge();
+        try { join.Callback(collected); }
+        catch (Exception e)
+        {
+            // This runs on whichever branch arrived last, so nothing else would close the edge just opened.
+            join.Owner.Abandon();
+            join.Owner.Config.Logger?.Error($"node {join.NodeId} collect callback failed: {e}");
+        }
+    }
+
+    /// <summary>An arrival ends its branch, except the owner's when the join has fired: then its continuation is in flight.</summary>
+    public void SettleArrival(DefaultRuleContext ctx, string joinId)
+    {
+        bool closed;
+        lock (_lock) closed = !(ctx.OwnsJoin && _fired.Contains(joinId)) && ctx.CloseEdge();
+        if (closed) ctx.Parent?.ChildDone();
+    }
+
+    /// <summary>A drained subtree is complete only when no join is unsettled, since one may still continue; until then its callback is held.</summary>
+    public void CompleteSubtree(DefaultRuleContext ctx)
+    {
+        lock (_lock)
+            if (_unsettledJoins > 0) { _heldCompletions.Add(ctx); return; }
+        ctx.FireCompletion();
+    }
+
+    /// <summary>One join settled. The last one releases held completions; a context in flight again completes when it next drains.</summary>
+    public void ContinuationSettled()
+    {
+        DefaultRuleContext[] released;
+        lock (_lock)
+        {
+            if (--_unsettledJoins > 0) return;
+            released = [.. _heldCompletions.Where(c => c.IsDrained)];
+            _heldCompletions.Clear();
+        }
+        foreach (var ctx in released) ctx.FireCompletion();
     }
 }
 
@@ -114,14 +188,14 @@ internal sealed class RunSnapshot(string msgId, RuleChainCtx chainCtx, long star
     public void OnRuleChainCompleted(DefaultRuleContext ctx) => (OnRuleChainCompletedFunc ?? ctx.Config.OnRuleChainCompleted)?.Invoke(ctx, Create());
 }
 
-public sealed class DefaultRuleContext : IRuleContext
+public sealed class DefaultRuleContext : IRuleContext, IStateScopeSource
 {
     private readonly RuleChainCtx? _chain;
     private readonly ITaskPool? _pool;
     private readonly NodeAspects _aspects;
     private readonly ContextObserver _observer;
     private RuleMsg? _out;
-    private int _waiting, _joinArrivalSettled, _settlePending, _completedDone, _debugOverride;
+    private int _subtree = EdgeOpen, _continuation, _completed, _debugOverride;
     private bool _skipTellNext;
 
     internal DefaultRuleContext? Parent;
@@ -133,6 +207,8 @@ public sealed class DefaultRuleContext : IRuleContext
     internal NodeRequest[]? RestoreNodes;
     internal Exception? Err;
     internal IRuleEnginePool? EnginePool;
+    /// <summary>The message this context's node is processing.</summary>
+    private RuleMsg? _inMsg;
 
     public Context Context { get; set; }
     public Config Config { get; }
@@ -169,12 +245,11 @@ public sealed class DefaultRuleContext : IRuleContext
         _debugOverride = Volatile.Read(ref parent._debugOverride);
     }
 
-    /// <summary>Marks a standalone context: the component's Tell* calls end the flow instead of dispatching to itself.</summary>
-    public void AsTerminal() => IsFirst = false;
+    /// <summary>For running one component on a message without a chain: its Tell* calls end the flow instead of dispatching to itself.</summary>
+    public void AsTerminal(RuleMsg msg) => (IsFirst, _inMsg) = (false, msg);
 
     internal DefaultRuleContext Next(INodeCtx node) => new(this, node);
     internal RuleChainCtx? Chain => _chain;
-    internal void SetWaiting(int n) => Volatile.Write(ref _waiting, n);
 
     public Task TellSuccess(RuleMsg msg) => TellOrElse(msg, null, "", [RelationTypes.Success]);
     public Task TellFailure(RuleMsg msg, Exception? err) => TellOrElse(msg, err, "", [RelationTypes.Failure]);
@@ -184,6 +259,7 @@ public sealed class DefaultRuleContext : IRuleContext
     public void TellSelf(RuleMsg msg, long delayMs) => _ = Task.Run(async () =>
     {
         await Task.Delay(TimeSpan.FromMilliseconds(delayMs)).ConfigureAwait(false);
+        _inMsg = msg;
         try { if (Self is not null) await Self.OnMsgAsync(this, msg).ConfigureAwait(false); }
         catch (Exception e) { await FailNode(Self!, this, msg, e, "").ConfigureAwait(false); }
     });
@@ -193,25 +269,16 @@ public sealed class DefaultRuleContext : IRuleContext
         var selfId = GetSelfId();
         var fromId = From?.GetNodeId().Id ?? "";
         var lca = "";
-        HashSet<string> expected = [];
-        Dictionary<string, List<string>> ancestors = [];
+        IReadOnlyDictionary<string, string[]> predecessors = new Dictionary<string, string[]>();
         if (_chain is not null && Self is not null)
         {
             var id = Self.GetNodeId();
             lca = _chain.GetLca(id)?.Id ?? "";
-            if (_chain.GetParentNodeIds(id) is { Count: > 0 } parents)
-            {
-                expected = [.. parents.Select(p => p.Id)];
-                ancestors = _chain.JoinAncestors(selfId, expected);
-            }
+            predecessors = _chain.Predecessors(id);
         }
-        var state = _observer.AddInMsg(selfId, fromId, lca, expected, ancestors, msg, Err?.Message ?? "", callback);
+        var state = _observer.Arrive(new(selfId, lca, predecessors, this, callback), new(msg, Err?.Message ?? "", fromId));
         if (state == JoinArrival.Dropped) Config.Logger?.Warn($"join node {selfId} already completed, message from {fromId} dropped");
-        if (Parent is not null)
-        {
-            Parent.ChildDoneWithoutCallback();
-            Volatile.Write(ref _joinArrivalSettled, 1);
-        }
+        _observer.SettleArrival(this, selfId);
         return state == JoinArrival.First;
     }
 
@@ -298,20 +365,33 @@ public sealed class DefaultRuleContext : IRuleContext
 
     private RuleGoException? WrapEndErr(Exception? err) => err is null ? null : Errors.Wrap($"chain={_chain?.Id.Id} node={GetSelfId()}", err);
 
+    private static bool Suspends(Exception? err, string relationType) => err is null && relationType is "" or RelationTypes.Suspend;
+
+    private bool IsEndNode => Self?.Type == Keys.NodeTypeEnd;
+
+    /// <summary>In a chain with end nodes only those end it, and failures if so configured.</summary>
+    private bool ReportsEnd(string relationType) =>
+        _chain is null || !HasEndNode || IsEndNode || (Config.OnEndWithFailure && relationType == RelationTypes.Failure);
+
+    private void CallEnd(OnEndFunc? callback, RuleMsg msg, Exception? err, string relationType)
+    {
+        try { callback?.Invoke(this, msg, err, relationType); }
+        catch (Exception e) { Config.Logger?.Error($"OnEnd callback failed: {e}"); }
+    }
+
     public Task DoOnEnd(RuleMsg msg, Exception? err, string relationType)
     {
+        // Before the count settles: draining lets joins downstream decide whether to wait for this branch.
+        if (Suspends(err, relationType) && Self is not null) _observer.Stopped(GetSelfId());
         var (configEnd, ctxEnd) = (Config.OnEnd, EndFunc);
-        var isEnd = Self?.Type == Keys.NodeTypeEnd;
         if (configEnd is not null || ctxEnd is not null)
         {
             var copy = msg.Copy();
             void Fire()
             {
-                if (_chain is not null && HasEndNode && !isEnd && !(Config.OnEndWithFailure && relationType == RelationTypes.Failure)) return;
-                try { configEnd?.Invoke(this, copy, err, relationType); }
-                catch (Exception e) { Config.Logger?.Error($"OnEnd callback failed: {e}"); }
-                try { ctxEnd?.Invoke(this, copy, err, relationType); }
-                catch (Exception e) { Config.Logger?.Error($"OnEnd callback failed: {e}"); }
+                if (!ReportsEnd(relationType)) return;
+                CallEnd(configEnd, copy, err, relationType);
+                CallEnd(ctxEnd, copy, err, relationType);
             }
             if (relationType == RelationTypes.Stream)
             {
@@ -321,7 +401,7 @@ public sealed class DefaultRuleContext : IRuleContext
             else SubmitTask(() => { Fire(); ChildDone(); return Task.CompletedTask; });
         }
         else ChildDone();
-        if (isEnd) ExecuteAfterAop(msg, err, relationType);
+        if (IsEndNode) ExecuteAfterAop(msg, err, relationType);
         return Task.CompletedTask;
     }
 
@@ -385,18 +465,58 @@ public sealed class DefaultRuleContext : IRuleContext
     }
 
     // ---- Completion tracking -------------------------------------------------------------------------------
-    // Each context counts the children it dispatched. When the count reaches zero its subtree is complete, which
-    // notifies the observer (so joins can fire) and then the parent. A join arrival settles its parent's count
-    // early, so later completions must replay to ancestors without decrementing them twice.
+    // Each context has an edge to its parent. While the edge is open the subtree is in flight and counted by the parent;
+    // opening and closing it each report upwards exactly once. An ordinary node opens it on creation and closes it when its
+    // children are done. A collecting node closes it on arrival (its branch ends there), opens it again when the join fires,
+    // and is sealed once the continuation has drained, so that a late predecessor cannot put it back in flight.
+
+    // One word holds the children in flight (high bits) and both flags: draining and going back in flight can race, and
+    // either the count or the flags alone would then be misread. A leaf that ends without telling leaves the count negative.
+    private const int EdgeOpen = 1, Sealed = 2, OneChild = 4;
+    private const int ContinuationDue = 1, ContinuationSettled = 2;
+
+    private static bool HasChildren(int subtree) => subtree >= OneChild;
+    internal bool IsDrained => (Volatile.Read(ref _subtree) & EdgeOpen) == 0;
+    internal bool IsSealed => (Volatile.Read(ref _subtree) & Sealed) != 0;
+    /// <summary>Whether this context was the first arrival at a join, and so sends its continuation.</summary>
+    internal bool OwnsJoin => Volatile.Read(ref _continuation) != 0;
+    internal void ExpectContinuation() => Volatile.Write(ref _continuation, ContinuationDue);
+
+    /// <summary>For a restored run, whose children are not dispatched by this context.</summary>
+    internal void SetPendingChildren(int n) => Volatile.Write(ref _subtree, n * OneChild | EdgeOpen);
 
     internal void ChildReady(RuleMsg msg, string relationType)
     {
-        if (relationType != RelationTypes.Stream || msg.Metadata.Has(Keys.StreamStart)) Interlocked.Increment(ref _waiting);
+        if (relationType != RelationTypes.Stream || msg.Metadata.Has(Keys.StreamStart)) ChildInFlight();
+    }
+
+    private void ChildInFlight()
+    {
+        Interlocked.Add(ref _subtree, OneChild);
+        OpenEdge();
+    }
+
+    internal void OpenEdge()
+    {
+        while (Volatile.Read(ref _subtree) is var state && (state & (EdgeOpen | Sealed)) == 0)
+            if (Interlocked.CompareExchange(ref _subtree, state | EdgeOpen, state) == state) { Parent?.ChildInFlight(); return; }
+    }
+
+    /// <summary>Closes the edge if it is open and no child is in flight, setting <paramref name="flag"/> with it.</summary>
+    internal bool CloseEdge(int flag = 0)
+    {
+        while (Volatile.Read(ref _subtree) is var state && !HasChildren(state) && (state & EdgeOpen) != 0)
+            if (Interlocked.CompareExchange(ref _subtree, state & ~EdgeOpen | flag, state) == state) return true;
+        return false;
     }
 
     internal void ChildDone()
     {
-        if (Interlocked.Decrement(ref _waiting) <= 0 && Interlocked.CompareExchange(ref _completedDone, 1, 0) == 0) OnSubtreeCompleted(true);
+        if (HasChildren(Interlocked.Add(ref _subtree, -OneChild))) return;
+        var continuation = Volatile.Read(ref _continuation) == ContinuationDue;
+        if (!CloseEdge(continuation ? Sealed : 0)) return;
+        OnSubtreeDrained();
+        if (continuation) SettleContinuation();
     }
 
     private void MarkExecuted()
@@ -405,52 +525,34 @@ public sealed class DefaultRuleContext : IRuleContext
         if (Parent is null || id != Parent.GetSelfId()) _observer.ExecutedNode(id);
     }
 
-    private void OnSubtreeCompleted(bool propagate)
+    /// <summary>Runs again if the context was reopened (a join's continuation, TellSelf) and drained again.</summary>
+    private void OnSubtreeDrained()
     {
-        if (propagate && Parent is not null)
-        {
-            if (Volatile.Read(ref _joinArrivalSettled) == 1) Parent.NotifySettledAncestors();
-            else Parent.ChildDone();
-        }
+        Parent?.ChildDone();
         MarkExecuted();
-        AllNodeCompleted?.Invoke();
+        if (AllNodeCompleted is not null) _observer.CompleteSubtree(this);
     }
 
-    private bool StillWaiting()
+    internal void FireCompletion()
     {
-        if (Volatile.Read(ref _waiting) <= 0) return false;
-        Interlocked.Exchange(ref _settlePending, 1);
-        return Volatile.Read(ref _waiting) > 0;
+        if (Interlocked.CompareExchange(ref _completed, 1, 0) == 0) AllNodeCompleted!();
     }
 
-    private void NotifySettledAncestors()
+    private void SettleContinuation()
     {
-        for (var p = this; p is not null; p = p.Parent)
-        {
-            if (p.StillWaiting()) return;
-            if (Interlocked.CompareExchange(ref p._completedDone, 1, 0) == 0) p.OnSubtreeCompleted(false);
-        }
+        if (Interlocked.CompareExchange(ref _continuation, ContinuationSettled, ContinuationDue) == ContinuationDue) _observer.ContinuationSettled();
     }
 
-    private void ChildDoneWithoutCallback()
+    /// <summary>
+    /// The node will not continue the join it owns (it threw, or returned after cancellation). Otherwise completion would be
+    /// held and joins downstream would wait for good. With children still in flight, they settle it when they finish.
+    /// </summary>
+    internal void Abandon()
     {
-        if (Interlocked.Decrement(ref _waiting) > 0) return;
-        if (Parent is not null)
-        {
-            if (Volatile.Read(ref _joinArrivalSettled) == 1) Parent.ReplaySettledAncestors();
-            else Parent.ChildDoneWithoutCallback();
-        }
-        MarkExecuted();
-        if (Volatile.Read(ref _settlePending) == 1) NotifySettledAncestors();
-    }
-
-    private void ReplaySettledAncestors()
-    {
-        for (var p = this; p is not null; p = p.Parent)
-        {
-            if (p.StillWaiting()) return;
-            p.MarkExecuted();
-        }
+        if (Volatile.Read(ref _continuation) != ContinuationDue || HasChildren(Volatile.Read(ref _subtree))) return;
+        Interlocked.Or(ref _subtree, Sealed);
+        if (CloseEdge()) OnSubtreeDrained(); else MarkExecuted();
+        SettleContinuation();
     }
 
     // ---- Dispatch ------------------------------------------------------------------------------------------
@@ -528,25 +630,43 @@ public sealed class DefaultRuleContext : IRuleContext
 
     private async Task Deliver(RuleMsg msg, INodeCtx node, string relationType)
     {
+        DefaultRuleContext? next = null;
         try
         {
-            if (Context.Err is { } cancelled) { await DoOnEnd(msg, Errors.Wrap("processing cancelled", cancelled), RelationTypes.Failure).ConfigureAwait(false); return; }
-            if (Config.MsgMaxHops is > 0 and var limit && msg.BumpHops(limit) is { Exceeded: true } hop)
-            {
-                var err = new RuleGoException($"{Errors.MsgHopBudgetExceeded.Message}: message {msg.Id} exceeded max hops {limit} (chain={_chain?.Id.Id}, node={node.GetNodeId().Id})", Errors.MsgHopBudgetExceeded);
-                if (hop.First) Config.Logger?.Error($"{err.Message}, terminate it to prevent infinite loop");
-                await DoOnEnd(msg, err, RelationTypes.Failure).ConfigureAwait(false);
-                return;
-            }
+            if (Refusal(msg, node) is { } refused) { await DoOnEnd(msg, refused, RelationTypes.Failure).ConfigureAwait(false); return; }
             OutputCache.StoreNodeOutput(GetSelfId(), msg);
-            var next = Next(node);
+            next = Next(node);
+            next._inMsg = msg;
             if (!await next.ExecuteAroundAop(msg, relationType).ConfigureAwait(false)) { ChildDone(); return; }
             next.RelationTypeList = [relationType];
             // Deep synchronous chains would otherwise grow the stack without bound.
             if (!System.Runtime.CompilerServices.RuntimeHelpers.TryEnsureSufficientExecutionStack()) await Task.Yield();
             await node.OnMsgAsync(next, msg).ConfigureAwait(false);
+            // A component may return without a word once its context is cancelled; the join it owns then never fires.
+            if (Context.Err is not null) next.Abandon();
         }
-        catch (Exception e) { await FailNode(node, this, msg, e, relationType).ConfigureAwait(false); }
+        catch (Exception e)
+        {
+            if (next is not null)
+            {
+                // FailNode ends the failure as one more child of this context, so nothing completes before it is reported.
+                // The edge to next settles by itself: here, or when the children it had already told are done.
+                ChildInFlight();
+                next.Abandon();
+                if (next.CloseEdge()) ChildDone();
+            }
+            await FailNode(node, this, msg, e, relationType).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Why the message may not reach the node: the context is cancelled, or the message has used up its hops. Null when it may.</summary>
+    private RuleGoException? Refusal(RuleMsg msg, INodeCtx node)
+    {
+        if (Context.Err is { } cancelled) return Errors.Wrap("processing cancelled", cancelled);
+        if (Config.MsgMaxHops is not (> 0 and var limit) || msg.BumpHops(limit) is not { Exceeded: true } hop) return null;
+        var err = new RuleGoException($"{Errors.MsgHopBudgetExceeded.Message}: message {msg.Id} exceeded max hops {limit} (chain={_chain?.Id.Id}, node={node.GetNodeId().Id})", Errors.MsgHopBudgetExceeded);
+        if (hop.First) Config.Logger?.Error($"{err.Message}, terminate it to prevent infinite loop");
+        return err;
     }
 
     private static Task FailNode(INodeCtx node, DefaultRuleContext ctx, RuleMsg msg, Exception e, string relationType)
@@ -590,7 +710,22 @@ public sealed class DefaultRuleContext : IRuleContext
         var md = msg.Metadata.ReadOnlyValues();
         if (useMetadata) foreach (var (k, v) in md) env[k] = v;
         env[Keys.Metadata] = md;
+        // After the metadata keys: a scope wins over one of the same name.
+        if (Config.StateScopes is { Count: > 0 }) foreach (var (k, v) in StateScopes(msg)) env[k] = v;
         return env;
+    }
+
+    /// <summary>The host's scopes for the message this context's node is processing.</summary>
+    public Dict StateScopes() => _inMsg is { } msg ? StateScopes(msg) : [];
+
+    private Dict StateScopes(RuleMsg msg)
+    {
+        var query = new StateQuery(_chain?.Vars ?? [], msg.Metadata.ReadOnlyValues());
+        var scopes = new Dict();
+        foreach (var (name, provider) in Config.StateScopes ?? [])
+            // Expressions read IDictionary; every map in the framework is one, a host's own class may not be.
+            scopes[name] = provider.Get(Context, query) switch { null => new Dict(), System.Collections.IDictionary map => map, var other => new Dict(other) };
+        return scopes;
     }
 
     internal static object? JsonOrText(RuleMsg msg)
