@@ -238,9 +238,12 @@ internal sealed class CdpPage(CdpBrowser browser, string targetId, string sessio
         var r = await SendAsync("Page.navigate", new JsonObject { ["url"] = url }, ct).ConfigureAwait(false);
         if (r["errorText"]?.GetValue<string>() is { Length: > 0 } err) throw new CdpException($"page load error {err}");
         await Task.Delay(50, ct).ConfigureAwait(false);
-        while (await EvaluateAsync("document.readyState === 'complete' && !!document.body", ct).ConfigureAwait(false) is not JsonValue v || !v.GetValue<bool>())
-            await Task.Delay(100, ct).ConfigureAwait(false);
+        while (!await IsLoadedAsync(ct).ConfigureAwait(false)) await Task.Delay(100, ct).ConfigureAwait(false);
     }
+
+    /// <summary>Whether the document has finished loading and has a body.</summary>
+    public async Task<bool> IsLoadedAsync(CancellationToken ct) =>
+        await EvaluateAsync("document.readyState === 'complete' && !!document.body", ct).ConfigureAwait(false) is JsonValue v && v.GetValue<bool>();
 
     private static string XPathLiteral(string xpath) => GoJson.Serialize(xpath);
 

@@ -11,7 +11,7 @@ The table was measured on 2026-12-12 unless a row gives another date.
 | `RuleGo.Server.Tests` (Linux) | 2026-12-27: 23 passed |
 | `RuleGo.Tests` (Windows 11) | 2026-12-06, not rerun since the suite grew: 485 tests: 480 pass, 5 skipped (MySQL ×2, PostgreSQL: no DSN set; sshd and the `ls`/`sleep` exec test are Linux only and pass there) |
 | `RuleGo.Server.Tests` (Windows 11) | 2026-12-06: 18 passed |
-| `RuleGo.AI.Tests` (Linux) | 2026-12-27: 73 passed, including the browser tool against a real headless Chromium 156 |
+| `RuleGo.AI.Tests` (Linux) | 2026-12-27: 76 passed, including the browser tool against a real headless Chromium 156 |
 
 Go baseline on the same machine: root module 892 passed, 2 failed (TestDbClientNode needs MySQL/PostgreSQL;
 TestSkipFallbackAspect fails here), 2 skipped.
@@ -209,6 +209,8 @@ Deliberate differences from the Go module:
   eino DuckDuckGo client (`DDGSearchTool`), which is not bundled here. Without one, both open the search engine's
   results page.
 - Browser navigation and element waits are bounded by the tool timeout (chromedp's waits are bounded only by the context).
+- On a loaded page without a link, button or input, `browser_use` answers `(none)` after 3 seconds. Go waits for one until the
+  tool timeout (30 seconds by default) and then fails the action.
 - `ai/mcpClient` connects on its first message if it was not started (Go connects only in `Start`).
 - `endpoint/mcpServer` always adds itself to the server pool after start; an invalid `inputSchema` fails in `AddRouter`
   instead of on the first `tools/list`.

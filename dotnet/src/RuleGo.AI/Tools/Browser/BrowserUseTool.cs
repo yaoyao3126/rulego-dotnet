@@ -522,7 +522,7 @@ public sealed class BrowserTool : IInvokableTool, IAsyncDisposable
         return $"URL: {url}\nTitle: {title}\n\nInteractive elements:\n{InteractiveElements()}";
     }
 
-    private string InteractiveElements() => string.Concat(_elements.Select(e => $"[{e.Index}] {e.Description}\n"));
+    private string InteractiveElements() => _elements.Count == 0 ? "(none)\n" : string.Concat(_elements.Select(e => $"[{e.Index}] {e.Description}\n"));
 
     /// <summary>The candidate elements, at most 500, with chromedp's full XPath and the attributes the descriptions use.</summary>
     private const string NodesScript = """
@@ -547,14 +547,21 @@ public sealed class BrowserTool : IInvokableTool, IAsyncDisposable
         })()
         """;
 
-    /// <summary>Finds the visible interactive elements (Go updateElements): waits for at least one candidate, keeps 100 visible ones.</summary>
+    /// <summary>
+    /// Finds the visible interactive elements (Go updateElements), at most 100. While the page loads it waits for a first one. A
+    /// loaded page without any gets 3 more seconds, as scripts often add them late; Go waits for the whole timeout and fails.
+    /// </summary>
     private async Task UpdateElementsAsync()
     {
         using var cts = Deadline();
         var ct = cts.Token;
         JsonArray nodes;
-        while ((nodes = await Page.EvaluateAsync(NodesScript, ct).ConfigureAwait(false) as JsonArray ?? []).Count == 0)
+        var quiet = 0;
+        while ((nodes = await Page.EvaluateAsync(NodesScript, ct).ConfigureAwait(false) as JsonArray ?? []).Count == 0 && quiet < 30)
+        {
+            if (await Page.IsLoadedAsync(ct).ConfigureAwait(false)) quiet++;
             await Task.Delay(100, ct).ConfigureAwait(false);
+        }
         if (nodes.Count > MaxNodes) nodes = [.. nodes.Take(MaxNodes).Select(n => n?.DeepClone())];
         var list = nodes.OfType<JsonObject>().ToList();
         string S(JsonObject n, string k) => n[k]?.GetValue<string>() ?? "";

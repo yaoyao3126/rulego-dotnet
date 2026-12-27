@@ -19,9 +19,21 @@ public sealed class BrowserTests
     private static Task<FakeServer> Site() => FakeServer.StartAsync(async (http, _) =>
     {
         http.Response.ContentType = "text/html";
-        await http.Response.WriteAsync(http.Request.Path == "/next"
-            ? "<!DOCTYPE html><html><head><title>Next</title></head><body><h2>Second</h2><a href=\"/\">Back</a></body></html>"
-            : Home);
+        if (http.Request.Path == "/slow")
+        {
+            await http.Response.WriteAsync("<!DOCTYPE html><title>Slow</title><p>loading</p>" + new string(' ', 4096));
+            await http.Response.Body.FlushAsync();
+            await Task.Delay(5000);
+        }
+        await http.Response.WriteAsync(http.Request.Path.Value switch
+        {
+            "/next" => "<!DOCTYPE html><html><head><title>Next</title></head><body><h2>Second</h2><a href=\"/\">Back</a></body></html>",
+            "/plain" => "<!DOCTYPE html><title>Plain</title><h1>Only text</h1>",
+            "/late" => "<!DOCTYPE html><title>Late</title><script>onload = () => setTimeout(() => document.body.innerHTML = '<a href=/>Late link</a>', 1500)</script><body></body>",
+            "/redirect" => "<!DOCTYPE html><title>Redirect</title><p>one moment</p><script>onload = () => setTimeout(() => location = '/slow', 500)</script>",
+            "/slow" => "<a href=/>Slow link</a>",
+            _ => Home,
+        });
     });
 
     private static string? Chrome() => ChromeFinder.Find() is { Length: > 0 } p ? p : null;
@@ -74,6 +86,35 @@ public sealed class BrowserTests
         Assert.Contains("successfully clicked element 0", clicked);
         Assert.Contains("Title: Next", clicked);
         Assert.Contains("[0] Link: Back (href=/)", clicked);
+    }
+
+    /// <summary>A page without a link, button or input answers soon instead of failing at the timeout (20s here), as it does in Go.</summary>
+    [Fact]
+    public async Task Browser_PageWithoutInteractiveElements()
+    {
+        Assert.SkipWhen(Chrome() is null, "no Chrome/Chromium installed");
+        await using var site = await Site();
+        await using var t = NewTool();
+        Out(await Act(t, $"{{\"action\":\"go_to_url\",\"url\":\"{site.Url}/\"}}"));
+        var time = System.Diagnostics.Stopwatch.StartNew();
+        var nav = Out(await Act(t, $"{{\"action\":\"go_to_url\",\"url\":\"{site.Url}/plain\"}}"));
+        Assert.True(time.Elapsed < TimeSpan.FromSeconds(10), $"took {time.Elapsed}");
+        Assert.EndsWith("Title: Plain\n\nInteractive elements:\n(none)\n", nav);
+        Assert.Equal("extract content (markdown):\n# Only text", Out(await Act(t, "{\"action\":\"extract_content\",\"goal\":\"all\"}")).TrimEnd());
+        // The elements of the page before it are gone too.
+        Assert.Equal("index 0 out of range", (await Act(t, "{\"action\":\"click_element\",\"index\":0}"))["error"]!.GetValue<string>());
+    }
+
+    /// <summary>Elements that a script adds after the load, or that a slow page brings last, are still waited for.</summary>
+    [Theory]
+    [InlineData("/late", "[0] Link: Late link (href=/)")]
+    [InlineData("/redirect", "[0] Link: Slow link (href=/)")]
+    public async Task Browser_WaitsForLateElements(string path, string element)
+    {
+        Assert.SkipWhen(Chrome() is null, "no Chrome/Chromium installed");
+        await using var site = await Site();
+        await using var t = NewTool();
+        Assert.Contains(element, Out(await Act(t, $"{{\"action\":\"go_to_url\",\"url\":\"{site.Url}{path}\"}}")));
     }
 
     [Fact]
