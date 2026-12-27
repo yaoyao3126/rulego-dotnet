@@ -26,6 +26,9 @@ var msg = RuleMsg.New("TEST_MSG_TYPE1", DataTypes.Json, metaData, """{"temperatu
 await ruleEngine.OnMsgAndWaitAsync(msg, Options.OnEnd((ctx, msg, err, _) =>
     Console.WriteLine($"执行结果 {msg.GetData()} {GoJson.Serialize(msg.Metadata.Values())} {err?.Message}")));
 
+// OnDebug runs in the background, so its last lines can come after the chain has ended.
+await Task.Delay(1000);
+
 partial class Program
 {
     const string ChainJsonFile = """

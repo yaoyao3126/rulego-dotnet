@@ -10,7 +10,8 @@ dotnet run msg_type_switch.cs
 ```
 
 Where Go starts a message and then sleeps, the C# version awaits `OnMsgAndWaitAsync` and exits once the chain has
-finished. Server examples stop on Ctrl+C or SIGTERM.
+finished; `functions_node` and `db_client` wait one more second for their last `OnDebug` lines. Server examples stop on
+Ctrl+C or SIGTERM.
 
 | Example | Shows | Needs |
 |---|---|---|
@@ -58,6 +59,8 @@ dotnet run server.cs -- ../alternative_solutions/length_prefix_example.json
 - `router` waits for Ctrl+C; the Go program returns right after starting its endpoints.
 - `net_endpoint_example/server` uses the chain's own id and prints the port from the DSL (Go prints `:8090` but
   listens on `:8088`); it also accepts the DSL path that the Go README mentions but the Go program ignores.
+- `length_prefix_example.json` uses `packetMode: "length_prefix_be"` with `packetSize: 2`. Go's copy names a mode,
+  `length_prefix`, that neither version has, so there every connection is dropped.
 - Records serialize with camelCase names through `GoJson`, so `web_api` returns `{"id":"42","name":"test"}`, and
   `node_config`'s `getEntity` gives `{"id":"5","name":"entity name"}`.
 - File-based apps disable reflection-based `System.Text.Json`, so `mqtt_endpoint_example/client` uses a

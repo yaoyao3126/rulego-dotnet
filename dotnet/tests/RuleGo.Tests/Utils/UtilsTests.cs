@@ -330,6 +330,53 @@ public class UtilsTests
         Assert.Equal(Enumerable.Range(1, 200).Select(i => i.ToString(CultureInfo.InvariantCulture)), all);
     }
 
+    /// <summary>What a registered function does to its arguments shows in the script, as recorded from Go's engine.</summary>
+    [Theory]
+    [InlineData("edit(msg); return JSON.stringify(msg)", """{"n":5,"in":{"x":"deep","kept":true},"l":["first",2],"new":1}""")]
+    [InlineData("var held = msg.in; edit(msg); return held.x", "deep")]
+    [InlineData("edit(msg); return msg.untouched === undefined && 'gone' in msg", "false")]
+    [InlineData("meta(md); return md.k + md.other", "changedv2")]
+    [InlineData("list(msg.l); return JSON.stringify(msg.l)", """["set",2]""")]
+    [InlineData("rest(1, msg); return msg.rest", "true")]
+    [InlineData("try { fails(msg) } catch (e) { return e.message + msg.before }", "no1")]
+    [InlineData("var b = bytes(msg.b); return msg.b[0]", "9")]
+    // Not in Go: a .NET list can also grow and shrink in place, and a loosely typed copy must not rewrite what it did not change.
+    [InlineData("grow(msg.l); return JSON.stringify(msg.l)", "[1,2,3]")]
+    [InlineData("clear(msg.l); return msg.l.length", "0")]
+    [InlineData("texts({ n: 1, s: 'a' }); var o = { n: 1, s: 'a' }; texts(o); return JSON.stringify(o)", """{"n":1,"s":"b"}""")]
+    public void Js_FunctionChangesReachTheScript(string body, string want)
+    {
+        var config = T.Config();
+        config.RegisterUdf("edit", (Action<Dict>)(m =>
+        {
+            (m["new"], m["n"], ((Dict)m["in"]!)["x"], ((List<object?>)m["l"]!)[0]) = (1, 5, "deep", "first");
+            m.Remove("gone");
+            m.Remove("b");
+        }));
+        config.RegisterUdf("meta", (Action<Dictionary<string, string>>)(m => m["k"] = "changed"));
+        config.RegisterUdf("list", (Action<List<object?>>)(l => l[0] = "set"));
+        config.RegisterUdf("grow", (Action<List<object?>>)(l => l.Add(3)));
+        config.RegisterUdf("clear", (Action<List<object?>>)(l => l.Clear()));
+        config.RegisterUdf("rest", (Action<object?[]>)(a => ((Dict)a[1]!)["rest"] = true));
+        config.RegisterUdf("fails", (Action<Dict>)(m => { m["before"] = 1; throw new InvalidOperationException("no"); }));
+        config.RegisterUdf("bytes", (Action<byte[]>)(b => b[0] = 9));
+        config.RegisterUdf("texts", (Action<Dictionary<string, string>>)(m => m["s"] = "b"));
+        var msg = new Dict { ["n"] = 1, ["gone"] = 1, ["in"] = new Dict { ["x"] = 1, ["kept"] = true }, ["l"] = new List<object?> { 1, 2 }, ["b"] = new byte[] { 1, 2 } };
+        var result = new JsEngine(config, $"function f(msg, md) {{ {body} }}").Execute(null, "f", msg, new Dictionary<string, string> { ["k"] = "v", ["other"] = "v2" });
+        Assert.Equal(want, result is bool b ? (b ? "true" : "false") : Str.ToString(result));
+        Assert.Equal(1, msg["n"]); // the host's own data stays as it was
+    }
+
+    [Fact]
+    public void Js_FunctionStoringAMapInItself_FailsTheScriptOnly()
+    {
+        var config = T.Config();
+        config.RegisterUdf("loop", (Action<Dict>)(m => m["self"] = m));
+        var js = new JsEngine(config, "function f(msg) { loop(msg) } function ok() { return 'ok' }");
+        Assert.StartsWith("RangeError", Assert.ThrowsAny<RuleGoException>(() => js.Execute(null, "f", new Dict())).Message);
+        Assert.Equal("ok", js.Execute(null, "ok"));
+    }
+
     /// <summary>Go TestPreCompileJsErrors, TestExecuteNotAFunction, TestExecuteScriptTimeout, TestNewVmUdfVariants,
     /// TestNewVmFromVars, TestExecuteWithRuleContext and TestNewVmScriptRunError.</summary>
     [Fact]

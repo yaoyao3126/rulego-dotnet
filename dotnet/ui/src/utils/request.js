@@ -14,18 +14,17 @@ export const rawRequest = axios.create({
   timeout: 1000 * 5,
 });
 
-request.interceptors.request.use(
-  (config) => {
-    const token = getSession(SESSIONSTORAGE_KEYS.TOKEN);
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => {
-    return Promise.reject(error);
-  },
-);
+/** Adds the login token, unless the caller set an Authorization header itself. */
+function withToken(config) {
+  const token = getSession(SESSIONSTORAGE_KEYS.TOKEN);
+  if (token) {
+    config.headers.set('Authorization', `Bearer ${token}`, false);
+  }
+  return config;
+}
+
+request.interceptors.request.use(withToken);
+rawRequest.interceptors.request.use(withToken);
 
 request.interceptors.response.use(
   (response) => {

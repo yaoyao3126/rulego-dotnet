@@ -65,6 +65,14 @@ public sealed class ServerProcess : IAsyncDisposable
         return Assert.IsType<Dict>(GoJson.Parse(text));
     }
 
+    /// <summary>What Ctrl+C and `docker stop` do; returns the exit code.</summary>
+    public async Task<int> Stop(TimeSpan limit)
+    {
+        using var kill = Process.Start("sh", ["-c", $"kill -TERM {_process.Id}"]);
+        await _process.WaitForExitAsync().WaitAsync(limit);
+        return _process.ExitCode;
+    }
+
     public async ValueTask DisposeAsync()
     {
         Http.Dispose();
@@ -243,6 +251,44 @@ public class ServerTests
         var evt = (Dict)GoJson.Parse(Encoding.UTF8.GetString(buf, 0, r.Count))!;
         Assert.Equal(("c1", "s1"), (evt["chainId"], evt["nodeId"]));
         await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, null, cts.Token);
+    }
+
+    /// <summary>What the UI's test panel does with login on: the run carries the token in a header, the log socket in its address.</summary>
+    [Fact]
+    public async Task DebugWebSocket_WithLogin()
+    {
+        await using var s = await ServerProcess.Start("require_auth = true\n[users]\nadmin = pw1\n");
+        var token = (string)(await s.Json("POST", "/api/v1/login", """{"username":"admin","password":"pw1"}"""))["token"]!;
+        Assert.Equal(HttpStatusCode.OK, (await s.Send("POST", "/api/v1/rules/c1", Chain, token)).Code);
+        var url = $"ws://127.0.0.1:{s.Port}/api/v1/logs/ws/c1/client1";
+        using var cts = new CancellationTokenSource(5000);
+        using var refused = new ClientWebSocket();
+        await Assert.ThrowsAsync<WebSocketException>(() => refused.ConnectAsync(new(url), cts.Token));
+        using var ws = new ClientWebSocket();
+        await ws.ConnectAsync(new($"{url}?token={token}"), cts.Token);
+        await Task.Delay(100, TestContext.Current.CancellationToken);
+        const string run = "/api/v1/rules/c1/execute/T?debugMode=true&headersToMetadata=true";
+        Assert.Equal(HttpStatusCode.Unauthorized, (await s.Send("POST", run, """{"v":1}""")).Code);
+        await s.Json("POST", run, """{"v":1}""", token);
+        var buf = new byte[65536];
+        var log = Encoding.UTF8.GetString(buf, 0, (await ws.ReceiveAsync(buf, cts.Token)).Count);
+        Assert.Equal("s1", ((Dict)GoJson.Parse(log)!)["nodeId"]);
+        Assert.DoesNotContain(token, log, StringComparison.Ordinal);
+        await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, null, cts.Token);
+    }
+
+    /// <summary>An open test panel or MCP client must not hold up the shutdown.</summary>
+    [Fact]
+    public async Task OpenStreams_DoNotDelayShutdown()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no signal to ask a process to stop.");
+        await using var s = await ServerProcess.Start();
+        await s.Send("POST", "/api/v1/rules/c1", Chain);
+        using var ws = new ClientWebSocket();
+        await ws.ConnectAsync(new($"ws://127.0.0.1:{s.Port}/api/v1/logs/ws/c1/client1"), TestContext.Current.CancellationToken);
+        using var sse = await s.Http.GetAsync("/api/v1/mcp/any/sse", HttpCompletionOption.ResponseHeadersRead, TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, sse.StatusCode);
+        Assert.Equal(0, await s.Stop(TimeSpan.FromSeconds(10)));
     }
 
     [Fact]

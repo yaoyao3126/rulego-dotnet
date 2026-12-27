@@ -101,15 +101,50 @@ public sealed partial class JsEngine : IJsEngine
     {
         if (value is not Delegate d) { engine.SetValue(name, ToJs(engine, value)); return; }
         var ps = d.GetType().GetMethod("Invoke")!.GetParameters();
+        var variadic = ps.Length == 1 && ps[0].ParameterType == typeof(object?[]);
+        object?[] Copy(JsValue[] args) => variadic ? [.. args.Select(a => FromJs(a))]
+            : [.. ps.Select((p, i) => i < args.Length ? Maps.ConvertTo(FromJs(args[i]), p.ParameterType) : null)];
         engine.SetValue(name, new ClrFunction(engine, name, (_, args) =>
         {
-            var call = new object?[ps.Length];
-            for (var i = 0; i < ps.Length; i++)
-                call[i] = ps.Length == 1 && ps[0].ParameterType == typeof(object?[]) ? args.Select(a => FromJs(a)).ToArray()
-                    : i < args.Length ? Maps.ConvertTo(FromJs(args[i]), ps[i].ParameterType) : null;
-            try { return ToJs(engine, d.DynamicInvoke(call)); }
+            var (before, call) = (Copy(args), Copy(args));
+            try { return ToJs(engine, d.DynamicInvoke(variadic ? new object?[] { call.ToArray() } : call)); }
             catch (System.Reflection.TargetInvocationException e) { throw new JavaScriptException(engine.Intrinsics.Error, e.InnerException!.Message); }
+            finally { for (var i = 0; i < Math.Min(args.Length, call.Length); i++) CopyBack(engine, args[i], before[i], call[i]); }
         }));
+    }
+
+    /// <summary>
+    /// A Go function works on the script's own map, list or bytes; a .NET one gets a copy. This repeats on the script's object
+    /// only what the function changed, so everything else, nested objects included, stays the object the script already holds.
+    /// </summary>
+    private static void CopyBack(JsVm engine, JsValue target, object? before, object? after)
+    {
+        switch (target, before, after)
+        {
+            case (JsArray or JsTypedArray, IList was, IList now): CopyList(engine, target.AsObject(), was, now); break;
+            case (Jint.Native.Object.ObjectInstance o and not JsArray, IDictionary was, IDictionary now): CopyMap(engine, o, was, now); break;
+        }
+    }
+
+    private static void CopyList(JsVm engine, Jint.Native.Object.ObjectInstance target, IList was, IList now)
+    {
+        for (var i = 0; i < now.Count; i++) CopyItem(engine, target, i, i < was.Count ? was[i] : Missing, now[i]);
+        if (now.Count < was.Count) target.Set("length", now.Count);
+    }
+
+    private static void CopyMap(JsVm engine, Jint.Native.Object.ObjectInstance target, IDictionary was, IDictionary now)
+    {
+        foreach (var key in was.Keys) if (!now.Contains(key)) target.Delete((string)key);
+        foreach (DictionaryEntry e in now) CopyItem(engine, target, (string)e.Key, was.Contains(e.Key) ? was[e.Key] : Missing, e.Value);
+    }
+
+    private static readonly object Missing = new();
+
+    private static void CopyItem(JsVm engine, Jint.Native.Object.ObjectInstance target, JsValue key, object? before, object? after)
+    {
+        if (Equals(before, after)) return;
+        if ((before, after) is (IDictionary, IDictionary) or (IList, IList)) CopyBack(engine, target.Get(key), before, after);
+        else target.Set(key, ToJs(engine, after));
     }
 
     public object? Execute(IRuleContext? ctx, string functionName, params object?[] args)
@@ -165,14 +200,19 @@ public sealed partial class JsEngine : IJsEngine
     };
 
     /// <summary>Bytes as a Uint8Array, maps as objects, lists as arrays; any other CLR object wrapped.</summary>
-    private static JsValue Composite(JsVm engine, object value) => value switch
+    private static JsValue Composite(JsVm engine, object value)
     {
-        byte[] bytes => engine.Intrinsics.Uint8Array.Construct([.. bytes]),
-        IEnumerable<KeyValuePair<string, object?>> m => Object(engine, m.Select(p => (p.Key, ToJs(engine, p.Value)))),
-        IEnumerable<KeyValuePair<string, string>> m => Object(engine, m.Select(p => (p.Key, (JsValue)new JsString(p.Value)))),
-        IList l => new JsArray(engine, [.. l.Cast<object?>().Select(x => ToJs(engine, x))]),
-        _ => JsValue.FromObject(engine, value),
-    };
+        // A map that contains itself would otherwise end the process instead of failing the script.
+        System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
+        return value switch
+        {
+            byte[] bytes => engine.Intrinsics.Uint8Array.Construct([.. bytes]),
+            IEnumerable<KeyValuePair<string, object?>> m => Object(engine, m.Select(p => (p.Key, ToJs(engine, p.Value)))),
+            IEnumerable<KeyValuePair<string, string>> m => Object(engine, m.Select(p => (p.Key, (JsValue)new JsString(p.Value)))),
+            IList l => new JsArray(engine, [.. l.Cast<object?>().Select(x => ToJs(engine, x))]),
+            _ => JsValue.FromObject(engine, value),
+        };
+    }
 
     private static JsObject Object(JsVm engine, IEnumerable<(string Key, JsValue Value)> properties)
     {

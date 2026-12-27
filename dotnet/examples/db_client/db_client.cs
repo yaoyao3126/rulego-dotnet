@@ -16,6 +16,9 @@ var ruleEngine = Rules.New("rule01", ChainJsonFile, Options.WithConfig(config));
 var msg = RuleMsg.New("TEST_MSG_TYPE1", DataTypes.Json, metaData, """{"temperature":41}""");
 await ruleEngine.OnMsgAndWaitAsync(msg);
 
+// OnDebug runs in the background, so its last lines can come after the chain has ended.
+await Task.Delay(1000);
+
 partial class Program
 {
     const string ChainJsonFile = """

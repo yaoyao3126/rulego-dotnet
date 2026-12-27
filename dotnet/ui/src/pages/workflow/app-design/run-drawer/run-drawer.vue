@@ -5,6 +5,7 @@ import { nanoid } from 'nanoid';
 import { ElMessage } from 'element-plus';
 import humanizeDuration from 'humanize-duration';
 import * as Api from '@src/api';
+import { SESSIONSTORAGE_KEYS, getSession } from '@src/utils/sessionstorage';
 import JsonEditor from '@src/pages/workflow/app-design/run-drawer/json-editor.vue';
 
 const props = defineProps({
@@ -69,8 +70,11 @@ function responseTabClickHandler(tab) {
 function createWebSocket() {
   if (socket) return;
   const id = props.flowData.ruleChain.id;
+  // Browsers cannot send headers with a WebSocket, so the login token goes into the address.
+  const token = getSession(SESSIONSTORAGE_KEYS.TOKEN);
+  const query = token ? `?${qs.stringify({ token })}` : '';
   socket = new WebSocket(
-    `${window.config.wsURL}/api/v1/logs/ws/${id}/${msgId.value}`,
+    `${window.config.wsURL}/api/v1/logs/ws/${id}/${msgId.value}${query}`,
   );
   socket.onmessage = function (event) {
     const ruleChainId = props.flowData.ruleChain.id;

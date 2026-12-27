@@ -5,13 +5,13 @@ The table was measured on 2026-12-12 unless a row gives another date.
 
 | Suite | Result |
 |---|---|
-| `RuleGo.Tests` (Linux, Debian 13) | 2026-12-26, with MySQL and PostgreSQL running: 1735 tests, all pass, none skipped |
-| `RuleGo.Tests` MySQL cases (Linux) | 2026-12-26: both pass against a local MySQL 8.4.3 server with `RULEGO_TEST_MYSQL=root:…@tcp(127.0.1.1:3306)/test` |
-| `RuleGo.Tests` PostgreSQL case (Linux) | 2026-12-26: passes against a local PostgreSQL 17.12 server with `RULEGO_TEST_PG=postgres://postgres:…@127.0.0.1:5432/test?sslmode=disable` |
-| `RuleGo.Server.Tests` (Linux) | 2026-12-26: 21 passed |
+| `RuleGo.Tests` (Linux, Debian 13) | 2026-12-27, with MySQL and PostgreSQL running: 1747 tests, all pass, none skipped |
+| `RuleGo.Tests` MySQL cases (Linux) | 2026-12-27: both pass against a local MySQL 8.4.3 server with `RULEGO_TEST_MYSQL=root:…@tcp(127.0.1.1:3306)/test` |
+| `RuleGo.Tests` PostgreSQL case (Linux) | 2026-12-27: passes against a local PostgreSQL 17.12 server with `RULEGO_TEST_PG=postgres://postgres:…@127.0.0.1:5432/test?sslmode=disable` |
+| `RuleGo.Server.Tests` (Linux) | 2026-12-27: 23 passed |
 | `RuleGo.Tests` (Windows 11) | 2026-12-06, not rerun since the suite grew: 485 tests: 480 pass, 5 skipped (MySQL ×2, PostgreSQL: no DSN set; sshd and the `ls`/`sleep` exec test are Linux only and pass there) |
 | `RuleGo.Server.Tests` (Windows 11) | 2026-12-06: 18 passed |
-| `RuleGo.AI.Tests` (Linux) | 2026-12-26: 73 passed, including the browser tool against a real headless Chromium 156 |
+| `RuleGo.AI.Tests` (Linux) | 2026-12-27: 73 passed, including the browser tool against a real headless Chromium 156 |
 
 Go baseline on the same machine: root module 892 passed, 2 failed (TestDbClientNode needs MySQL/PostgreSQL;
 TestSkipFallbackAspect fails here), 2 skipped.
@@ -92,7 +92,8 @@ Network tests use real transports: sockets, Kestrel, an in-process MQTT broker, 
   and node over unix sockets; restApiCall through an authenticating HTTP proxy.
 - The reused rulego-server UI (`ui/`, built with `vite build --base=/ui/`) served by the ASP.NET Core server and driven in
   a browser: login with the generated admin password, chain list, create a chain, open the designer canvas, save it
-  ("保存成功"); `GET /api/v1/rules` then returns the saved chain. No console errors.
+  ("保存成功"); `GET /api/v1/rules` then returns the saved chain; run a chain from the test panel and see its log, with
+  `require_auth` on and off. No console errors.
 
 ## Not verified
 - macOS. Linux and Windows 11 are both verified.
@@ -156,6 +157,10 @@ Network tests use real transports: sockets, Kestrel, an in-process MQTT broker, 
   run without a chain (an endpoint's `component:` route, the server's MCP tools) resolves scopes from its message; in Go its
   scripts resolve them from an empty one.
 - JS and Go-template errors differ in wording.
+- A function registered with `RegisterUdf` gets a copy of a script's map, list or bytes, and its changes are copied back when
+  it returns or throws. Go shares the message's own data and copies objects the script made itself, so there a change to such
+  an object is lost; here it shows. Methods of a registered object (`tool.Set(msg)`) still work on a copy: return the
+  changed value from them.
 - Configuration decoding reports an integer that does not fit its field (300 into a byte, -1 into an unsigned) as an
   error; Go's mapstructure wraps it silently. Durations decoded from numbers keep TimeSpan's 100ns resolution.
 - Go `fmt` hex and binary float forms (`%x`, `%b` of a float) and Go-syntax `%#v` are not supported in templates.

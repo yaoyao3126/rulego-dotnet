@@ -21,10 +21,8 @@
           "server": ":8091",
           "readTimeout": 60,
           "encode": "",
-          "packetMode": "length_prefix",
-          "lengthPrefixSize": 2,
-          "lengthPrefixBigEndian": true,
-          "lengthIncludesPrefix": false,
+          "packetMode": "length_prefix_be",
+          "packetSize": 2,
           "maxPacketSize": 4096
         },
         "routers": [

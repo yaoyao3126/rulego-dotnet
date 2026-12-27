@@ -72,6 +72,9 @@ public static class Api
     internal static Dict ToDict<T>(this Page<T> p) => new() { ["total"] = p.Total, ["page"] = p.PageNo, ["size"] = p.Size, ["items"] = p.Items };
     private static int Int(this HttpContext c, string key, int dflt) => int.TryParse(c.Request.Query[key], out var v) ? v : dflt;
     private static string Q(this HttpContext c, string key) => c.Request.Query[key].ToString().Trim();
+    /// <summary>Cancelled when the client leaves or the server stops; an open stream would hold up the shutdown for 30 seconds.</summary>
+    internal static CancellationTokenSource StreamLifetime(this HttpContext c) => CancellationTokenSource.CreateLinkedTokenSource(
+        c.RequestAborted, c.RequestServices.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping);
     private static bool? QBool(this HttpContext c, string key) => Cast.TryParseBool(c.Q(key), out var b) ? b : null;
     private static async Task<string> Body(this HttpContext c) { using var r = new StreamReader(c.Request.Body); return await r.ReadToEndAsync(c.RequestAborted).ConfigureAwait(false); }
 
@@ -305,7 +308,7 @@ public static class Api
         // A slow viewer drops old events instead of holding up the engine.
         var queue = Channel.CreateBounded<string>(new BoundedChannelOptions(1000) { FullMode = BoundedChannelFullMode.DropOldest });
         ws.AddDebugObserver(chainId, clientId, m => queue.Writer.TryWrite(m));
-        using var cts = CancellationTokenSource.CreateLinkedTokenSource(c.RequestAborted);
+        using var cts = c.StreamLifetime();
         var send = Task.Run(async () =>
         {
             try { await foreach (var m in queue.Reader.ReadAllAsync(cts.Token).ConfigureAwait(false)) await socket.SendAsync(Encoding.UTF8.GetBytes(m), WebSocketMessageType.Text, true, cts.Token).ConfigureAwait(false); }

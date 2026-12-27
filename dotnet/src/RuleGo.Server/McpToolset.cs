@@ -188,16 +188,17 @@ public sealed class McpToolset(McpConfig config, Workspace workspace)
         var sessionId = Guid.NewGuid().ToString("N");
         var channel = Channel.CreateUnbounded<string>();
         _sessions[sessionId] = channel;
+        using var cts = http.StreamLifetime();
         http.Response.ContentType = "text/event-stream";
         http.Response.Headers.CacheControl = "no-cache";
         try
         {
-            await http.Response.WriteAsync($"event: endpoint\ndata: {messagePath}?sessionId={sessionId}\n\n", http.RequestAborted).ConfigureAwait(false);
-            await http.Response.Body.FlushAsync(http.RequestAborted).ConfigureAwait(false);
-            await foreach (var m in channel.Reader.ReadAllAsync(http.RequestAborted).ConfigureAwait(false))
+            await http.Response.WriteAsync($"event: endpoint\ndata: {messagePath}?sessionId={sessionId}\n\n", cts.Token).ConfigureAwait(false);
+            await http.Response.Body.FlushAsync(cts.Token).ConfigureAwait(false);
+            await foreach (var m in channel.Reader.ReadAllAsync(cts.Token).ConfigureAwait(false))
             {
-                await http.Response.WriteAsync($"event: message\ndata: {m}\n\n", http.RequestAborted).ConfigureAwait(false);
-                await http.Response.Body.FlushAsync(http.RequestAborted).ConfigureAwait(false);
+                await http.Response.WriteAsync($"event: message\ndata: {m}\n\n", cts.Token).ConfigureAwait(false);
+                await http.Response.Body.FlushAsync(cts.Token).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException) { }
