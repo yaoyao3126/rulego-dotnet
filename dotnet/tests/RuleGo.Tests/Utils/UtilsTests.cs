@@ -367,6 +367,187 @@ public class UtilsTests
         Assert.Equal(1, msg["n"]); // the host's own data stays as it was
     }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822", Justification = "Scripts call it on the registered instance.")]
+    private sealed class Shelf
+    {
+        public Shelf? Inner { get; init; }
+        public Action<Dict> Handler { get; } = m => m["new"] = 1;
+        public Shelf Make() => new();
+        public void Set(Dict m) => m["new"] = 1;
+        public void Edit(Dict m)
+        {
+            (m["new"], m["n"], ((Dict)m["in"]!)["x"], ((List<object?>)m["l"]!)[0]) = (1, 5, "deep", "first");
+            m.Remove("gone");
+            m.Remove("b");
+        }
+        public void Any(object o) => ((Dict)o)["new"] = 1;
+        public void Meta(Dictionary<string, string> m) => m["k"] = "changed";
+        public void First(List<object?> l) => l[0] = "set";
+        public void Grow(List<object?> l) => l.Add(3);
+        public void Bytes(byte[] b) => b[0] = 9;
+        public void Rest(params object?[] a) => ((Dict)a[^1]!)["rest"] = true;
+        public int Count(params object?[] a) => a.Length;
+        public void Fails(Dict m) { m["before"] = 1; throw new InvalidOperationException("no"); }
+        public string Kind(Dict m) => "map" + m.Count;
+        public string Kind(string s) => "text" + s;
+        public string Text(string s) => s;
+        public string Name(User u) => u.Username + u.Age;
+        public int Run(Func<int, int> f) => f(1);
+        public object? Raw(Func<Jint.Native.JsValue, Jint.Native.JsValue[], Jint.Native.JsValue> f) => f(Jint.Native.JsValue.Undefined, []);
+        public object Echo(object f) => f;
+    }
+
+    /// <summary>The same holds for the methods of a registered object, and for whatever a script reaches through one. All but Grow as in Go.</summary>
+    [Theory]
+    [InlineData("shelf.Set(msg); return msg.new", "1")]
+    [InlineData("shelf.set(msg); return msg.new", "1")]
+    [InlineData("shelf.Edit(msg); return JSON.stringify(msg)", """{"n":5,"in":{"x":"deep","kept":true},"l":["first",2],"new":1}""")]
+    [InlineData("var held = msg.in; shelf.Edit(msg); return held.x", "deep")]
+    [InlineData("shelf.Any(msg); return msg.new", "1")]
+    [InlineData("shelf.Meta(md); return md.k + md.other", "changedv2")]
+    [InlineData("shelf.First(msg.l); return JSON.stringify(msg.l)", """["set",2]""")]
+    [InlineData("shelf.Grow(msg.l); return JSON.stringify(msg.l)", "[1,2,3]")]
+    [InlineData("shelf.Bytes(msg.b); return msg.b[0]", "9")]
+    [InlineData("shelf.Rest(1, msg); return msg.rest", "true")]
+    [InlineData("shelf.Inner.Set(msg); return msg.new", "1")]
+    [InlineData("shelf.Make().Set(msg); return msg.new", "1")]
+    [InlineData("shelf.Handler(msg); return msg.new", "1")]
+    [InlineData("fns.set(msg); return msg.new", "1")]
+    [InlineData("var f = shelf.Set; f(msg); return msg.new", "1")]
+    [InlineData("try { shelf.Fails(msg) } catch (e) { return e.message + msg.before }", "no1")]
+    // A map picks the overload for a map. Text, objects, params and functions arrive as usual, and the object shows no extra keys.
+    [InlineData("return shelf.Kind(msg) + shelf.Kind('s') + shelf.Text('t') + shelf.Name({ Username: 'a', Age: 3 })", "map5textsta3")]
+    [InlineData("return shelf.Count([1, 2]) + ',' + shelf.Count(1, msg) + ',' + shelf.Count()", "2,2,0")]
+    [InlineData("return shelf.Run(function (x) { return x + 1 })", "2")]
+    [InlineData("return Object.keys(shelf).join() + (shelf.Set === shelf.Set) + ('Set' in shelf)", "Inner,Handlertruetrue")]
+    public void Js_MethodChangesReachTheScript(string body, string want)
+    {
+        var config = T.Config();
+        config.RegisterUdf("shelf", new Shelf { Inner = new() });
+        config.RegisterUdf("fns", new Dict { ["set"] = (Action<Dict>)(m => m["new"] = 1) });
+        var msg = new Dict { ["n"] = 1, ["gone"] = 1, ["in"] = new Dict { ["x"] = 1, ["kept"] = true }, ["l"] = new List<object?> { 1, 2 }, ["b"] = new byte[] { 1, 2 } };
+        var result = new JsEngine(config, $"function f(msg, md) {{ {body} }}").Execute(null, "f", msg, new Dictionary<string, string> { ["k"] = "v", ["other"] = "v2" });
+        Assert.Equal(want, result is bool b ? (b ? "true" : "false") : Str.ToString(result));
+        Assert.Equal(1, msg["n"]); // the host's own data stays as it was
+    }
+
+    /// <summary>$ctx is made when a script reads it: one object per call, and none is left for the next call.</summary>
+    [Fact]
+    public void Js_ContextOfTheCall()
+    {
+        var js = new JsEngine(T.Config(), """
+            function same() { return $ctx === $ctx && $ctx != null }
+            function none() { return $ctx == null }
+            function assigned() { $ctx = 5; return $ctx }
+            """);
+        var ctx = new RuleGo.Tests.Golden.MockRuleContext(T.Config(), null);
+        Assert.Equal(true, js.Execute(null, "none"));
+        Assert.Equal(true, js.Execute(ctx, "same"));
+        Assert.Equal(true, js.Execute(null, "none"));
+        Assert.Equal(5L, js.Execute(ctx, "assigned"));
+        Assert.Equal(true, js.Execute(ctx, "same"));
+    }
+
+    [Fact]
+    public void Js_ScriptCannotCatchItsOwnTimeoutThroughAMethod()
+    {
+        var config = T.Config(c => c.ScriptMaxExecutionTime = TimeSpan.FromMilliseconds(200));
+        config.RegisterUdf("shelf", new Shelf());
+        var js = new JsEngine(config, """
+            function slow() { try { shelf.Run(function () { while (true); }) } catch (e) { return 'caught' } }
+            function fails() { shelf.Fails({}) }
+            function ok() { return 'ok' }
+            """);
+        Assert.StartsWith("execution timeout", Assert.ThrowsAny<RuleGoException>(() => js.Execute(null, "slow")).Message);
+        Assert.StartsWith("Error: no", Assert.ThrowsAny<RuleGoException>(() => js.Execute(null, "fails")).Message);
+        Assert.Equal("ok", js.Execute(null, "ok"));
+    }
+
+    private static readonly int[] StackSizes = [1536 * 1024, 8192 * 1024]; // .NET's default for a thread on Windows, and on Linux
+
+    /// <summary>Runs the script's f on a thread with each stack, and checks that its engine still works afterwards.</summary>
+    private static IEnumerable<string> RunOnStacks(string script, TimeSpan timeout)
+    {
+        foreach (var size in StackSizes)
+        {
+            var config = T.Config(c => c.ScriptMaxExecutionTime = timeout);
+            config.RegisterUdf("shelf", new Shelf());
+            config.RegisterUdf("call", (Func<object, object?>)(f => ((Jint.Native.Function.Function)f).Engine.Invoke((Jint.Native.JsValue)f)));
+            var result = "";
+            var thread = new Thread(() =>
+            {
+                var js = new JsEngine(config, script + " function ok() { return 'ok' }");
+                try { result = Str.ToString(js.Execute(null, "f")); } catch (RuleGoException e) { result = e.Message; }
+                result += "|" + js.Execute(null, "ok");
+            }, size);
+            thread.Start();
+            thread.Join();
+            yield return result;
+        }
+    }
+
+    /// <summary>Go's stack grows until the script times out. Here a script that calls itself without end fails; unguarded, it ends this process.</summary>
+    [Theory]
+    [InlineData("function a(n) { return n * a(n - 1) } return a(1)")]
+    [InlineData("function a() { [1].forEach(a) } a()")]
+    [InlineData("function a() { return [2, 1].sort(a) } a()")]
+    [InlineData("function a() { try { return a() } finally { } } a()")]
+    [InlineData("function a(x = a()) { return x } a()")]
+    [InlineData("function A() { new A() } new A()")]
+    [InlineData("function* a() { yield* a() } return [...a()]")]
+    [InlineData("var o = { get p() { return this.p } }; return o.p")]
+    [InlineData("var o = { toJSON: function () { return JSON.stringify(o) } }; return JSON.stringify(o)")]
+    [InlineData("var o = {}; for (var i = 0; i < 100000; i++) o = { o: o }; return JSON.stringify(o)")]
+    [InlineData("var o = {}; for (var i = 0; i < 100000; i++) o = new Proxy(o, {}); return o.p")]
+    // Through the host, where every level takes a method call and a conversion.
+    [InlineData("function a() { return shelf.Run(a) } return a()")]
+    [InlineData("function a() { return shelf.Run(function () { return a() }) } return a()")]
+    [InlineData("function a() { return shelf.Raw(a) } return a()")]
+    [InlineData("function a() { return call(a) } return a()")]
+    public void Js_EndlessRecursionFailsTheScriptOnly(string body)
+    {
+        Assert.All(RunOnStacks($"function f() {{ {body} }}", TimeSpan.FromSeconds(20)), r => Assert.Matches(@"^RangeError: Maximum call stack size exceeded.*\|ok$", r));
+        Assert.All(RunOnStacks($"function f() {{ try {{ {body} }} catch (e) {{ return e.name }} }}", TimeSpan.FromSeconds(20)), r => Assert.Equal("RangeError|ok", r));
+    }
+
+    /// <summary>An error far down in nested calls through the host arrives as it was thrown.</summary>
+    [Theory]
+    [InlineData("shelf.Fails({})", "Error: no at f (")]
+    [InlineData("throw new TypeError('deep')", "TypeError: deep at f (")]
+    [InlineData("try { shelf.Fails({}) } catch (e) { return 7 }", "7|ok")]
+    [InlineData("while (true);", "execution timeout")]
+    [InlineData("return 7", "7|ok")]
+    public void Js_ErrorsPassThroughNestedHostCalls(string last, string want)
+    {
+        foreach (var call in new[] { "shelf.Run(a)", "shelf.Run(function () { return a() })", "shelf.Raw(a)", "call(a)" })
+            Assert.All(RunOnStacks($"var n = 0; function a() {{ if (n++ < 100) return {call}; {last} }} function f() {{ return a() }}", last.StartsWith("while") ? TimeSpan.FromMilliseconds(300) : TimeSpan.FromSeconds(20)),
+                r => Assert.StartsWith(want, r.Replace("Error: execution", "execution")));
+    }
+
+    [Fact]
+    public void Js_RecursionThatEndsStillWorks()
+    {
+        Assert.All(RunOnStacks("function sum(n) { return n == 0 ? 0 : n + sum(n - 1) } function f() { return sum(500) }", TimeSpan.FromSeconds(20)), r => Assert.Equal("125250|ok", r));
+        // A function that goes to the host and back stays the same one.
+        Assert.All(RunOnStacks("function f() { var g = function (x) { return x }; return [g === shelf.Echo(g), typeof shelf.Echo(g)].join() }", TimeSpan.FromSeconds(20)), r => Assert.Equal("true,function|ok", r));
+    }
+
+    /// <summary>Endless recursion while a script loads is logged like any other error there. A source nested too deeply does not compile.</summary>
+    [Fact]
+    public void Js_ScriptThatRecursesWhileLoading()
+    {
+        foreach (var load in new[] { "function a() { return a() } a();", "function a() { [1].forEach(a) } a();", "var a = function () { return shelf.Run(a) }; a();" })
+        {
+            Assert.All(RunOnStacks($"function f() {{ return 'loaded' }} {load}", TimeSpan.FromSeconds(20)), r => Assert.Equal("loaded|ok", r));
+            var config = T.Config();
+            config.RegisterUdf("shelf", new Shelf());
+            config.RegisterUdf("recursive.js", new Script(ScriptTypes.Js, load));
+            Assert.Equal("ok", new JsEngine(config, "function f() { return 'ok' }").Execute(null, "f"));
+        }
+        foreach (var nested in new[] { new string('(', 100_000) + "1" + new string(')', 100_000), "1" + string.Concat(Enumerable.Repeat("+1", 100_000)) })
+            Assert.ThrowsAny<RuleGoException>(() => new JsEngine(T.Config(), $"function f() {{ return {nested} }}"));
+    }
+
     [Fact]
     public void Js_FunctionStoringAMapInItself_FailsTheScriptOnly()
     {

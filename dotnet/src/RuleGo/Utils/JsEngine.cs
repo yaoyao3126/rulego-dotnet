@@ -28,13 +28,23 @@ public sealed partial class JsEngine : IJsEngine
     private sealed class Deadline : Constraint
     {
         private CancellationTokenSource? _cts;
-        public override void Check() { if (_cts is { IsCancellationRequested: true }) throw new RuleGoException("execution timeout"); }
+        public override void Check() { if (Expired) throw new RuleGoException("execution timeout"); }
         public override void Reset() { }
+        public bool Expired => _cts is { IsCancellationRequested: true };
         public void Start(TimeSpan t) => _cts = t > TimeSpan.Zero ? new CancellationTokenSource(t) : null;
         public void Stop() { _cts?.Dispose(); _cts = null; }
     }
 
-    private sealed record Vm(JsVm Engine, Deadline Deadline);
+    private sealed record Vm(JsVm Engine, Deadline Deadline)
+    {
+        /// <summary>The value of $ctx: the running call's context until a script reads it, then the object made for it.</summary>
+        public object? Context { get; set; }
+
+        /// <summary>Every message has its own context, and wrapping one takes as long as a short script.</summary>
+        public void DefineContext() => Engine.Global.FastSetProperty("$ctx", new Jint.Runtime.Descriptors.GetSetPropertyDescriptor(
+            new ClrFunction(Engine, "$ctx", (_, _) => (JsValue)(Context = ToJs(Engine, Context))),
+            new ClrFunction(Engine, "$ctx", (_, args) => (JsValue)(Context = args[0])), enumerable: true, configurable: true));
+    }
 
     public JsEngine(Config config, string script, IReadOnlyDictionary<string, object?>? vars = null)
     {
@@ -62,6 +72,7 @@ public sealed partial class JsEngine : IJsEngine
         {
             throw new RuleGoException($"SyntaxError: {(name.Length == 0 ? "(anonymous)" : name)}: Line {p.LineNumber}:{p.Column + 1} {p.Description}", e);
         }
+        catch (ScriptPreparationException e) { throw new RuleGoException($"{(name.Length == 0 ? "(anonymous)" : name)}: {e.Message}", e); } // nested too deeply
     }
 
     private Vm Rent()
@@ -73,17 +84,29 @@ public sealed partial class JsEngine : IJsEngine
             o.Strict();
             o.Constraint(deadline);
             o.LimitRecursion(10_000);
+            o.Constraints.StackOverflowGuard = true; // otherwise endless recursion ends the process
+            JsMethods? methods = null;
+            o.SetTypeConverter(e => methods = new(e));
+            o.AddObjectConverter<Delegates>();
+            o.SetWrapObjectHandler((_, target, type) => methods!.Wrap(target, type));
+            // As in Go, a script can catch what a method throws. Its own timeout it cannot.
+            o.CatchClrExceptions(e => !deadline.Expired && !IsScriptError(e));
         });
+        vm = new(engine, deadline);
+        vm.DefineContext();
         foreach (var (k, v) in _vars ?? new Dict()) engine.SetValue(k, ToJs(engine, v));
         var props = _config.Properties.Values();
         if (props.Count > 0) engine.SetValue(Keys.Global, ToJs(engine, props));
         foreach (var (k, v) in _config.Udf ?? []) LoadUdf(engine, k, v);
         deadline.Start(_config.ScriptMaxExecutionTime);
         try { engine.Execute(_script); }
-        catch (Exception e) when (e is JavaScriptException or RuleGoException) { _config.Logger?.Error($"js vm error: {e.Message}"); }
+        catch (Exception e) when (e is RuleGoException || IsScriptError(e)) { _config.Logger?.Error($"js vm error: {e.Message}"); }
         finally { deadline.Stop(); }
-        return new(engine, deadline);
+        return vm;
     }
+
+    /// <summary>What Jint raises for a failing script, its recursion limit included, and .NET when the stack is nearly used up.</summary>
+    private static bool IsScriptError(Exception? e) => e is JintException or InsufficientExecutionStackException;
 
     /// <summary>A user-defined function: a prepared script, a JS script entry under its bare name, or a CLR value. Failures are logged, not fatal.</summary>
     private void LoadUdf(JsVm engine, string key, object? value)
@@ -94,30 +117,44 @@ public sealed partial class JsEngine : IJsEngine
             else if (value is not Script s) Register(engine, key, value);
             else if (s.Type is ScriptTypes.Js or ScriptTypes.All && s.Content is not null) Register(engine, key.Replace(ScriptTypes.Js + ScriptTypes.FuncSeparator, ""), s.Content);
         }
-        catch (Exception e) when (e is JavaScriptException or RuleGoException) { _config.Logger?.Error($"parse js script={key} error: {e.Message}"); }
+        catch (Exception e) when (e is RuleGoException || IsScriptError(e)) { _config.Logger?.Error($"parse js script={key} error: {e.Message}"); }
     }
 
-    private static void Register(JsVm engine, string name, object? value)
+    private static void Register(JsVm engine, string name, object? value) => engine.SetValue(name, value is Delegate d ? Callable(engine, name, d) : ToJs(engine, value));
+
+    /// <summary>A delegate a script finds in a map, on an object or as a result works like a registered one.</summary>
+    private sealed class Delegates : IObjectConverter
     {
-        if (value is not Delegate d) { engine.SetValue(name, ToJs(engine, value)); return; }
+        public bool TryConvert(JsVm engine, object value, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out JsValue? result)
+        {
+            // Jint's own, made from a script's function, takes script values.
+            result = value is Delegate d and not Func<JsValue, JsValue[], JsValue> ? Callable(engine, d.Method.Name, d) : null;
+            return result is not null;
+        }
+    }
+
+    private static ClrFunction Callable(JsVm engine, string name, Delegate d)
+    {
         var ps = d.GetType().GetMethod("Invoke")!.GetParameters();
         var variadic = ps.Length == 1 && ps[0].ParameterType == typeof(object?[]);
         object?[] Copy(JsValue[] args) => variadic ? [.. args.Select(a => FromJs(a))]
             : [.. ps.Select((p, i) => i < args.Length ? Maps.ConvertTo(FromJs(args[i]), p.ParameterType) : null)];
-        engine.SetValue(name, new ClrFunction(engine, name, (_, args) =>
+        return new(engine, name, (_, args) =>
         {
             var (before, call) = (Copy(args), Copy(args));
+            Exception error;
             try { return ToJs(engine, d.DynamicInvoke(variadic ? new object?[] { call.ToArray() } : call)); }
-            catch (System.Reflection.TargetInvocationException e) { throw new JavaScriptException(engine.Intrinsics.Error, e.InnerException!.Message); }
+            catch (System.Reflection.TargetInvocationException e) when (e.InnerException is { } inner) { error = IsScriptError(inner) ? inner : new JavaScriptException(engine.Intrinsics.Error, inner.Message); }
             finally { for (var i = 0; i < Math.Min(args.Length, call.Length); i++) CopyBack(engine, args[i], before[i], call[i]); }
-        }));
+            throw error; // as in JsMethods.Call
+        });
     }
 
     /// <summary>
     /// A Go function works on the script's own map, list or bytes; a .NET one gets a copy. This repeats on the script's object
     /// only what the function changed, so everything else, nested objects included, stays the object the script already holds.
     /// </summary>
-    private static void CopyBack(JsVm engine, JsValue target, object? before, object? after)
+    internal static void CopyBack(JsVm engine, JsValue target, object? before, object? after)
     {
         switch (target, before, after)
         {
@@ -153,7 +190,7 @@ public sealed partial class JsEngine : IJsEngine
         var vm = Rent();
         try
         {
-            if (ctx is not null) vm.Engine.SetValue("$ctx", ctx);
+            vm.Context = ctx;
             if (scopes is not null) SetScopes(vm.Engine, scopes);
             vm.Deadline.Start(_config.ScriptMaxExecutionTime);
             if (vm.Engine.GetValue(functionName) is not Function f) throw new RuleGoException($"{functionName} is not a function");
@@ -166,7 +203,7 @@ public sealed partial class JsEngine : IJsEngine
         {
             vm.Deadline.Stop();
             // A pooled VM must neither keep the last message alive nor show its scopes to the next one.
-            vm.Engine.SetValue("$ctx", JsValue.Null);
+            vm.Context = null;
             if (scopes is not null) SetScopes(vm.Engine, []);
             _pool.Add(vm);
         }

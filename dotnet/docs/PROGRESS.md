@@ -5,7 +5,7 @@ The table was measured on 2026-12-12 unless a row gives another date.
 
 | Suite | Result |
 |---|---|
-| `RuleGo.Tests` (Linux, Debian 13) | 2026-12-27, with MySQL and PostgreSQL running: 1747 tests, all pass, none skipped |
+| `RuleGo.Tests` (Linux, Debian 13) | 2026-12-28, with MySQL and PostgreSQL running: 1791 tests, all pass, none skipped |
 | `RuleGo.Tests` MySQL cases (Linux) | 2026-12-27: both pass against a local MySQL 8.4.3 server with `RULEGO_TEST_MYSQL=root:…@tcp(127.0.1.1:3306)/test` |
 | `RuleGo.Tests` PostgreSQL case (Linux) | 2026-12-27: passes against a local PostgreSQL 17.12 server with `RULEGO_TEST_PG=postgres://postgres:…@127.0.0.1:5432/test?sslmode=disable` |
 | `RuleGo.Server.Tests` (Linux) | 2026-12-27: 23 passed |
@@ -157,10 +157,14 @@ Network tests use real transports: sockets, Kestrel, an in-process MQTT broker, 
   run without a chain (an endpoint's `component:` route, the server's MCP tools) resolves scopes from its message; in Go its
   scripts resolve them from an empty one.
 - JS and Go-template errors differ in wording.
-- A function registered with `RegisterUdf` gets a copy of a script's map, list or bytes, and its changes are copied back when
-  it returns or throws. Go shares the message's own data and copies objects the script made itself, so there a change to such
-  an object is lost; here it shows. Methods of a registered object (`tool.Set(msg)`) still work on a copy: return the
-  changed value from them.
+- A function registered with `RegisterUdf`, or a method of a registered object (`tool.Set(msg)`), gets a copy of a script's
+  map, list or bytes, and its changes are copied back when it returns or throws. Go shares the message's own data and copies
+  objects the script made itself, so there a change to such an object is lost; here it shows.
+- A script must call a registered object's method with as many arguments as it takes. Go fills in missing ones with zero
+  values and ignores extra ones.
+- A script that calls itself without end fails with `RangeError: Maximum call stack size exceeded`, which the script can catch. Go
+  lets its stack grow until the script times out. How deep a script may go depends on the thread's stack: about 4,000 plain calls
+  or 1,700 through a registered object with 8 MB (Linux), about 700 and 300 with 1.5 MB (Windows, macOS, Alpine).
 - Configuration decoding reports an integer that does not fit its field (300 into a byte, -1 into an unsigned) as an
   error; Go's mapstructure wraps it silently. Durations decoded from numbers keep TimeSpan's 100ns resolution.
 - Go `fmt` hex and binary float forms (`%x`, `%b` of a float) and Go-syntax `%#v` are not supported in templates.
