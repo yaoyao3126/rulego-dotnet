@@ -16,6 +16,12 @@ internal static class T
     public static Metadata Md(params (string K, string V)[] items) => Metadata.From(items.Select(i => KeyValuePair.Create(i.K, i.V)));
     public static RuleMsg Msg(string type, string data, Metadata? md = null, string dataType = DataTypes.Json) => RuleMsg.New(0, type, dataType, md, data);
 
+    /// <summary>
+    /// A client for tests that restart a server: it opens a connection for every request. One kept from before the restart can fail
+    /// with "connection reset", since Linux may send the server's close late when memory is short.
+    /// </summary>
+    public static HttpClient Http() => new(new SocketsHttpHandler { AllowAutoRedirect = false, PooledConnectionLifetime = TimeSpan.Zero });
+
     public static async Task Until(Func<bool> cond, int ms = 5000, string what = "condition")
     {
         var end = Environment.TickCount64 + ms;

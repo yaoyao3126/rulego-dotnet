@@ -225,7 +225,8 @@ public class TypesTests
         public Task<bool> RenewAsync(Context c, string k, string t, TimeSpan e) => FailRenew ? Task.FromResult(false) : _l.RenewAsync(c, k, t, e);
     }
 
-    private static ActiveGuard Guard(ILocker? l) => new(T.Config(c => { c.Locker = l; c.Logger = null; }), "election", TimeSpan.FromMilliseconds(300), TimeSpan.FromMilliseconds(50));
+    // The lease outlasts a stall of the test machine, which would otherwise hand it to the other guard.
+    private static ActiveGuard Guard(ILocker? l) => new(T.Config(c => { c.Locker = l; c.Logger = null; }), "election", TimeSpan.FromSeconds(1), TimeSpan.FromMilliseconds(50));
 
     [Fact]
     public async Task ActiveGuard_ElectsOneLeader_FailsOver_AndDemotesOnLostLease()
@@ -246,8 +247,8 @@ public class TypesTests
         Assert.Equal((1, 0, true, false), (p1, p2, g1.IsActive, g2.IsActive));
         h1.Cancel();
         await r1;
-        await T.Until(() => g2.IsActive);
-        Assert.Equal((1, 1, 1), (p1, p2, d1));
+        await T.Until(() => Volatile.Read(ref p2) > 0); // a guard is active before its callback runs, as in Go
+        Assert.Equal((1, 1, 1, true), (p1, p2, d1, g2.IsActive));
         l.FailRenew = true;
         await T.Until(() => !g2.IsActive);
         l.FailRenew = false;

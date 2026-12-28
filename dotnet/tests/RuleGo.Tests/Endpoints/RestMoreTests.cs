@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using RuleGo.Endpoints;
@@ -265,12 +266,20 @@ public class RestMoreTests
         ep.Map("GET", Say("/api", "api"));
         ep.RegisterHandler("GET", "/raw", (c, _) => Microsoft.AspNetCore.Http.HttpResponseWritingExtensions.WriteAsync(c.Response, "raw"));
         await ep.StartAsync();
+        using var http = T.Http();
         Assert.True(ep.Started);
         var b = $"http://127.0.0.1:{port}";
-        Assert.Equal("static content", await Client.GetStringAsync(b + "/ui/a.txt", TestContext.Current.CancellationToken));
+        Assert.Equal("static content", await http.GetStringAsync(b + "/ui/a.txt", TestContext.Current.CancellationToken));
+        using var kept = new TcpClient();
+        await kept.ConnectAsync(IPAddress.Loopback, port, TestContext.Current.CancellationToken);
+        await kept.GetStream().WriteAsync("GET /api HTTP/1.1\r\nHost: x\r\n\r\n"u8.ToArray(), TestContext.Current.CancellationToken);
+        using var reply = new StreamReader(kept.GetStream());
+        Assert.Equal("HTTP/1.1 200 OK", await reply.ReadLineAsync(TestContext.Current.CancellationToken));
         await ep.RestartAsync();
+        // The restart also closes connections that clients keep open.
+        Assert.Contains("api", await reply.ReadToEndAsync(TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
         Assert.True(ep.Started);
-        Assert.Equal(("static content", "api", "raw"), (await Client.GetStringAsync(b + "/ui/a.txt", TestContext.Current.CancellationToken), await Client.GetStringAsync(b + "/api", TestContext.Current.CancellationToken), await Client.GetStringAsync(b + "/raw", TestContext.Current.CancellationToken)));
+        Assert.Equal(("static content", "api", "raw"), (await http.GetStringAsync(b + "/ui/a.txt", TestContext.Current.CancellationToken), await http.GetStringAsync(b + "/api", TestContext.Current.CancellationToken), await http.GetStringAsync(b + "/raw", TestContext.Current.CancellationToken)));
         Assert.Equal([EndpointEvents.InitServer, EndpointEvents.CompletedServer, EndpointEvents.InitServer], events);
         ep.Destroy();
         Assert.False(ep.Started);

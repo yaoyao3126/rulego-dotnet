@@ -8,7 +8,7 @@ namespace RuleGo.Tests.Endpoints;
 public class RestEndpointTests
 {
     private static int _port = 18600;
-    private static readonly HttpClient Http = new(new SocketsHttpHandler { AllowAutoRedirect = false });
+    private static readonly HttpClient Http = T.Http();
     private static int Port() => Interlocked.Increment(ref _port);
 
     private static RestEndpoint New(int port, Action<Configuration>? f = null)

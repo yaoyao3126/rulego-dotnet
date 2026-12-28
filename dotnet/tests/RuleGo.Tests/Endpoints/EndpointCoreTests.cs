@@ -108,7 +108,7 @@ public class EndpointCoreTests
         var (p1, p2) = (Net.Port(), Net.Port());
         var chain = T.New("pool01_" + p1, T.Rule("filter_node.json"));
         string Ep(string file, int port) => File.ReadAllText(T.Data("endpoint/" + file)).Replace("9090", port.ToString());
-        using var http = new HttpClient();
+        using var http = T.Http();
         async Task<bool> Ok(int port, string path)
         {
             try
